@@ -1171,6 +1171,145 @@ svg.photo.custom{overflow:hidden}
 .ad-state b{color:var(--c); font-size:16px}
 .ad-state span{font-size:13px; color:var(--muted)}
 .ad-state .textlink{justify-self:start; padding-left:0}
+
+/* ================= v2 layout (PawCare-style): same colours, rounder blocks, bigger type ================= */
+/* welcome: photo on top with a wavy edge, slides with dots, back circle + dark swipe pill */
+#welcome{background:var(--mint); padding:0; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left}
+#welcome .w-photo{position:relative; inset:auto; flex:0 0 54%; z-index:0; overflow:hidden; background:#E3A21A}
+#welcome .w-photo img{object-position:50% 72%}
+#welcome .w-photo::after{inset:0 0 auto; height:30%; background:linear-gradient(to bottom, rgba(48,20,0,.35), rgba(48,20,0,0))}
+.w-wave{position:absolute; left:0; right:0; bottom:-1px; width:100%; height:42px; color:var(--mint); z-index:1}
+#welcome .w-hero{position:absolute; top:calc(var(--sb) + 10px); left:22px; margin:0; align-items:flex-start; z-index:2}
+#welcome .w-hero .wordmark{font-size:34px}
+.w-login{position:absolute; top:calc(var(--sb) + 12px); right:20px; z-index:2; height:40px; padding:0 18px; border-radius:20px; background:rgba(255,255,255,.92); color:var(--pine); font-weight:700; font-size:14px; box-shadow:0 6px 16px rgba(48,20,0,.18); transition:transform .3s var(--spring)}
+.w-login:active{transform:scale(.94)}
+.w-body{flex:1; display:flex; flex-direction:column; gap:14px; padding:6px 24px calc(26px + env(safe-area-inset-bottom,0px)); min-height:0; position:relative; z-index:1}
+.w-dots{display:flex; gap:6px; justify-content:center}
+.w-dots button{width:8px; height:8px; border-radius:4px; background:var(--leaf); transition:width .45s var(--spring), background .3s}
+.w-dots button.on{width:26px; background:var(--pine)}
+.w-slides{overflow:hidden; touch-action:pan-y}
+.w-track{display:flex; transition:transform .6s cubic-bezier(.32,.72,0,1)}
+.w-slide{flex:0 0 100%; min-width:0}
+.w-slide h1{font-size:clamp(30px, 9vw, 38px); line-height:1.08; font-weight:700; letter-spacing:-.03em; color:var(--pine); margin:4px 0 10px}
+.w-slide p{margin:0; font-size:15px; line-height:1.55; color:var(--muted); font-weight:500; max-width:32ch}
+#welcome .w-cta{margin-top:auto; display:flex; align-items:center; gap:12px}
+.w-prev{width:58px; height:58px; background:transparent; box-shadow:inset 0 0 0 2px var(--leaf); transition:opacity .3s, transform .3s var(--spring)}
+.w-prev:disabled{opacity:.35}
+#startBtn{flex:1; background:var(--pine); box-shadow:0 12px 26px rgba(15,76,23,.3)}
+#startBtn::before{background:#0A3A10}
+#startBtn .arr{background:var(--leaf); color:var(--pine)}
+#welcome.active .w-body{animation:rise .8s var(--ease) 1.05s both}
+html.tab #welcome{padding:0 var(--gut)}
+html.tab #welcome .w-photo img{left:0; width:100%; -webkit-mask-image:none; mask-image:none}
+
+/* shop: green header block, categories as photo pills, pastel product cards */
+#shop{padding-bottom:130px}
+.sh-head{background:var(--leaf); border-radius:0 0 36px 36px; padding-bottom:24px}
+#shop .topbar{position:relative; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; padding:calc(var(--sb) + 8px) 18px 0; gap:10px}
+.sh-loc{flex:1; min-width:0; display:flex; align-items:center; gap:10px; text-align:left; transition:transform .3s var(--spring)}
+.sh-loc:active{transform:scale(.97)}
+.sh-loc .circle-btn{pointer-events:none}
+.sh-loc-tx{min-width:0; display:grid}
+.sh-loc-tx small{font-size:11.5px; font-weight:600; color:var(--muted)}
+.sh-loc-tx b{font-size:14px; color:var(--pine); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#cartPill{position:relative}
+#cartPill [data-i="cart"]{display:grid}
+#cartPill .cnt{position:absolute; top:-3px; right:-3px; min-width:19px; height:19px; border-radius:10px; background:var(--orange); color:#fff; font-size:10.5px; font-weight:800; display:grid; place-items:center; padding:0 4px; border:2px solid var(--leaf); font-variant-numeric:tabular-nums}
+.sh-sub{margin:20px 22px 0; font-size:13px; font-weight:700; color:var(--pine); opacity:.75; min-height:16px}
+.sh-title{font-size:clamp(28px, 8.4vw, 34px); line-height:1.1; font-weight:700; letter-spacing:-.03em; color:var(--pine); margin:6px 22px 0}
+#shop.active .sh-title{animation:rise .8s var(--ease) both}
+.sh-search{margin:18px 18px 0; width:calc(100% - 36px); height:58px; border-radius:29px; background:#fff; display:flex; align-items:center; gap:10px; padding:0 7px 0 22px; color:#8EA88B; font-size:14.5px; font-weight:500; text-align:left; box-shadow:0 8px 20px rgba(15,76,23,.10); transition:transform .3s var(--spring)}
+.sh-search:active{transform:scale(.98)}
+.sh-search > span:first-child{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sh-go{width:44px; height:44px; border-radius:50%; background:var(--pine); color:#fff; display:grid; place-items:center; flex:none}
+.sh-sec{display:flex; align-items:center; justify-content:space-between; padding:24px 16px 12px 20px}
+.sh-sec h3{font-size:20px; font-weight:700; color:var(--ink); margin:0; letter-spacing:-.02em}
+.sh-sec .textlink{padding:8px 6px; font-size:13px}
+#shop .chips{margin:0; padding:2px 16px 4px}
+#shop .chip{height:54px; border-radius:27px; background:#fff; padding:0 18px 0 6px; gap:10px; font-size:14px; color:var(--pine); box-shadow:0 6px 14px rgba(15,76,23,.06)}
+#shop .chip .ci{width:42px; height:42px; border-radius:50%; background:var(--leaf-soft); display:grid; place-items:center; overflow:hidden; flex:none}
+#shop .chip .ci svg{width:34px; height:34px}
+#shop .chip.dim{opacity:.75}
+#shop .chip[aria-pressed="true"]{background:var(--pine); color:#fff}
+#shop .chip[aria-pressed="true"] .ci{background:var(--leaf)}
+.sh-promo{margin:22px 16px 0; background:var(--pine); border-radius:26px; padding:16px 16px 16px 14px; display:flex; align-items:center; gap:12px; color:#fff; position:relative; overflow:hidden}
+.sh-promo::after{content:""; position:absolute; right:-30px; top:-40px; width:130px; height:130px; border-radius:50%; background:rgba(168,224,158,.14)}
+.sh-promo-ic{width:50px; height:50px; border-radius:50%; background:#FFF1E2; color:var(--orange); display:grid; place-items:center; flex:none}
+.sh-promo-ic svg{width:26px; height:26px}
+.sh-promo-tx{flex:1; min-width:0; display:grid; gap:2px}
+.sh-promo-tx small{font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--leaf)}
+.sh-promo-tx b{font-size:16px}
+.sh-promo-tx span{font-size:12px; opacity:.8}
+.sh-promo-btn{position:relative; z-index:1; height:40px; padding:0 16px; border-radius:20px; background:var(--leaf); color:var(--pine); font-weight:800; font-size:13px; flex:none; transition:transform .3s var(--spring)}
+.sh-promo-btn:active{transform:scale(.92)}
+#shop .grid{padding:0 16px; gap:12px}
+
+/* product cards (shop grid and the home suggestions): name + price on top, + in a white circle, picture in a white box */
+.card{--cbg:var(--leaf-soft); background:var(--cbg); border-radius:26px; padding:14px 12px 12px 14px; display:grid; grid-template-columns:1fr auto; grid-template-areas:"nm add" "pr add" "art art"; column-gap:8px; text-align:left; align-items:start}
+.grid .card:nth-child(4n+2),.pet-recs .card:nth-child(4n+2){--cbg:#FFE9DA}
+.grid .card:nth-child(4n+3),.pet-recs .card:nth-child(4n+3){--cbg:#FFF3D6}
+.grid .card:nth-child(4n+4),.pet-recs .card:nth-child(4n+4){--cbg:#DDF3D8}
+.card .nm{grid-area:nm; justify-content:flex-start; text-align:left; min-height:2.6em; font-size:13px; font-weight:700; color:var(--ink); align-items:flex-start}
+.card .pr{grid-area:pr; font-size:17px; margin-top:2px}
+.card .add{grid-area:add; position:static; width:38px; height:38px; background:#fff; box-shadow:0 4px 10px rgba(15,76,23,.10)}
+.card .add:hover{background:var(--pine); color:#fff}
+.card .art{grid-area:art; background:#fff; border-radius:20px; height:118px; margin:12px -2px 0 -4px}
+.card .art svg{height:96px}
+.card .art .photo-img{height:96px}
+.card .tag{grid-area:art; position:relative; top:auto; left:auto; align-self:start; justify-self:start; margin:20px 0 0 6px; z-index:1}
+.card .tag.feat{top:auto; left:auto}
+
+/* product details: a full page with the picture in rings, related products around it, a big quantity */
+.sheet.full{top:0; max-height:none; border-radius:0}
+.sheet.full .grab{display:none}
+.sheet.full .body{flex:1; display:flex; flex-direction:column; padding:calc(var(--sb) + 6px) 20px calc(22px + env(safe-area-inset-bottom,0px))}
+.pd-top{margin:0}
+.pd-top h2{font-size:17px; font-weight:700}
+.pd-hd{text-align:center}
+.pd-hd .pd-name{font-size:24px; margin:10px 0 8px}
+.pd-hd .pd-tags{justify-content:center}
+.pd-stage{position:relative; height:290px; flex:none; display:grid; place-items:center; margin:4px 0 0}
+.pd-rings{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none}
+.pd-rings i{position:absolute; border-radius:50%}
+.pd-rings i:nth-child(1){width:282px; height:282px; border:1.5px dashed rgba(15,76,23,.22)}
+.pd-rings i:nth-child(2){width:226px; height:226px; background:var(--leaf-soft); opacity:.6}
+.pd-rings i:nth-child(3){width:170px; height:170px; background:var(--leaf)}
+.pd-stage .pd-art{background:transparent; height:auto; border-radius:0; overflow:visible}
+.pd-stage .pd-art::before{display:none}
+.pd-stage .pd-art svg{height:178px}
+.pd-stage .pd-art .photo-img{height:178px; width:210px}
+.pd-orb{position:absolute; width:62px; height:62px; border-radius:50%; background:#fff; display:grid; place-items:center; overflow:hidden; box-shadow:0 8px 18px rgba(15,76,23,.14); transition:transform .35s var(--spring); animation:popIn .6s var(--spring) both}
+.pd-orb:active{transform:scale(.88)}
+.pd-orb svg{width:46px; height:46px}
+.pd-orb .photo-img{width:46px; height:46px}
+.pd-orb.o0{top:4px; right:calc(50% - 140px); animation-delay:.2s}
+.pd-orb.o1{top:42%; left:calc(50% - 160px); animation-delay:.3s}
+.pd-orb.o2{bottom:6px; right:calc(50% - 128px); animation-delay:.4s}
+.pd-buy{justify-content:space-between; margin:6px -20px 0; gap:0}
+.pd-half{width:60px; height:96px; background:#fff; display:grid; place-items:center; color:var(--pine); box-shadow:0 8px 18px rgba(15,76,23,.08); transition:transform .3s var(--spring), background .2s}
+.pd-half:active{transform:scale(.92); background:var(--leaf-soft)}
+.pd-half.l{border-radius:0 48px 48px 0; padding-right:8px}
+.pd-half.r{border-radius:48px 0 0 48px; padding-left:8px}
+.pd-qn{text-align:center; display:grid}
+.pd-qn output{font-size:56px; font-weight:700; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:-.03em}
+.pd-qn span{font-size:12px; font-weight:700; color:var(--muted); margin-top:4px}
+.pd-price{align-self:center; margin:10px 0 0; background:var(--pine); color:#fff; border-radius:24px; padding:11px 26px; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.sheet.full .pd-desc{text-align:center; margin:14px 4px 18px}
+.pd-cta{margin-top:auto; height:62px; border-radius:31px; justify-content:center; gap:10px; padding:0 24px; font-size:17px; flex:none}
+
+/* other tabs: the same green header block */
+.ph-top{background:var(--leaf); border-radius:0 0 34px 34px; padding:calc(var(--sb) + 14px) 20px 24px}
+.ph-top h1{font-size:clamp(21px, 6.4vw, 27px); font-weight:700}
+.ph-hi{color:var(--pine); opacity:.75}
+#home .pet-tabs{padding-top:18px}
+#vets .appts{margin-top:12px}
+.qt-intro{margin-top:16px}
+#adopt .ad-chips{margin-top:16px}
+.ph-top h1{white-space:normal; overflow:visible; line-height:1.15; text-wrap:balance}
+.co-addr-set{display:flex; align-items:center; gap:10px; background:#fff; border-radius:18px; padding:12px 8px 12px 12px}
+.co-addr-set .co-pin{width:36px; height:36px; border-radius:50%; background:var(--leaf-soft); color:var(--pine); display:grid; place-items:center; flex:none}
+.co-addr-set > b{flex:1; min-width:0; font-size:14px; font-weight:600; color:var(--ink); line-height:1.4}
+.co-addr-set .textlink{padding:6px; font-size:13px; flex:none}
 </style>
 
 <aside class="aside">
@@ -1202,14 +1341,24 @@ svg.photo.custom{overflow:hidden}
   <!-- 1. Welcome -->
   <section class="screen active" id="welcome" aria-label="Тавтай морил">
     <div class="burst" id="burst"></div>
+    <div class="w-photo"><img src="photos/welcome-dog.jpg" alt="Нарны шил зүүсэн нохой">
+      <svg class="w-wave" viewBox="0 0 390 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C18 6 40 6 58 24 C74 40 98 40 114 22 C130 4 156 4 172 22 C188 40 212 40 228 22 C244 4 270 4 286 22 C302 40 326 40 342 22 C356 8 376 6 390 18 V46 H0 Z" fill="currentColor"/></svg>
+    </div>
     <div class="w-hero">
       <span class="wordmark wm-anim" role="img" aria-label="Zoomies"><span class="streaks" aria-hidden="true"><b></b><b></b><b></b></span><span class="ch" style="--d:0">Z</span><span class="ch oo" style="--d:1"><i></i><i></i></span><span class="ch" style="--d:2">m</span><span class="ch" style="--d:3">i</span><span class="ch" style="--d:4">e</span><span class="ch" style="--d:5">s</span></span>
-      <p>Тэжээвэр амьтныхаа эрүүл мэнд, арчилгаа, хэрэгцээт бүхнийг нэг апп-аас.</p>
     </div>
-    <div class="w-photo"><img src="photos/welcome-dog.jpg" alt="Нарны шил зүүсэн нохой"></div>
-    <div class="w-cta">
-      <button class="textlink" id="loginLink">Бүртгэлтэй юу? <b>Нэвтрэх</b></button>
-      <button class="btn btn-orange" id="startBtn">Бүртгэл үүсгэх <span class="arr" data-i="arrow"></span></button>
+    <button class="w-login" id="loginLink">Нэвтрэх</button>
+    <div class="w-body">
+      <div class="w-dots" id="wDots" role="tablist" aria-label="Танилцуулга"><button class="on" data-s="0" aria-label="1-р хуудас"></button><button data-s="1" aria-label="2-р хуудас"></button><button data-s="2" aria-label="3-р хуудас"></button></div>
+      <div class="w-slides" id="wSlides"><div class="w-track" id="wTrack">
+        <div class="w-slide"><h1>Ухаалаг<br>арчилгаа</h1><p>Тэжээвэр амьтныхаа эрүүл мэнд, арчилгаа, хэрэгцээт бүхнийг нэг апп-аас.</p></div>
+        <div class="w-slide" aria-hidden="true"><h1>Хоол, хэрэгсэл<br>гэрт тань</h1><p>Хоол дуусахаас өмнө сануулж, нэг товшилтоор дахин захиална.</p></div>
+        <div class="w-slide" aria-hidden="true"><h1>Эмч, QR,<br>үрчлэлт</h1><p>Малын эмчид цаг захиалж, QR хүзүүвчээр амьтнаа хамгаалж, шинэ найзаа үрчилнэ.</p></div>
+      </div></div>
+      <div class="w-cta">
+        <button class="circle-btn w-prev" id="wPrev" aria-label="Өмнөх" data-i="back" disabled></button>
+        <button class="btn btn-orange" id="startBtn">Бүртгэл үүсгэх <span class="arr" data-i="arrow"></span></button>
+      </div>
     </div>
   </section>
 
@@ -1323,29 +1472,25 @@ svg.photo.custom{overflow:hidden}
 
   <!-- 5. Shop (the former home screen) -->
   <section class="screen" id="shop" aria-label="Дэлгүүр">
-    <div class="topbar">
-      <button class="circle-btn" id="menuBtn" aria-label="Ангилал" data-i="menu"></button>
-      <button class="circle-btn" id="searchBtn" aria-label="Хайх" data-i="search"></button>
-      <button class="circle-btn bell-btn" id="bellBtn" aria-label="Мэдэгдэл"><span data-i="bell"></span><span class="nbadge" id="nBadge">0</span></button>
-      <div class="grow"></div>
-      <button class="star-btn" id="starBtn" aria-label="Бонус од"><span data-i="star"></span><b id="pts">4</b></button>
-      <button class="cart-pill" id="cartPill" aria-label="Сагс"><span data-i="cart"></span><span class="cnt" id="cartCnt">0</span><span id="cartTot">0₮</span></button>
-    </div>
-    <div class="hero">
-      <img class="peek-photo dogp" src="home-dog.webp" alt="Самбар дээгүүр шагайж буй алтан ретривер нохой">
-      <div class="panel">
-        <h1 class="panel-title">Тэжээвэр амьтны тань<br>дуртай бүхэн энд бий</h1>
-        <button class="btn btn-orange" id="exploreBtn">Бүтээгдэхүүн үзэх <span class="arr" data-i="arrow"></span></button>
+    <div class="sh-head">
+      <div class="topbar">
+        <button class="sh-loc" id="locBtn" aria-label="Хүргэх хаяг"><span class="circle-btn" data-i="pin"></span><span class="sh-loc-tx"><small>Хүргэх хаяг</small><b id="locTx">Хаягаа оруулна уу</b></span></button>
+        <button class="circle-btn" id="cartPill" aria-label="Сагс"><span data-i="cart"></span><span class="cnt" id="cartCnt">0</span><span id="cartTot" hidden>0₮</span></button>
+        <button class="circle-btn bell-btn" id="bellBtn" aria-label="Мэдэгдэл"><span data-i="bell"></span><span class="nbadge" id="nBadge">0</span></button>
       </div>
+      <div class="sh-sub" id="shSub"></div>
+      <h1 class="sh-title">Хайртай амьтандаа<br>хэрэгтэй бүхэн</h1>
+      <button class="sh-search" id="searchBtn" aria-label="Хайх"><span>Хоол, тоглоом, хэрэгсэл хайх…</span><span class="sh-go" data-i="search"></span></button>
     </div>
-    <div class="sec2">
-      <img class="peek-photo catp" src="home-cat.webp" alt="Ногоон хэсэг дээгүүр шагайж буй шар муур">
-      <div class="band">
-        <h3 id="arrivals">Бүтээгдэхүүнүүд</h3>
-        <div class="chips" id="chips" role="group" aria-label="Шүүлтүүр"></div>
-        <div class="grid" id="grid"></div>
-      </div>
+    <div class="sh-sec"><h3>Ангилал</h3><button class="textlink" id="menuBtn"><b>Бүгдийг үзэх</b></button></div>
+    <div class="chips" id="chips" role="group" aria-label="Шүүлтүүр"></div>
+    <div class="sh-promo">
+      <span class="sh-promo-ic" data-i="star"></span>
+      <div class="sh-promo-tx"><small>Бонус од</small><b>Танд <span id="pts">4</span> од байна</b><span>10 од = 10,000₮ хөнгөлөлт</span></div>
+      <button class="sh-promo-btn" id="starBtn">Үзэх</button>
     </div>
+    <div class="sh-sec"><h3 id="arrivals">Бүтээгдэхүүнүүд</h3><button class="textlink" id="exploreBtn" aria-label="Бүтээгдэхүүн рүү гүйлгэх" hidden></button></div>
+    <div class="grid" id="grid"></div>
   </section>
 
   <!-- 6. Done -->
@@ -1918,6 +2063,24 @@ $('#markDone').innerHTML = `<svg viewBox="0 0 120 120" role="img" aria-label="А
   b.innerHTML = spots.map(([x,y,s,r]) => `<span style="left:${x}%;top:${y}%;transform:rotate(${r}deg)"><svg width="${s}" height="${s}" viewBox="40 38 40 30" fill="currentColor">${pawMark('currentColor')}</svg></span>`).join('');
 })();
 $('#startBtn').onclick = () => go('signup');
+// welcome: three intro slides with dots, the back circle and a sideways swipe
+(() => {
+  let i = 0, timer = 0; const N = 3;
+  const show = n => {
+    i = Math.max(0, Math.min(N - 1, n));
+    $('#wTrack').style.transform = `translateX(${-i * 100}%)`;
+    $('#wDots').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
+    $('#wTrack').querySelectorAll('.w-slide').forEach((x, k) => x.setAttribute('aria-hidden', k !== i));
+    $('#wPrev').disabled = i === 0;
+  };
+  const auto = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if ($('#welcome').classList.contains('active')) show((i + 1) % N); }, 4200); };
+  $('#wDots').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { show(+b.dataset.s); auto(); } };
+  $('#wPrev').onclick = () => { show(i - 1); auto(); };
+  let x0 = null;
+  $('#wSlides').addEventListener('pointerdown', e => { x0 = e.clientX; });
+  $('#wSlides').addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); auto(); } });
+  show(0); auto();
+})();
 
 /* ---------- sign up ---------- */
 $('#peekSignup').innerHTML = dogSVG();
@@ -3204,9 +3367,11 @@ const openPetEdit = id => {
 };
 const renderChips = () => {
   const mine = PETS.filter(p => st.pets.has(p.k));
-  $('#chips').innerHTML = `<button class="chip all" data-f="all" aria-pressed="${st.filter === 'all'}">Танд зориулсан</button>` +
-    mine.map(p => `<button class="chip" data-f="${p.k}" aria-pressed="${st.filter === p.k}">${p.svg}${p.n}</button>`).join('') +
-    PETS.filter(p => !st.pets.has(p.k)).map(p => `<button class="chip" data-f="${p.k}" aria-pressed="${st.filter === p.k}" style="opacity:.75">${p.svg}${p.n}</button>`).join('');
+  $('#chips').innerHTML = `<button class="chip all" data-f="all" aria-pressed="${st.filter === 'all'}"><span class="ci"><svg viewBox="36 32 48 34" aria-hidden="true">${pawMark('#0F4C17')}</svg></span>Танд зориулсан</button>` +
+    mine.map(p => `<button class="chip" data-f="${p.k}" aria-pressed="${st.filter === p.k}"><span class="ci">${p.svg}</span>${p.n}</button>`).join('') +
+    PETS.filter(p => !st.pets.has(p.k)).map(p => `<button class="chip dim" data-f="${p.k}" aria-pressed="${st.filter === p.k}"><span class="ci">${p.svg}</span>${p.n}</button>`).join('');
+  const names = (st.profiles || []).map(p => p.name).filter(Boolean);
+  $('#shSub').textContent = names.length ? '🐾 ' + names.slice(0, 3).join(' · ') : '';
 };
 const visibleProducts = () => {
   if (st.filter !== 'all') return PRODUCTS.filter(p => p.pets.includes(st.filter));
@@ -3239,7 +3404,20 @@ $('#grid').addEventListener('click', e => {
   openProduct(card.dataset.id);
 });
 $('#grid').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openProduct(c.dataset.id); } });
-$('#exploreBtn').onclick = () => { const h = $('#shop'); h.scrollTo({ top: $('#arrivals').offsetTop + $('.sec2').offsetTop - 70, behavior: reduce ? 'auto' : 'smooth' }); };
+$('#exploreBtn').onclick = () => { const h = $('#shop'); h.scrollTo({ top: $('#arrivals').getBoundingClientRect().top - h.getBoundingClientRect().top + h.scrollTop - 14, behavior: reduce ? 'auto' : 'smooth' }); };
+// delivery address in the shop header: the same address the cart fills in
+const renderLoc = () => { const a = (st.user && st.user.address) || (st.co && st.co.addr) || ''; $('#locTx').textContent = a || 'Хаягаа оруулна уу'; };
+const openLoc = (back) => {
+  const cur = (st.user && st.user.address) || (st.co && st.co.addr) || '';
+  openSheet('addr', sheetHead('Хүргэх хаяг') + `<div class="field" id="f-loc"><label for="loc-in">Хаяг</label><textarea id="loc-in" rows="3" maxlength="300" placeholder="Дүүрэг, хороо, байр, орц, тоот">${esc(cur)}</textarea><div class="err">Хаягаа оруулна уу.</div></div>
+    <button class="btn btn-orange" id="locSave" style="justify-content:center; padding:0 24px; margin-top:6px">Хадгалах</button>`);
+  $('#locSave').onclick = () => {
+    const v = $('#loc-in').value.trim(); if (v.length < 3) { $('#f-loc').classList.remove('bad'); void $('#f-loc').offsetWidth; $('#f-loc').classList.add('bad'); return; }
+    if (st.user) st.user.address = v; st.co.addr = v; save(); renderLoc(); toast('Хүргэх хаяг хадгалагдлаа.');
+    if (back) back(); else closeSheet();
+  };
+};
+$('#locBtn').onclick = () => openLoc();
 $('#starBtn').onclick = () => toast(`Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.`);
 $('#cartPill').onclick = () => openCart();
 $('#menuBtn').onclick = () => openCats();
@@ -3263,7 +3441,7 @@ const cartTotals = () => {
 const renderCartUI = (bump = true) => {
   const t = cartTotals();
   $('#cartCnt').textContent = t.count; $('#cartTot').textContent = fmt(t.sub);
-  $('#pts').textContent = st.points;
+  $('#pts').textContent = st.points; renderLoc();
   save();
   if (bump) { const p = $('#cartPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 };
@@ -3292,7 +3470,7 @@ const setNav = k => {
   $('#navInd').style.transform = `translateX(${b.offsetLeft - 7}px)`;
 };
 const openSheet = (mode, html) => {
-  st.sheet = mode; body.innerHTML = html; paintIcons(body); body.scrollTop = 0;
+  st.sheet = mode; sheet.classList.toggle('full', mode === 'product'); body.innerHTML = html; paintIcons(body); body.scrollTop = 0;
   sheet.classList.add('open'); scrim.classList.add('open'); ensureGuard(); // Back closes this panel
   setNav(mode === 'profile' ? 'profile' : curTab()); // the menu highlight sits on Профайл while it is open
   setTimeout(() => sheet.querySelector('button, [tabindex]')?.focus({ preventScroll:true }), 350);
@@ -3315,18 +3493,30 @@ body.addEventListener('click', e => { if (e.target.closest('[data-close]')) clos
 const openProduct = id => {
   const p = prodBy(id); let q = 1;
   if (!p) { toast('Энэ бараа одоо худалдаанд байхгүй байна.'); return; } // removed in the admin panel meanwhile
-  openSheet('product', `<div class="pd-art">${pic(p)}</div>
-    <div><div class="pd-name">${p.n}</div><div class="pd-tags">${p.pets.map(k => `<span>${petBy(k).n}</span>`).join('')}${p.isNew ? '<span style="color:#F26B12">Шинэ</span>' : ''}</div></div>
+  // up to three related products orbit the picture (same animal first); a tap opens that one
+  const rel = featFirst(PRODUCTS.filter(x => x.id !== p.id && x.pets.some(k => p.pets.includes(k)))).slice(0, 3);
+  openSheet('product', `<div class="sheet-h pd-top"><button class="circle-btn" data-close aria-label="Буцах">${ICON.back}</button><h2>Дэлгэрэнгүй</h2><button class="circle-btn" id="pdShare" aria-label="Хуваалцах">${ICON.share}</button></div>
+    <div class="pd-hd"><div class="pd-name">${p.n}</div><div class="pd-tags">${p.pets.map(k => `<span>${petBy(k).n}</span>`).join('')}${p.isNew ? '<span style="color:#F26B12">Шинэ</span>' : ''}</div></div>
+    <div class="pd-stage"><div class="pd-rings" aria-hidden="true"><i></i><i></i><i></i></div><div class="pd-art">${pic(p)}</div>
+      ${rel.map((r, i) => `<button class="pd-orb o${i}" data-rel="${r.id}" aria-label="${esc(r.n)}">${pic(r)}</button>`).join('')}</div>
+    <div class="pd-buy"><button class="pd-half l" data-q="-1" aria-label="Хасах">${ICON.minus}</button><div class="pd-qn"><output id="pdQ">1</output><span>ширхэг</span></div><button class="pd-half r" data-q="1" aria-label="Нэмэх">${ICON.plus}</button></div>
+    <div class="pd-price" id="pdSum">${fmt(p.price)}</div>
     <p class="pd-desc">${p.d}</p>
-    <div class="pd-buy"><div class="stepper"><button data-q="-1" aria-label="Хасах">${ICON.minus}</button><output id="pdQ">1</output><button data-q="1" aria-label="Нэмэх">${ICON.plus}</button></div>
-      <button class="btn btn-orange" id="pdAdd">Сагсанд · <span id="pdSum">${fmt(p.price)}</span></button></div>`);
+    <button class="btn btn-orange pd-cta" id="pdAdd">${ICON.cart} Сагсанд нэмэх</button>`);
   body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { q = Math.min(20, Math.max(1, q + +b.dataset.q)); $('#pdQ').textContent = q; $('#pdSum').textContent = fmt(q * p.price); });
+  body.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => openProduct(b.dataset.rel));
+  $('#pdShare').onclick = async () => {
+    const text = `${p.n} · ${fmt(p.price)} — Zoomies`;
+    if (navigator.share) { try { await navigator.share({ title:p.n, text }); } catch (_) {} return; }
+    toast(await copyText(text) ? 'Хуулагдлаа: ' + text : text);
+  };
   $('#pdAdd').onclick = () => { const svg = body.querySelector('.pd-art > *'); closeSheet(); setTimeout(() => addToCart(id, q, svg), 60); };
 };
 
 const openCart = () => {
   const t = cartTotals();
-  if (st.user) { if (!st.co.addr) st.co.addr = st.user.address || ''; if (!st.co.phone) st.co.phone = st.user.phone || ''; }
+  if (st.user) { if (st.user.address) st.co.addr = st.user.address; if (!st.co.phone) st.co.phone = st.user.phone || ''; }
+  const addrSet = !!(st.user && st.user.address); // written in the shop header: shown here, not asked again
   if (!t.count) {
     openSheet('cart', sheetHead('Миний сагс') + `<div class="empty"><div class="peek" style="width:180px">${dogSVG(true)}</div><h3>Сагс хоосон байна</h3><p>Таны тэжээвэрт таалагдах зүйл олдоно.</p><button class="btn btn-orange" data-close style="justify-content:center; padding:0 24px">Дэлгүүр хэсэх</button></div>`);
     return;
@@ -3352,14 +3542,17 @@ const openCart = () => {
       ${left > 0 ? `<small>Дахиад ${fmt(left)}-ийн бараа авбал Улаанбаатар хотод үнэгүй хүргэнэ.</small>` : ''}
       <div class="tot"><span>Төлөх дүн</span><span>${fmt(t.total)}</span></div></div>
     <div class="co">
-      <div class="field" id="f-addr"><label for="co-addr">Хүргэх хаяг</label><textarea id="co-addr" rows="2" maxlength="300" placeholder="Дүүрэг, хороо, байр, орц, тоот">${esc(st.co.addr)}</textarea><div class="err">Хүргэх хаягаа оруулна уу.</div></div>
+      ${addrSet
+        ? `<div class="field" id="f-addr"><label>Хүргэх хаяг</label><div class="co-addr-set"><span class="co-pin">${ICON.pin}</span><b>${esc(st.co.addr)}</b><button type="button" class="textlink" id="coAddrEdit"><b>Солих</b></button></div></div>`
+        : `<div class="field" id="f-addr"><label for="co-addr">Хүргэх хаяг</label><textarea id="co-addr" rows="2" maxlength="300" placeholder="Дүүрэг, хороо, байр, орц, тоот">${esc(st.co.addr)}</textarea><div class="err">Хүргэх хаягаа оруулна уу.</div></div>`}
       <div class="field" id="f-cophone"><label for="co-phone">Утас</label><input id="co-phone" inputmode="numeric" maxlength="9" value="${esc(st.co.phone)}"><div class="err">8 оронтой дугаар оруулна уу.</div></div>
       <div class="field"><label>Төлбөрийн хэлбэр</label><div class="pay" id="coPay">${PAY_OPTS.map(([k, n, d]) => `<button type="button" data-pay="${k}" aria-pressed="${st.co.pay === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div></div>
       <div class="bank-wrap${st.co.pay === 'transfer' ? ' open' : ''}" id="coBank"><div>${bankBox(st.co.phone)}</div></div>
     </div>
     <button class="btn btn-orange" id="checkout">Захиалах · ${fmt(t.total)} <span class="arr">${ICON.arrow}</span></button>`);
   // what is typed survives quantity changes (the sheet is redrawn) and the next order
-  $('#co-addr').oninput = e => { st.co.addr = e.target.value; $('#f-addr').classList.remove('bad'); };
+  if (addrSet) $('#coAddrEdit').onclick = () => openLoc(openCart); // change it, then come back to the cart
+  else $('#co-addr').oninput = e => { st.co.addr = e.target.value; $('#f-addr').classList.remove('bad'); };
   // the bank box follows the phone field: its number is the transfer reference
   const redrawBank = () => { $('#coBank > div').innerHTML = bankBox(st.co.phone); };
   $('#co-phone').oninput = e => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 4) + ' ' + d.slice(4) : d; st.co.phone = e.target.value; $('#f-cophone').classList.remove('bad'); redrawBank(); };
