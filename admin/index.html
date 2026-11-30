@@ -738,7 +738,7 @@ const renderOrders = () => {
     return `<div class="ord" data-oid="${o.id}" style="--i:${i}; --c:${col}">
       <div class="oh"><b>#${o.number}</b><span class="ost" style="color:${col}; background:${col}1A">${label}</span><time>${when(o.created_at)}</time></div>
       <div class="ow">👤 <b>${esc(o.customer_name)}</b> · <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g, ''))}">📞 ${esc(o.phone)}</a></div>
-      <div class="ow">📍 ${esc(o.address)}</div>
+      <div class="ow">📍 ${esc(o.address)}${o.delivery_lat != null && o.delivery_lng != null ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${+o.delivery_lat},${+o.delivery_lng}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
       ${o.note ? `<div class="ow">💬 ${esc(o.note)}</div>` : ''}
       <ul class="oi">${(o.items || []).map(it => `<li><span>${esc(it.name)} × ${it.qty}</span><span>${fmt(it.price * it.qty)}</span></li>`).join('')}</ul>
       <div class="ot"><span>${PAY[o.payment_method] || o.payment_method}${o.discount ? ` · хөнгөлөлт −${fmt(o.discount)}` : ''}${o.stars_discount ? ` · бонус од (${o.stars_used}) −${fmt(o.stars_discount)}` : ''}${o.shipping ? ` · хүргэлт ${fmt(o.shipping)}` : ' · хүргэлт үнэгүй'}</span><b>${fmt(o.total)}</b></div>

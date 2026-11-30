@@ -1,5 +1,5 @@
 // Zoomies service worker: app shell works offline; fonts are cached the first time they load.
-const CACHE = 'zoomies-v12';
+const CACHE = 'zoomies-v13';
 
 // push notifications (sent by the "push" Edge Function): show them, and open the app at the right tab on tap
 self.addEventListener('push', e => {
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   // Supabase API and login calls (/rest, /auth, private files) are never cached.
   const cacheable = url.origin === location.origin || url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com'
     || (url.host === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@supabase/supabase-js@'))
-    || (url.host === 'cdnjs.cloudflare.com' && url.pathname.startsWith('/ajax/libs/qrcode-generator/'))
+    || (url.host === 'cdnjs.cloudflare.com' && /^\/ajax\/libs\/(qrcode-generator|leaflet)\//.test(url.pathname))   // map tiles are not kept (OpenStreetMap's rules)
     || (url.host.endsWith('.supabase.co') && /^\/storage\/v1\/object\/public\/(pet-photos|catalog)\//.test(url.pathname));
   if (!cacheable) return;
   // server pet photos: always fetched and stored in CORS mode, so the same cached copy serves both <img> tags
