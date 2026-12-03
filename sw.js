@@ -1,5 +1,5 @@
 // Zoomies service worker: app shell works offline; fonts are cached the first time they load.
-const CACHE = 'zoomies-v15';
+const CACHE = 'zoomies-v17';
 
 // push notifications (sent by the "push" Edge Function): show them, and open the app at the right tab on tap
 self.addEventListener('push', e => {
@@ -21,7 +21,7 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'products.json', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
   'photos/welcome-dog.jpg', 'home-dog.webp', 'home-cat.webp',
-  'dog.png', 'cat2.webp', 'bird.webp', 'fish.webp', 'rabbit.webp', 'hamster.png'
+  'dog.png', 'cat2.webp', 'bird.webp', 'fish.webp', 'rabbit.webp', 'hamster.png', 'icons/logo-white.png'
 ];
 
 self.addEventListener('install', e => {

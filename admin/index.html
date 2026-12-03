@@ -134,6 +134,10 @@ main{max-width:1200px; margin:0 auto; padding:20px 16px 80px}
 .ot{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:12px; color:var(--muted)}
 .ot b{font-size:19px; color:var(--ink); font-variant-numeric:tabular-nums}
 .oa{display:flex; gap:8px; margin-top:4px}
+.tq{display:flex; gap:14px; align-items:center}
+.tq-qr{flex:none; width:96px; height:96px; background:#fff; border-radius:12px; box-shadow:inset 0 0 0 1px #E3EEDF; padding:4px}
+.tq-qr svg{width:100%; height:100%; display:block}
+.tq-i{display:grid; gap:6px; min-width:0}
 .oa .btn{flex:1; height:40px; font-size:13px; padding:0 12px}
 /* editor drawer */
 .scrim{position:fixed; inset:0; background:rgba(6,30,9,.45); opacity:0; pointer-events:none; transition:opacity .35s; z-index:40}
@@ -246,6 +250,7 @@ main{max-width:1200px; margin:0 auto; padding:20px 16px 80px}
 <input type="file" id="file" accept="image/*" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s);
@@ -333,18 +338,19 @@ const S = {
     text:r => `${r.name} ${r.specialty} ${r.phone} ${clinicName(r.clinic_id)}`
   }
 };
-const st = { tab:'orders', rows:{ orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[] }, flt:{ appointments:'open', adoption_requests:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
+const st = { tab:'orders', rows:{ orders:[], tag_orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[] }, flt:{ appointments:'open', adoption_requests:'open', tag_orders:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
 // orders come first: the tab the shop works from every day
 const OS = { new:['Шинэ', '#2F8FD0'], paid:['Төлөгдсөн', '#2E7D32'], delivering:['Хүргэлтэд', '#6B4FB8'], done:['Хүргэгдсэн', '#0F4C17'], cancelled:['Цуцалсан', '#C7361B'] };
 const PAY = { cod:'Хүргэлтээр төлөх', transfer:'Дансаар шилжүүлэх', qpay:'QPay' };
 const NEXT = { new:[['paid', '💰 Төлөгдсөн'], ['cancelled', 'Цуцлах']], paid:[['delivering', '🚚 Хүргэлтэд гаргах'], ['cancelled', 'Цуцлах']], delivering:[['done', '✅ Хүргэгдсэн']], done:[], cancelled:[] };
-const TAB_ORDER = () => ROLE.admin ? ['orders', 'appointments', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports'] : ['adoptions', 'adoption_requests', 'shelters'];
-const LIST_TABS = { orders:['🧾', 'Захиалга'], appointments:['📅', 'Цаг захиалга'], adoption_requests:['📨', 'Үрчлэх хүсэлт'], found_reports:['🔎', 'Олдсон'] };
+const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports'] : ['adoptions', 'adoption_requests', 'shelters'];
+const LIST_TABS = { orders:['🧾', 'Захиалга'], tag_orders:['🏷️', 'QR хүзүүвч'], appointments:['📅', 'Цаг захиалга'], adoption_requests:['📨', 'Үрчлэх хүсэлт'], found_reports:['🔎', 'Олдсон'] };
 const tabCount = t => t === 'orders' ? st.rows.orders.filter(o => o.status === 'new' || o.status === 'paid').length
+  : t === 'tag_orders' ? st.rows.tag_orders.filter(r => !r.done && tagOrderLive(r)).length
   : t === 'appointments' ? st.rows.appointments.filter(a => a.status === 'requested').length
   : t === 'adoption_requests' ? st.rows.adoption_requests.filter(r => r.status === 'new').length
   : t === 'found_reports' ? st.rows.found_reports.filter(r => !r.seen).length : visibleRows(t).length;
-const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || HAS_SVC) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
+const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || (t === 'tag_orders' ? HAS_TAGS : HAS_SVC)) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
 const vetsOf = cid => st.rows.vets.filter(v => v.clinic_id === cid).length;
 const clinicName = id => (st.rows.clinics.find(c => c.id === id) || {}).name || 'Эмнэлэггүй';
 
@@ -429,7 +435,7 @@ const shelterName = id => (st.rows.shelters.find(s => s.id === id) || {}).name |
 const setupSvc = () => {
   if (!HAS_SVC) return;
   if (!S.products.fields.some(f => f.k === 'pack_g')) S.products.fields.splice(4, 0,
-    { k:'pack_g', label:'Хоолны уутны хэмжээ (г)', type:'grams', hint:'Зөвхөн хоолонд. Оруулбал хэрэглэгчид хоол дуусахаас 5 хоногийн өмнө сануулга авч, нэг товчоор дахин захиална.' });
+    { k:'pack_g', label:'Хоолны уутны хэмжээ (гр)', type:'grams', hint:'Зөвхөн хоолонд. Оруулбал хэрэглэгчид хоол дуусахаас 5 хоногийн өмнө сануулга авч, нэг товчоор дахин захиална.' });
   if (!S.clinics.fields.some(f => f.k === 'booking')) S.clinics.fields.splice(S.clinics.fields.length - 2, 0,
     { k:'booking', label:'Онлайн цаг захиалга', type:'toggle', hint:'Хэрэглэгчид апп-аас цаг захиална', def:true },
     { k:'open_time', label:'Цаг авч эхлэх', type:'time', def:'09:00' },
@@ -534,6 +540,68 @@ const loadSvcLists = async () => {
   if (fd && !fd.error) st.rows.found_reports = fd.data;
   if (lost && !lost.error) st.lost = lost.data;
 };
+/* ═══════════ QR collars (supabase/qrtag.sql): one row per collar, telling which pet's QR code goes on it ═══════════
+   A collar ordered in the app arrives here as its own alert, next to the order. "PNG татах" gives the pet's QR code
+   as a large transparent PNG (about 2400 px) for the printer or engraver. */
+let HAS_TAGS = false;
+const orderOf = r => st.rows.orders.find(o => o.id === r.order_id);
+const tagOrderLive = r => { const o = orderOf(r); return !o || o.status !== 'cancelled'; };
+const tagsOf = o => st.rows.tag_orders.filter(t => t.order_id === o.id);
+// the same link the app puts in the QR: the app's public address (this panel lives at …/admin/), and that address
+// even when the panel runs on this computer, so a printed collar never points at localhost
+const PUBLIC_APP = 'https://mokoyoshi227-sys.github.io/zoomies_app/';
+const tagUrl = code => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? PUBLIC_APP : new URL('../', location.href).href) + '#t=' + code;
+const qrFor = code => { try { const q = qrcode(0, 'M'); q.addData(tagUrl(code)); q.make(); return q; } catch (_) { return null; } };
+const loadTags = async () => {
+  const r = await sb.from('tag_orders').select('*').order('created_at', { ascending:false }).limit(300);
+  HAS_TAGS = !r.error; if (!r.error) st.rows.tag_orders = r.data;   // qrtag.sql not run yet: the tab stays hidden
+};
+// black modules on a transparent background, whole-pixel squares, a clear (transparent) margin of two modules
+const tagPng = r => {
+  if (!window.qrcode) return toast('QR сан ачаалагдсангүй. Хуудсаа дахин ачаална уу.', true);
+  const q = qrFor(r.tag_code); if (!q) return toast('QR код үүсгэж чадсангүй.', true);
+  const n = q.getModuleCount(), cell = Math.max(10, Math.floor(2400 / (n + 4))), size = cell * (n + 4);
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (!q.isDark(y, x)) continue;
+    let e = x; while (e + 1 < n && q.isDark(y, e + 1)) e++;
+    g.fillRect((x + 2) * cell, (y + 2) * cell, (e - x + 1) * cell, cell); x = e;
+  }
+  c.toBlob(b => {
+    if (!b) return toast('PNG үүсгэж чадсангүй.', true);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = `zoomies-qr-${String(r.pet_name).replace(/[^\wЀ-ӿ-]+/g, '-')}-${r.tag_code}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(`${r.pet_name}-ийн QR код татагдлаа (${size}×${size} px, тунгалаг).`);
+  }, 'image/png');
+};
+const renderTags = () => {
+  $('#title').textContent = 'QR хүзүүвчний захиалга';
+  const F = [['open', 'Хийх', r => !r.done && tagOrderLive(r)], ['done', 'Хийсэн', r => r.done], ['all', 'Бүгд', () => true]];
+  const rows = filterBar(st.rows.tag_orders, F).filter(r => { const o = orderOf(r) || {}; return !st.q || `${r.pet_name} ${r.tag_code} ${o.customer_name || ''} #${o.number || ''}`.toLowerCase().includes(st.q); });
+  $('#grid').innerHTML = rows.length ? rows.map((r, i) => {
+    const o = orderOf(r) || {}, q = qrFor(r.tag_code);
+    const [lab, col] = r.done ? ['Хийсэн', '#0F4C17'] : o.status === 'cancelled' ? ['Захиалга цуцалсан', '#C7361B'] : ['Хийх', '#D9560A'];
+    return `<div class="ord" style="--i:${i}; --c:${col}">
+      <div class="oh"><b>🏷️ ${esc(r.pet_name)}</b><span class="ost" style="color:${col}; background:${col}1A">${lab}</span><time>${when(r.created_at)}</time></div>
+      <div class="tq"><div class="tq-qr">${q ? q.createSvgTag({ cellSize:4, margin:2, scalable:true, alt:'QR код' }) : ''}</div>
+        <div class="tq-i"><div class="ow">${esc(petName(r.pet_kind))} · код <b>${esc(r.tag_code)}</b></div>
+          ${o.number ? `<div class="ow">🧾 Захиалга #${o.number} · ${esc((OS[o.status] || OS.new)[0])}</div>
+          <div class="ow">👤 ${esc(o.customer_name)} · <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g, ''))}">📞 ${esc(o.phone)}</a></div>` : ''}</div></div>
+      <div class="oa"><button class="btn btn-dark" data-tag="png" data-id="${r.id}">⬇️ PNG татах</button>
+        <button class="btn ${r.done ? 'btn-ghost' : 'btn-main'}" data-tag="done" data-id="${r.id}">${r.done ? 'Буцааж нээх' : '✅ Хийсэн'}</button></div></div>`;
+  }).join('') : emptyList('QR хүзүүвчний захиалга алга', 'Апп дээр «QR хүзүүвч» захиалахад тухайн амьтны QR кодтойгоо энд дуугаран гарч ирнэ.');
+};
+const tagAction = async b => {
+  const r = st.rows.tag_orders.find(x => x.id === b.dataset.id); if (!r) return;
+  if (b.dataset.tag === 'png') { tagPng(r); return; }
+  b.disabled = true;
+  const { error } = await sb.from('tag_orders').update({ done:!r.done }).eq('id', r.id);
+  if (error) { b.disabled = false; return toast('Өөрчилж чадсангүй: ' + error.message, true); }
+  r.done = !r.done; renderTabs(); render(); toast(r.done ? 'Хийсэн гэж тэмдэглэлээ.' : 'Дахин нээлээ.');
+};
+
 const AP = { requested:['Хүлээгдэж буй', '#D9560A'], confirmed:['Баталгаажсан', '#2E7D32'], cancelled:['Цуцалсан', '#C7361B'], done:['Болсон', '#0F4C17'] };
 const AP_NEXT = { requested:[['confirmed', '✅ Баталгаажуулах'], ['cancelled', 'Цуцлах']], confirmed:[['done', 'Үзлэг болсон'], ['cancelled', 'Цуцлах']], cancelled:[], done:[] };
 const RQ = { new:['Шинэ', '#2F8FD0'], contacted:['Холбогдсон', '#D9560A'], approved:['Зөвшөөрсөн', '#2E7D32'], declined:['Татгалзсан', '#C7361B'] };
@@ -669,7 +737,7 @@ const loadAll = async () => {
     if (/pet_types|does not exist|schema cache|Could not find/i.test(res[i].error.message || '')) return; // that SQL file has not been run yet
     toast(res[i].error.message, true);
   });
-  await loadOrders();
+  await loadOrders(); await loadTags();
   if (HAS_SVC) await loadSvcLists();
 };
 
@@ -690,11 +758,11 @@ const canNotify = () => 'Notification' in window;
 const showNotifBtn = () => { $('#notifOn').hidden = !(canNotify() && Notification.permission === 'default'); };
 $('#notifOn').onclick = async () => { try { await Notification.requestPermission(); } catch (_) {} showNotifBtn(); if (canNotify() && Notification.permission === 'granted') toast('Мэдэгдэл асаалаа. Шинэ захиалга ирэхэд дэлгэцийн буланд гарна.'); };
 const setTitle = () => { document.title = (st.unseen ? `(${st.unseen}) ` : '') + 'Zoomies Админ'; };
-const alertOrder = (title, body) => {
+const alertOrder = (title, body, tab = 'orders') => {
   beep(); toast(`${title} · ${body}`);
-  if (document.hidden || st.tab !== 'orders') { st.unseen++; setTitle(); }
+  if (document.hidden || st.tab !== tab) { st.unseen++; setTitle(); }
   if (canNotify() && Notification.permission === 'granted' && document.hidden) {
-    try { const n = new Notification(title, { body, icon:'../icons/icon-192.png', tag:'zoomies-order' }); n.onclick = () => { window.focus(); goTab('orders'); n.close(); }; } catch (_) {}
+    try { const n = new Notification(title, { body, icon:'../icons/icon-192.png', tag:'zoomies-' + tab }); n.onclick = () => { window.focus(); goTab(tab); n.close(); }; } catch (_) {}
   }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && st.tab === 'orders') { st.unseen = 0; setTitle(); } });
@@ -718,6 +786,19 @@ const live = () => {
     st.mine.delete(o.id);
     renderTabs(); if (st.tab === 'orders') render();
   });
+  // a QR collar: its own alert, with the pet's name and code (the order's alert comes separately)
+  if (HAS_TAGS) {
+    chan.on('postgres_changes', { event:'INSERT', schema:'public', table:'tag_orders' }, ({ new:r }) => {
+      if (!st.rows.tag_orders.some(x => x.id === r.id)) st.rows.tag_orders.unshift(r);
+      const o = orderOf(r);
+      alertOrder('🏷️ QR хүзүүвч захиалга', `${r.pet_name} · код ${r.tag_code}${o ? ` · #${o.number}` : ''}`, 'tag_orders');
+      renderTabs(); if (st.tab === 'tag_orders' || st.tab === 'orders') render();
+    });
+    chan.on('postgres_changes', { event:'UPDATE', schema:'public', table:'tag_orders' }, ({ new:r }) => {
+      const cur = st.rows.tag_orders.find(x => x.id === r.id); if (cur) Object.assign(cur, r); else st.rows.tag_orders.unshift(r);
+      renderTabs(); if (st.tab === 'tag_orders') render();
+    });
+  }
   if (HAS_SVC) liveSvc(chan);
   chan.subscribe();
 };
@@ -751,6 +832,7 @@ const renderOrders = () => {
       <div class="ow">📍 ${esc(o.address)}${o.delivery_lat != null && o.delivery_lng != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${+o.delivery_lat}&amp;mlon=${+o.delivery_lng}#map=18/${+o.delivery_lat}/${+o.delivery_lng}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
       ${o.note ? `<div class="ow">💬 ${esc(o.note)}</div>` : ''}
       <ul class="oi">${(o.items || []).map(it => `<li><span>${esc(it.name)} × ${it.qty}</span><span>${fmt(it.price * it.qty)}</span></li>`).join('')}</ul>
+      ${tagsOf(o).length ? `<div class="ow">🏷️ QR хүзүүвч: ${tagsOf(o).map(t => `<b>${esc(t.pet_name)}</b> (${esc(t.tag_code)})`).join(', ')}</div>` : ''}
       <div class="ot"><span>${PAY[o.payment_method] || o.payment_method}${o.discount ? ` · хөнгөлөлт −${fmt(o.discount)}` : ''}${o.stars_discount ? ` · бонус од (${o.stars_used}) −${fmt(o.stars_discount)}` : ''}${o.shipping ? ` · хүргэлт ${fmt(o.shipping)}` : ' · хүргэлт үнэгүй'}</span><b>${fmt(o.total)}</b></div>
       ${NEXT[o.status].length ? `<div class="oa">${NEXT[o.status].map(([s, n]) => `<button class="btn ${s === 'cancelled' ? 'btn-danger' : 'btn-dark'}" data-set="${s}">${n}</button>`).join('')}</div>` : ''}
     </div>`;
@@ -770,7 +852,7 @@ const render = () => {
   const ord = !!LIST_TABS[st.tab];
   $('#ostat').hidden = !ord; $('#show').hidden = ord; $('#add').hidden = ord || (st.tab === 'shelters' && !ROLE.admin); showNotifBtn();
   $('#grid').classList.toggle('orders', ord);
-  if (ord) return ({ orders:renderOrders, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound })[st.tab]();
+  if (ord) return ({ orders:renderOrders, tag_orders:renderTags, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound })[st.tab]();
   const s = S[st.tab];
   $('#title').textContent = s.title;
   $('#add').textContent = `+ ${s.one} нэмэх`;
@@ -782,6 +864,7 @@ const render = () => {
     : `<div class="empty"><b>${st.q ? 'Илэрц олдсонгүй' : `${s.title} алга`}</b>${st.q ? 'Өөр үгээр хайж үзнэ үү.' : `"+ ${s.one} нэмэх" дээр дарж эхлээрэй.`}</div>`;
 };
 $('#grid').onclick = async e => {
+  const tb = e.target.closest('[data-tag]'); if (tb) { tagAction(tb); return; }
   const sa = e.target.closest('[data-act]'); if (sa) { svcAction(sa); return; }
   const ob = e.target.closest('.ord [data-set]');
   if (ob) { const o = st.rows.orders.find(x => x.id === ob.closest('.ord').dataset.oid); if (o) setOrderStatus(o, ob.dataset.set, ob); return; }
