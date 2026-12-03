@@ -1158,7 +1158,8 @@ svg.photo.custom{overflow:hidden}
 .qt-rep b{font-size:12px; color:var(--muted)}
 .qt-rep p{margin:3px 0 0; font-size:14px; line-height:1.45; overflow-wrap:anywhere}
 .qt-rep-a{display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; font-size:13px; font-weight:700}
-.qt-rep-a a{color:var(--pine)}
+.qt-rep-a a, .qt-rep-a .qt-maplink{color:var(--pine)}
+.qt-maplink{font:inherit; font-weight:700; padding:0; text-decoration:underline; text-underline-offset:2px}
 
 /* the page a finder sees */
 .tagpage{position:absolute; inset:0; z-index:95; background:var(--mint); overflow-y:auto; opacity:0; transform:translateY(30px); transition:opacity .35s, transform .5s var(--ease)}
@@ -1364,6 +1365,10 @@ html.tab #welcome .w-photo img{left:0; width:100%; -webkit-mask-image:none; mask
 .loc-me svg{width:18px; height:18px; color:var(--orange)}
 .loc-map .leaflet-control-attribution{font-size:9px}
 .loc-hint{margin:0 4px 12px; font-size:13px; line-height:1.45; color:var(--muted)}
+.loc-map.map-view{height:min(340px, 46vh)}
+.map-mark{color:var(--orange); filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
+.map-mark svg{width:100%; height:100%}
+.map-sub{margin:2px 4px 6px; font-size:14px; line-height:1.45; color:var(--ink); font-weight:600}
 </style>
 
 <aside class="aside">
@@ -2330,7 +2335,9 @@ const loadClinics = async () => {
   try { const s = JSON.parse(localStorage.getItem(CLIN_KEY) || 'null'); if (s) { CLINICS = s.CLINICS || []; VETS = s.VETS || []; } } catch (_) {}
 };
 const telHref = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
-const mapHref = c => c.lat != null && c.lng != null ? `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([c.name, c.address, c.district, 'Улаанбаатар'].filter(Boolean).join(', '))}`;
+// a place (clinic or shelter) on the in-app map; back reopens the panel the person came from
+const placeMap = (c, back) => openMap({ title:c.name || 'Газрын зураг', sub:[c.address, c.district].filter(Boolean).join(', '), lat:c.lat, lng:c.lng, where:[c.address, c.district], back });
+const hasPlace = c => (c.lat != null && c.lng != null) || !!(c.address || c.district);
 const safeImg = u => /^https:\/\//.test(u || '') ? u : ''; // only server photos
 /* the "Малын эмнэлэг, эмч" tab: two lists (clinics / vets), one search over both */
 const vt = { view:'clinics', q:'', shown:null };
@@ -2400,11 +2407,12 @@ const openClinic = id => {
       ${c.hours ? `<div><span>🕘</span><p>${esc(c.hours)}</p></div>` : ''}
       ${c.phone ? `<div><span>📞</span><p>${esc(c.phone)}</p></div>` : ''}
     </div>
-    ${canBook(c) ? `<button class="btn btn-book" id="bookClinic">${ICON.cal} Цаг захиалах</button>` : ''}<div class="cl-acts">${c.phone ? `<a class="btn btn-plain" href="${telHref(c.phone)}">📞 Залгах</a>` : ''}<a class="btn btn-ghost" href="${mapHref(c)}" target="_blank" rel="noopener">🗺️ Газрын зураг</a></div>
+    ${canBook(c) ? `<button class="btn btn-book" id="bookClinic">${ICON.cal} Цаг захиалах</button>` : ''}<div class="cl-acts">${c.phone ? `<a class="btn btn-plain" href="${telHref(c.phone)}">📞 Залгах</a>` : ''}${hasPlace(c) ? '<button type="button" class="btn btn-ghost" id="clMap">🗺️ Газрын зураг</button>' : ''}</div>
     ${(c.services || []).length ? `<div class="lbl">Үйлчилгээ</div><div class="pd-tags">${c.services.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
     ${c.description ? `<p class="pd-desc">${esc(c.description)}</p>` : ''}
     ${vets.length ? `<div class="lbl">Эмч нар</div><div class="vets">${vets.map(vetRow).join('')}</div>` : ''}`);
   $('#bookClinic') && ($('#bookClinic').onclick = () => openBooking(c.id, null));
+  $('#clMap') && ($('#clMap').onclick = () => placeMap(c, () => openClinic(c.id)));
 };
 
 /* the catalog updates live: anything saved in the admin panel reaches open apps within a second */
@@ -3542,6 +3550,46 @@ const openLoc = (back) => {
     if (back) back(); else closeSheet();
   };
 };
+/* Clinics, shelters and the spot a finder sent open on the same OpenStreetMap, inside the app.
+   A place with no saved spot is looked up by its address (Nominatim), then by its district,
+   and is shown as approximate; the lookups are kept for this visit. */
+const spotCache = new Map();
+const findSpot = async ([addr, dist]) => {
+  const tries = [[addr, dist], [dist]].map(p => p.filter(Boolean)).filter(p => p.length).map(p => [...p, 'Улаанбаатар'].join(', ')).filter((q, i, a) => a.indexOf(q) === i);
+  for (const [i, q] of tries.entries()) {
+    if (spotCache.has(q)) { const c = spotCache.get(q); if (c) return c; continue; }
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=mn&accept-language=mn&q=${encodeURIComponent(q)}`, { headers:{ Accept:'application/json' } });
+    if (!r.ok) throw new Error(r.status);
+    const a = (await r.json())[0], c = a ? { p:[+a.lat, +a.lon], wide:!addr || i > 0 } : null;
+    spotCache.set(q, c); if (c) return c;
+  }
+  return null;
+};
+// where: a saved spot (lat, lng) or the address parts [address, district]; back reopens the panel this came from
+const openMap = ({ title, sub = '', lat = null, lng = null, where = [], back = null }) => {
+  const exact = lat != null && lng != null;
+  openSheet('map', sheetHead(esc(title)) + `<div class="loc-map map-view" id="viewMap"><div class="loc-wait" id="viewWait">Газрын зураг ачаалж байна…</div></div>
+    ${sub ? `<p class="map-sub">📍 ${esc(sub)}</p>` : ''}<p class="loc-hint" id="viewHint" hidden></p>
+    <div class="cl-acts">${back ? '<button type="button" class="btn btn-plain" id="mapBack">← Буцах</button>' : ''}<a class="btn btn-ghost" id="mapOsm" target="_blank" rel="noopener" hidden>🧭 Томоор нээх</a></div>`);
+  if (back) $('#mapBack').onclick = back;
+  const hint = m => { const h = $('#viewHint'); if (h) { h.textContent = m; h.hidden = !m; } };
+  const spot = exact ? Promise.resolve({ p:[+lat, +lng], exact:true }) : where.some(Boolean) ? findSpot(where).catch(() => null) : Promise.resolve(null);
+  Promise.all([loadLeaflet(), spot]).then(([L, s]) => {
+    if (st.sheet !== 'map' || !$('#viewMap')) return;
+    dropMap();
+    const p = s && s.p, map = locMapObj = L.map('viewMap', { zoomControl:false }).setView(p || UB_CENTER, !p ? 12 : s.exact ? 17 : s.wide ? 13 : 16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+    L.control.zoom({ position:'bottomright' }).addTo(map);
+    $('#viewWait')?.remove();
+    if (p) {
+      L.marker(p, { icon:L.divIcon({ className:'map-mark', html:ICON.pin, iconSize:[42, 42], iconAnchor:[21, 40] }), keyboard:false, interactive:false }).addTo(map);
+      const a = $('#mapOsm'); a.href = `https://www.openstreetmap.org/?mlat=${p[0].toFixed(6)}&mlon=${p[1].toFixed(6)}#map=${s.exact ? 18 : 16}/${p[0].toFixed(5)}/${p[1].toFixed(5)}`; a.hidden = false;
+    }
+    hint(!p ? 'Энэ газрын байршил газрын зураг дээр тэмдэглэгдээгүй байна. Дээрх хаягаар хайна уу.'
+      : s.exact ? '' : s.wide ? 'Байршил тэмдэглээгүй тул дүүргийнх нь төвийг харуулж байна.' : 'Хаягаар нь тооцсон ойролцоо байршил.');
+    setTimeout(() => map.invalidateSize(), 450);                   // the panel slides in, so its size settles after that
+  }).catch(() => { const w = $('#viewWait'); if (w) w.textContent = 'Газрын зураг ачаалж чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.'; });
+};
 $('#locBtn').onclick = () => openLoc();
 $('#starBtn').onclick = () => toast(`Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.`);
 $('#cartPill').onclick = () => openCart();
@@ -4315,7 +4363,7 @@ const renderQR = () => {
       ${p.lost ? `<div class="qt-note"><textarea data-note rows="2" maxlength="200" placeholder="Жишээ: 11/24-нд Зайсанд алга болсон. Цэнхэр хүзүүвчтэй.">${esc(p.lostNote || '')}</textarea><button class="btn btn-ghost" data-savenote>Тайлбар хадгалах</button></div>` : ''}
       <div class="su${p.tagPhone ? ' on' : ''}"><span class="su-ic">${ICON.phone}</span><div class="su-tx"><b>Утасны дугаараа харуулах</b><span>${p.tagPhone ? 'Олсон хүн танд шууд залгаж болно' : 'Унтраалттай үед зөвхөн мессеж ирнэ'}</span></div><button type="button" class="sw" data-tagphone role="switch" aria-checked="${!!p.tagPhone}" aria-label="Утасны дугаар харуулах"><i></i></button></div>
       ${reps.length ? `<div class="lbl">Олсон хүмүүсийн мэдээ</div>${reps.map(r => `<div class="qt-rep${r.seen ? '' : ' new'}"><div><b>${ago(Date.parse(r.created_at))}</b>${r.message ? `<p>${esc(r.message)}</p>` : ''}
-          <div class="qt-rep-a">${r.contact ? (/\d{6,}/.test(r.contact.replace(/\D/g, '')) ? `<a href="${telHref(r.contact)}">📞 ${esc(r.contact)}</a>` : `<span>✉️ ${esc(r.contact)}</span>`) : ''}${r.lat != null ? `<a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">📍 Газрын зураг</a>` : ''}</div></div>
+          <div class="qt-rep-a">${r.contact ? (/\d{6,}/.test(r.contact.replace(/\D/g, '')) ? `<a href="${telHref(r.contact)}">📞 ${esc(r.contact)}</a>` : `<span>✉️ ${esc(r.contact)}</span>`) : ''}${r.lat != null && r.lng != null ? `<button type="button" class="qt-maplink" data-maprep="${r.id}">📍 Газрын зураг</button>` : ''}</div></div>
           <button class="ap-x" data-delrep="${r.id}" aria-label="Устгах">${ICON.close}</button></div>`).join('')}` : ''}
     </div>`;
   }).join('');
@@ -4325,6 +4373,8 @@ $('#qtList').addEventListener('click', async e => {
   const card = e.target.closest('[data-pet]'), p = card && st.profiles.find(x => x.id === card.dataset.pet);
   const del = e.target.closest('[data-delrep]');
   if (del) { await sb.from('found_reports').delete().eq('id', del.dataset.delrep); svc.found = svc.found.filter(r => r.id !== del.dataset.delrep); renderQR(); return; }
+  const spot = e.target.closest('[data-maprep]'), rep = spot && svc.found.find(r => r.id === spot.dataset.maprep);
+  if (rep) { openMap({ title:'Олсон хүний байршил', sub:`${p ? p.name + ' · ' : ''}${ago(Date.parse(rep.created_at))} илгээсэн`, lat:rep.lat, lng:rep.lng }); return; }
   if (!p) return;
   if (e.target.closest('[data-lost]')) { p.lost = !p.lost; if (!p.lost) p.lostNote = ''; pushPet(p); renderQR(); toast(p.lost ? `${p.name}-г төөрсөн гэж тэмдэглэлээ. QR уншуулсан хүнд анхааруулга гарна.` : `${p.name} олдсонд баяр хүргэе!`); return; }
   if (e.target.closest('[data-tagphone]')) { p.tagPhone = !p.tagPhone; pushPet(p); renderQR(); return; }
@@ -4480,10 +4530,11 @@ const openShelter = id => {
     ${featOn(s) ? `<div style="margin-top:12px">${featPill}</div>` : ''}
     ${s.description ? `<p class="pd-desc">${esc(s.description)}</p>` : ''}
     ${s.district || s.address ? `<p class="pd-desc" style="margin-top:6px">📍 ${esc([s.district, s.address].filter(Boolean).join(', '))}</p>` : ''}
-    <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${s.address || s.district ? `<a class="btn btn-ghost" href="${mapHref(s)}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
+    <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="shMap">🗺️ Газрын зураг</button>' : ''}</div>
     <div class="lbl">Үрчлүүлэх амьтад · ${list.length}</div>
     ${list.length ? `<div class="sh-animals">${list.map(adCard).join('')}</div>` : `<p class="fine" style="text-align:left">Одоогоор үрчлүүлэх амьтан алга.</p>`}`);
   body.querySelector('.sh-animals')?.addEventListener('click', e => { const c = e.target.closest('[data-ad]'); if (c) openAdopt(c.dataset.ad); });
+  $('#shMap') && ($('#shMap').onclick = () => placeMap(s, () => openShelter(s.id)));
 };
 const openAdopt = id => {
   const a = svc.adopt.find(x => x.id === id); if (!a) { toast('Энэ амьтан аль хэдийн шинэ гэртэй болсон байна.'); return; }
@@ -4495,7 +4546,7 @@ const openAdopt = id => {
     ${a.description ? `<p class="pd-desc">${esc(a.description)}</p>` : ''}
     <div class="lbl">Асрамжийн газар</div>
     <div class="ad-sh"><b>🏠 ${esc(s.name || '')}</b>${s.district || s.address ? `<span>📍 ${esc([s.district, s.address].filter(Boolean).join(', '))}</span>` : ''}
-      <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${s.address || s.district ? `<a class="btn btn-ghost" href="${mapHref(s)}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
+      <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="adMap">🗺️ Газрын зураг</button>' : ''}</div>
       ${s.id && animalsOf(s).length > 1 ? `<button class="textlink" id="adShOpen">Энэ газрын бүх амьтад · <b>${animalsOf(s).length}</b></button>` : ''}</div>
     <div id="adReq">${mine ? `<div class="ad-state" style="--c:${REQ_STATUS[mine.status][1]}"><b>${REQ_STATUS[mine.status][0]}</b><span>${prettyDate(ymd(new Date(mine.created_at)))}-нд илгээсэн. Асрамжийн газар тантай холбогдоно.</span>${mine.status === 'new' ? '<button class="textlink" id="adWithdraw"><b>Хүсэлтээ цуцлах</b></button>' : ''}</div>`
       : !HAS.svc || !cloudOn() ? `<p class="fine" style="text-align:center">Үрчлэх хүсэлт илгээхийн тулд нэвтэрч, интернэтэд холбогдоно уу.</p>`
@@ -4505,6 +4556,7 @@ const openAdopt = id => {
         <div class="field"><label for="ad-m">Өөрийнхөө тухай (заавал биш)</label><textarea id="ad-m" rows="3" maxlength="500" placeholder="Жишээ: Хашаа байшинд амьдардаг, өмнө нь нохой тэжээж байсан."></textarea></div>
         <button class="btn btn-orange" id="adSend">Үрчлэх хүсэлт илгээх <span class="arr">${ICON.arrow}</span></button>`}</div>`);
   $('#adShOpen') && ($('#adShOpen').onclick = () => openShelter(s.id));
+  $('#adMap') && ($('#adMap').onclick = () => placeMap(s, () => openAdopt(a.id)));
   $('#adWithdraw') && ($('#adWithdraw').onclick = async () => { await sb.from('adoption_requests').delete().eq('id', mine.id); await loadMyReqs(); renderAdopt(); openAdopt(a.id); toast('Хүсэлтээ цуцаллаа.'); });
   $('#ad-p') && ($('#ad-p').oninput = e => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 4) + ' ' + d.slice(4) : d; $('#f-adp').classList.remove('bad'); });
   $('#adSend') && ($('#adSend').onclick = async () => {

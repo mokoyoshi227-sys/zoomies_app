@@ -188,6 +188,11 @@ main{max-width:1200px; margin:0 auto; padding:20px 16px 80px}
 .st-add input{flex:1; min-width:0}
 .st-add .btn{height:46px; padding:0 16px}
 .btn.sure{background:var(--danger, #C7361B); color:#fff}
+.ll-btn{justify-self:start; margin-top:6px}
+.ll-map{height:260px; border-radius:14px; overflow:hidden; background:var(--mint); margin-top:8px; display:grid; place-items:center; color:var(--muted); font-size:13px}
+.ll-map[hidden]{display:none}
+.ll-mark{color:var(--orange); filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
+.ll-mark svg{width:100%; height:100%}
 </style>
 </head>
 <body>
@@ -301,7 +306,7 @@ const S = {
       { k:'hours', label:'Ажлын цаг', type:'text', max:100, ph:'Даваа–Баасан 09:00–20:00' },
       { k:'services', label:'Үйлчилгээ', type:'tags', hint:'Таслалаар тусгаарлана: Вакцин, Мэс засал, Шүд' },
       { k:'description', label:'Тайлбар', type:'textarea', max:800 },
-      { k:'latlng', label:'Байршил (өргөрөг, уртраг)', type:'latlng', hint:'Google Maps дээр байршил дээр баруун товч дараад гарч ирэх тоог хуулна. Жишээ: 47.9184, 106.9177' },
+      { k:'latlng', label:'Байршил (өргөрөг, уртраг)', type:'latlng', hint:'«Газрын зураг дээрээс сонгох»-ыг дараад эмнэлгийн хаалган дээр дарна (тэмдэглэгээг чирж бас болно). Тоог шууд бичиж ч болно. Жишээ: 47.9184, 106.9177' },
       { k:'photo', label:'Зураг', type:'photo' },
       { k:'active', label:'Апп дээр харагдах', type:'toggle', def:true },
       { k:'sort', label:'Эрэмбэ', type:'number' }
@@ -580,7 +585,7 @@ const renderFound = () => {
     + (reps.length ? reps.map((r, i) => `<div class="ord" style="--i:${i}; --c:${r.seen ? '#0F4C17' : '#D9560A'}">
       <div class="oh"><b>🔎 ${esc(r.pet_name)}</b><span class="ost" style="color:${r.seen ? '#0F4C17' : '#D9560A'}; background:${r.seen ? '#0F4C17' : '#D9560A'}1A">${r.seen ? 'Эзэн харсан' : 'Шинэ'}</span><time>${when(r.created_at)}</time></div>
       <div class="ow">Эзэн: ${esc(r.owner_name || '')}</div>${r.message ? `<div class="ow">💬 ${esc(r.message)}</div>` : ''}
-      <div class="ow">${r.contact ? `✉️ ${esc(r.contact)}` : ''}${r.lat != null ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">📍 Газрын зураг</a>` : ''}</div>
+      <div class="ow">${r.contact ? `✉️ ${esc(r.contact)}` : ''}${r.lat != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${+r.lat}&amp;mlon=${+r.lng}#map=18/${+r.lat}/${+r.lng}" target="_blank" rel="noopener">📍 Газрын зураг</a>` : ''}</div>
       <div class="oa"><button class="btn btn-danger" data-act="del-found" data-id="${r.id}">Устгах (спам)</button></div></div>`).join('') : '')
     || emptyList('Мэдээ алга', 'QR хүзүүвч уншуулж эзэнд мэдэгдсэн мэдээ, төөрсөн амьтад энд харагдана.');
 };
@@ -738,7 +743,7 @@ const renderOrders = () => {
     return `<div class="ord" data-oid="${o.id}" style="--i:${i}; --c:${col}">
       <div class="oh"><b>#${o.number}</b><span class="ost" style="color:${col}; background:${col}1A">${label}</span><time>${when(o.created_at)}</time></div>
       <div class="ow">👤 <b>${esc(o.customer_name)}</b> · <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g, ''))}">📞 ${esc(o.phone)}</a></div>
-      <div class="ow">📍 ${esc(o.address)}${o.delivery_lat != null && o.delivery_lng != null ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${+o.delivery_lat},${+o.delivery_lng}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
+      <div class="ow">📍 ${esc(o.address)}${o.delivery_lat != null && o.delivery_lng != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${+o.delivery_lat}&amp;mlon=${+o.delivery_lng}#map=18/${+o.delivery_lat}/${+o.delivery_lng}" target="_blank" rel="noopener">🗺️ Газрын зураг</a>` : ''}</div>
       ${o.note ? `<div class="ow">💬 ${esc(o.note)}</div>` : ''}
       <ul class="oi">${(o.items || []).map(it => `<li><span>${esc(it.name)} × ${it.qty}</span><span>${fmt(it.price * it.qty)}</span></li>`).join('')}</ul>
       <div class="ot"><span>${PAY[o.payment_method] || o.payment_method}${o.discount ? ` · хөнгөлөлт −${fmt(o.discount)}` : ''}${o.stars_discount ? ` · бонус од (${o.stars_used}) −${fmt(o.stars_discount)}` : ''}${o.shipping ? ` · хүргэлт ${fmt(o.shipping)}` : ' · хүргэлт үнэгүй'}</span><b>${fmt(o.total)}</b></div>
@@ -797,7 +802,8 @@ const field = f => {
     case 'number': return wrap(`<input id="f_${f.k}" type="number" step="1" value="${esc(v ?? 0)}">`);
     case 'pets': return wrap(`<div class="chips" id="f_pets">${PETS().filter(([k, , on]) => on || (v || []).includes(k)).map(([k, n, on]) => `<button type="button" data-v="${k}" aria-pressed="${(v || []).includes(k)}">${esc(n)}${on ? '' : ' (нуусан)'}</button>`).join('')}</div>`, 'Дор хаяж нэг амьтан сонгоно уу.');
     case 'tags': return wrap(`<input id="f_${f.k}" value="${esc((v || []).join(', '))}" placeholder="Вакцин, Мэс засал, Шүд">`);
-    case 'latlng': return wrap(`<input id="f_${f.k}" value="${st.draft.lat != null ? esc(st.draft.lat + ', ' + st.draft.lng) : ''}" placeholder="47.9184, 106.9177">`, 'Жишээ: 47.9184, 106.9177');
+    case 'latlng': return wrap(`<input id="f_${f.k}" value="${st.draft.lat != null ? esc(st.draft.lat + ', ' + st.draft.lng) : ''}" placeholder="47.9184, 106.9177">
+      <button type="button" class="btn btn-ghost ll-btn" id="llPick">🗺️ Газрын зураг дээрээс сонгох</button><div class="ll-map" id="llMap" hidden></div>`, 'Жишээ: 47.9184, 106.9177');
     case 'clinic': return wrap(`<select id="f_${f.k}"><option value="">— Эмнэлэггүй —</option>${st.rows.clinics.map(c => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`);
     case 'toggle': return `<div class="sw" data-k="${f.k}"><div><b>${f.label}</b>${f.hint ? `<span>${f.hint}</span>` : ''}</div><button type="button" class="tog" role="switch" id="f_${f.k}" aria-checked="${!!v}" aria-label="${f.label}"></button></div>`;
     case 'photo': return wrap(`<div class="photo"><span class="pv" id="pv">${v ? `<img src="${esc(imgSrc(v))}" alt="">` : `<span class="noimg" style="font-size:34px;opacity:.5">${S[st.tab].icon}</span>`}</span>
@@ -827,8 +833,61 @@ const drawForm = () => {
   $('#unpick') && ($('#unpick').onclick = () => { st.removePhoto = true; st.newPhoto = null; st.draft.photo = ''; drawForm(); });
   $('#form').oninput = e => e.target.closest('.fld')?.classList.remove('bad');
   bindFeat();
+  bindLatLng();
 };
-const closeEditor = () => { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); st.edit = null; };
+/* clinic location: picked on OpenStreetMap (Leaflet, loaded the first time it is needed) or typed as numbers.
+   With no spot yet, the map starts at the clinic's address if OpenStreetMap can find it. */
+const LEAFLET = { base:'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/',
+  js:'sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==',
+  css:'sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==' };
+const UB_CENTER = [47.9184, 106.9177], LL_RE = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/;
+const PIN_SVG = '<svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" stroke="#fff" stroke-width="1.6"><path d="M12 22s-7-6.4-7-11.6a7 7 0 0 1 14 0C19 15.6 12 22 12 22z"/><circle cx="12" cy="10.3" r="2.6" fill="#fff" stroke="none"/></svg>';
+let leafletP = null, pickMap = null;
+const loadLeaflet = () => leafletP || (leafletP = new Promise((res, rej) => {
+  if (window.L) return res(window.L);
+  const css = document.createElement('link');
+  Object.assign(css, { rel:'stylesheet', href:LEAFLET.base + 'leaflet.css', integrity:LEAFLET.css, crossOrigin:'anonymous', referrerPolicy:'no-referrer' });
+  document.head.appendChild(css);
+  const s = document.createElement('script');
+  Object.assign(s, { src:LEAFLET.base + 'leaflet.js', integrity:LEAFLET.js, crossOrigin:'anonymous', referrerPolicy:'no-referrer' });
+  s.onload = () => res(window.L); s.onerror = () => { leafletP = null; s.remove(); rej(new Error('leaflet')); };
+  document.head.appendChild(s);
+}));
+const dropPickMap = () => { if (pickMap) { pickMap.remove(); pickMap = null; } };
+const bindLatLng = () => {
+  dropPickMap();
+  const el = $('#f_latlng'), btn = $('#llPick'), box = $('#llMap'); if (!el || !btn || !box) return;
+  btn.onclick = async () => {
+    btn.hidden = true; box.hidden = false; box.textContent = 'Газрын зураг ачаалж байна…';
+    let L; try { L = await loadLeaflet(); } catch (_) { box.textContent = 'Газрын зураг ачаалж чадсангүй. Тоог гараар бичнэ үү.'; return; }
+    const m = el.value.match(LL_RE), had = m ? [+m[1], +m[2]] : null;
+    let near = null;
+    // try the full address first, then the district alone (OpenStreetMap often lacks street-level names here)
+    const addr = $('#f_address')?.value.trim(), dist = $('#f_district')?.value.trim();
+    const tries = had ? [] : [[addr, dist].filter(Boolean).join(', '), addr && dist ? dist : ''].filter(Boolean);
+    let wide = false;
+    for (const [i, q] of tries.entries()) {
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=mn&accept-language=mn&q=${encodeURIComponent(q + ', Улаанбаатар')}`, { headers:{ Accept:'application/json' } });
+        const a = r.ok ? (await r.json())[0] : null; if (a) { near = [+a.lat, +a.lon]; wide = i > 0; break; }
+      } catch (_) { break; }
+    }
+    if (!box.isConnected) return;
+    box.textContent = '';
+    const map = pickMap = L.map(box).setView(had || near || UB_CENTER, had ? 17 : near ? (wide ? 13 : 16) : 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+    const icon = L.divIcon({ className:'ll-mark', html:PIN_SVG, iconSize:[40, 40], iconAnchor:[20, 38] });
+    let mk = null;
+    const set = ll => {
+      if (!mk) { mk = L.marker(ll, { icon, draggable:true }).addTo(map); mk.on('dragend', () => set(mk.getLatLng())); } else mk.setLatLng(ll);
+      el.value = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`; el.closest('.fld')?.classList.remove('bad');
+    };
+    if (had) set(L.latLng(had));
+    map.on('click', e => set(e.latlng));
+    el.oninput = () => { const t = el.value.match(LL_RE); if (t && Math.abs(+t[1]) <= 90 && Math.abs(+t[2]) <= 180) { const ll = L.latLng(+t[1], +t[2]); if (!mk) set(ll); else mk.setLatLng(ll); map.setView(ll, Math.max(map.getZoom(), 16)); } };
+  };
+};
+const closeEditor = () => { dropPickMap(); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); st.edit = null; };
 $('#dx').onclick = closeEditor; $('#scrim').onclick = closeEditor;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeEditor(); });
 
