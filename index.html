@@ -433,6 +433,22 @@ svg.photo.custom{overflow:hidden}
 .card .add:hover{background:var(--pine); color:#fff}
 .card .add:active{transform:scale(.85) rotate(90deg)}
 .card .tag{position:absolute; top:12px; left:12px; font-size:10px; font-weight:800; letter-spacing:.06em; color:var(--orange); text-transform:uppercase}
+/* icons in place of emoji: as tall as the text and in its colour */
+.ei{width:1.2em; height:1.2em; vertical-align:-.24em; flex:none; display:inline-block}
+.feat-pill .ei,.tag.feat .ei{width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:1px}
+.vt-ph .ei{width:40px; height:40px; color:var(--pine)}
+.vet-av .ei{width:26px; height:26px; color:var(--pine)}
+.vt-empty span .ei{width:46px; height:46px; color:var(--pine)}
+.pc-ico .ei{width:58px; height:58px; color:var(--pine)}
+.cl-info div > span{display:grid; place-items:center; width:22px; height:22px; flex:none; color:var(--pine)}
+.cl-info div > span .ei{width:19px; height:19px}
+.del-warn > span{color:var(--danger)}
+.del-warn > span .ei{width:26px; height:26px}
+.su .su-ic .ei{width:22px; height:22px}
+.tg-alert-h{display:flex; align-items:center; gap:8px}
+.tg-alert-h .ei{width:22px; height:22px}
+.map-modes button .ei,.map-rt span .ei{margin-right:2px}
+.pd-tags span .ei{width:16px; height:16px; vertical-align:-4px}
 /* featured placement: an orange "★ Онцлох" pill and a thin orange outline (products, clinics, vets, shelters) */
 .card .tag.feat{top:10px; left:10px; color:#fff; background:var(--orange); border-radius:8px; padding:3px 7px; letter-spacing:.02em; text-transform:none; font-size:10.5px}
 .card.feat,.vt-card.feat,.ad-card.feat{outline:2px solid rgba(242,107,18,.45); outline-offset:-2px}
@@ -1369,6 +1385,17 @@ html.tab #welcome .w-photo img{left:0; width:100%; -webkit-mask-image:none; mask
 .map-mark{color:var(--orange); filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
 .map-mark svg{width:100%; height:100%}
 .map-sub{margin:2px 4px 6px; font-size:14px; line-height:1.45; color:var(--ink); font-weight:600}
+.map-route{margin:0 0 8px; padding:12px; border-radius:18px; background:#fff; box-shadow:0 6px 18px rgba(15,76,23,.08); display:grid; gap:10px}
+.map-route[hidden]{display:none}
+.map-modes{display:flex; gap:6px; background:var(--mint); border-radius:14px; padding:4px}
+.map-modes button{flex:1; height:38px; border-radius:11px; font:inherit; font-size:14px; font-weight:700; color:var(--muted); transition:background .25s, color .25s}
+.map-modes button[aria-pressed="true"]{background:var(--pine); color:#fff}
+.map-rt{margin:0 2px; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; font-size:14px; color:var(--ink)}
+.map-rt b{font-family:var(--f-logo); font-size:26px; color:var(--pine)}
+.map-rt small{flex-basis:100%; font-size:12.5px; line-height:1.4; color:var(--muted)}
+.map-rt-wait{color:var(--muted)}
+.map-osm{display:block; margin:6px 4px 2px; font-size:13px; font-weight:600; color:var(--pine); text-decoration:underline; text-underline-offset:2px}
+.map-osm[hidden]{display:none}
 </style>
 
 <aside class="aside">
@@ -1631,15 +1658,35 @@ const ICON = {
   image: S('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/>', 20),
   copy: S('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>', 20),
   heart: S('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>', 20),
-  syringe: S('<path d="M18 2l4 4M20 4l-3.5 3.5M16.5 7.5L8 16l-3.5 1 1-3.5L14 5zM12.5 6.5l5 5M10 10l1.5 1.5M7.5 12.5L9 14M5.5 18.5L2 22"/>'),
+  // a syringe drawn level (plunger, barrel with marks, hub, needle), then tilted so the needle points down-left
+  syringe: S('<g transform="rotate(135 12 12)"><path d="M2 8.5v7M2 12h4.5"/><rect x="6.5" y="9" width="10.5" height="6" rx="1.2"/><path d="M10.5 9v2.6M13.8 9v2.6M17 12h5.5"/></g>'),
   plus: S('<path d="M12 5v14M5 12h14"/>', 18, 2.4),
   minus: S('<path d="M5 12h14"/>', 18, 2.4),
   close: S('<path d="M6 6l12 12M18 6L6 18"/>', 18, 2.4),
   check: S('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 14, 3),
   eye: S('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   star: `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#F26B12" stroke="#F26B12" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
-  starBig: `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#F26B12" stroke="#F26B12" stroke-width="1.5" stroke-linejoin="round"/></svg>`
+  starBig: `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#F26B12" stroke="#F26B12" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+  // icons that stand in for emoji in text (used through E(), so they take the size and colour of the text)
+  starS: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+  heartF: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#2E9E48"/></svg>`,
+  paw: `<svg viewBox="46.5 40.5 27 27" width="20" height="20" fill="currentColor" aria-hidden="true"><ellipse cx="60" cy="58" rx="7" ry="6"/><circle cx="51.5" cy="50.5" r="3"/><circle cx="57" cy="46" r="3"/><circle cx="63" cy="46" r="3"/><circle cx="68.5" cy="50.5" r="3"/></svg>`,
+  // a person walking a dog on a leash (the "Салхилуулалт" health entry)
+  dogwalk: S('<circle cx="16.5" cy="4" r="2.1" fill="currentColor" stroke="none"/><path d="M16.5 7l.4 6M16.9 13l-2.4 7.5M16.9 13l2.6 7.5M16.6 8.8l-3.3 3M16.6 8.8l2.6 3"/><path d="M13.3 11.8C11.5 13.4 9.4 14.2 7 14.3" stroke-width="1.4"/><path fill="currentColor" stroke="none" d="M1.6 13.6c0-.9.6-1.6 1.5-1.8l1.2-1.2.6 1.4c.5.3.9.8 1 1.4l.3 1.1h4.7l1.4-2 1 .7-1.1 2.1v4.9h-1.8v-2.8H6.7v2.8H4.9v-4l-.7-1.2H2.8c-.7 0-1.2-.6-1.2-1.4z"/>'),
+  clock: S('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  map: S('<path d="M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>'),
+  nav: S('<path d="M3.5 11L20.5 3.5 13 20.5l-2-7.5z"/>'),
+  car: S('<path d="M3.5 16.5v-4l2.2-5.5h12.6l2.2 5.5v4z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>'),
+  alert: S('<path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>'),
+  bank: S('<path d="M3.5 9.5L12 4.5l8.5 5z"/><path d="M5.5 10v7.5M10 10v7.5M14 10v7.5M18.5 10v7.5M3.5 20h17"/>'),
+  tag: S('<path d="M3.5 12.5v-8h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.5"/>'),
+  download: S('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>'),
+  mail: S('<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>'),
+  scissors: S('<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4L20 17M8.6 15.6L20 7"/>'),
+  steth: S('<path d="M5.5 3.5h-1v5a5 5 0 0 0 10 0v-5h-1"/><path d="M9.5 13.5v1a5 5 0 0 0 10 0V12"/><circle cx="19.5" cy="10" r="2"/>')
 };
+// an icon in a line of text, sized and coloured by the text around it (in place of an emoji)
+const E = k => (ICON[k] || '').replace('<svg ', '<svg class="ei" ');
 const paintIcons = (root = document) => root.querySelectorAll('[data-i]').forEach(el => { if (!el.dataset.done) { el.insertAdjacentHTML('afterbegin', ICON[el.dataset.i]); el.dataset.done = 1; } });
 
 
@@ -2238,7 +2285,7 @@ $('#petGrid').addEventListener('click', e => {
   const k = t.dataset.k, mine = petsOfKind(k);
   if (mine.length) { // has a pet: explain how to delete it on purpose instead of losing it here
     t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge');
-    toast(`${mine.map(x => x.name).join(', ')}-г хасах бол Нүүр хуудаснаас тухайн амьтны ✏️ засах товч → "Энэ тэжээврийг устгах".`);
+    toast(`${mine.map(x => x.name).join(', ')}-г хасах бол Нүүр хуудаснаас тухайн амьтны засах товч → "Энэ тэжээврийг устгах".`);
     return;
   }
   st.pets.has(k) ? st.pets.delete(k) : st.pets.add(k);
@@ -2317,7 +2364,7 @@ const featFirst = (list, of = x => x) => {
   on.sort((a, b) => featRank(of(a).id) - featRank(of(b).id));
   return [...on, ...list.filter(x => !featOn(of(x)))];
 };
-const featPill = '<span class="feat-pill">★ Онцлох</span>';
+const featPill = `<span class="feat-pill">${E('starS')} Онцлох</span>`;
 
 /* ---------- vet clinics and vets (managed in the admin panel) ---------- */
 let CLINICS = [], VETS = [];
@@ -2359,19 +2406,19 @@ const renderClinics = () => {
   const empty = (icon, title, text) => `<div class="vt-empty"><span aria-hidden="true">${icon}</span><b>${title}</b><p>${text}</p></div>`;
   if (vt.view === 'clinics') {
     L.innerHTML = clinics.length ? clinics.map((c, i) => `<div class="vt-card${featOn(c) ? ' feat' : ''}" role="button" tabindex="0" data-cl="${c.id}" style="--i:${i}">
-        <span class="vt-ph">${safeImg(c.photo) ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : '<span aria-hidden="true">🏥</span>'}</span>
+        <span class="vt-ph">${safeImg(c.photo) ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${E('clinic')}</span>`}</span>
         <span class="vt-tx">${featOn(c) ? featPill : ''}<b>${esc(c.name)}</b>
-          ${c.district || c.address ? `<em>📍 ${esc([c.district, c.address].filter(Boolean).join(', '))}</em>` : ''}
-          ${c.hours ? `<small>🕘 ${esc(c.hours)}</small>` : ''}
+          ${c.district || c.address ? `<em>${E('pin')} ${esc([c.district, c.address].filter(Boolean).join(', '))}</em>` : ''}
+          ${c.hours ? `<small>${E('clock')} ${esc(c.hours)}</small>` : ''}
           <span class="vt-tags">${(c.services || []).slice(0, 3).map(s => `<i>${esc(s)}</i>`).join('')}<i class="n">${VETS.filter(v => v.clinic_id === c.id).length} эмч</i></span></span>
         ${call(c.phone, c.name)}</div>`).join('')
-      : CLINICS.length ? empty('🔍', 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty('🏥', 'Удахгүй нэмэгдэнэ', 'Малын эмнэлгүүдийн мэдээлэл энд гарч ирнэ.');
+      : CLINICS.length ? empty(E('search'), 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty(E('clinic'), 'Удахгүй нэмэгдэнэ', 'Малын эмнэлгүүдийн мэдээлэл энд гарч ирнэ.');
   } else {
     L.innerHTML = vets.length ? vets.map((v, i) => `<div class="vt-card vet-card${featOn(v) ? ' feat' : ''}" role="button" tabindex="0" data-vet="${v.id}" style="--i:${i}">
-        <span class="vt-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="" loading="lazy">` : '<span aria-hidden="true">🩺</span>'}</span>
+        <span class="vt-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${E('steth')}</span>`}</span>
         <span class="vt-tx">${featOn(v) ? featPill : ''}<b>${esc(v.name)}</b>${v.specialty ? `<em class="spec">${esc(v.specialty)}</em>` : ''}<small>${esc((clinicOf(v) || {}).name || 'Бие даасан эмч')}</small></span>
         ${call(v.phone, v.name)}</div>`).join('')
-      : VETS.length ? empty('🔍', 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty('🩺', 'Удахгүй нэмэгдэнэ', 'Малын эмч нарын мэдээлэл энд гарч ирнэ.');
+      : VETS.length ? empty(E('search'), 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty(E('steth'), 'Удахгүй нэмэгдэнэ', 'Малын эмч нарын мэдээлэл энд гарч ирнэ.');
   }
 };
 $('#vq').addEventListener('input', e => { vt.q = e.target.value.trim().toLowerCase(); renderClinics(); });
@@ -2382,16 +2429,16 @@ $('#vtList').addEventListener('keydown', e => { const c = e.target.closest('.vt-
 const openVet = id => {
   const v = VETS.find(x => x.id === id); if (!v) { toast('Энэ эмчийн мэдээлэл шинэчлэгдсэн байна.'); return; }
   const c = clinicOf(v);
-  openSheet('vet', sheetHead('Малын эмч') + `<div class="pcard"><div class="pc-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="">` : '<span style="font-size:54px">🩺</span>'}</div>
+  openSheet('vet', sheetHead('Малын эмч') + `<div class="pcard"><div class="pc-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="">` : `<span class="pc-ico">${E('steth')}</span>`}</div>
       <h3>${esc(v.name)}</h3>${v.specialty ? `<div class="pc-own">${esc(v.specialty)}</div>` : ''}<div class="pc-brand">Zoomies</div></div>
     ${v.bio ? `<p class="pd-desc">${esc(v.bio)}</p>` : ''}
-    <div class="cl-acts">${v.phone ? `<a class="btn btn-plain" href="${telHref(v.phone)}">📞 Залгах</a>` : ''}${c ? `<button class="btn btn-ghost" id="vetClinic">🏥 ${esc(c.name)}</button>` : ''}</div>`);
+    <div class="cl-acts">${v.phone ? `<a class="btn btn-plain" href="${telHref(v.phone)}">${E('phone')} Залгах</a>` : ''}${c ? `<button class="btn btn-ghost" id="vetClinic">${E('clinic')} ${esc(c.name)}</button>` : ''}</div>`);
   $('#vetClinic') && ($('#vetClinic').onclick = () => openClinic(c.id));
   if (c && canBook(c)) { body.querySelector('.cl-acts').insertAdjacentHTML('beforebegin', `<button class="btn btn-book" id="bookVet">${ICON.cal} Цаг захиалах</button>`); $('#bookVet').onclick = () => openBooking(c.id, v.id); }
 };
-const vetRow = v => `<div class="vet"><span class="vet-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="">` : '🩺'}</span>
+const vetRow = v => `<div class="vet"><span class="vet-av">${safeImg(v.photo) ? `<img src="${esc(v.photo)}" alt="">` : E('steth')}</span>
   <span class="vet-tx"><b>${esc(v.name)}</b><em>${esc(v.specialty || '')}</em>${v.bio ? `<small>${esc(v.bio)}</small>` : ''}</span>
-  ${v.phone ? `<a class="vet-call" href="${telHref(v.phone)}" aria-label="${esc(v.name)} руу залгах">📞</a>` : ''}</div>`;
+  ${v.phone ? `<a class="vet-call" href="${telHref(v.phone)}" aria-label="${esc(v.name)} руу залгах">${E('phone')}</a>` : ''}</div>`;
 const openClinic = id => {
   if (!id) { // vets without a clinic
     const loose = VETS.filter(v => !v.clinic_id || !CLINICS.some(c => c.id === v.clinic_id));
@@ -2403,11 +2450,11 @@ const openClinic = id => {
   openSheet('clinic', sheetHead(esc(c.name)) +
     (safeImg(c.photo) ? `<div class="cl-hero"><img src="${esc(c.photo)}" alt="${esc(c.name)}"></div>` : '') +
     `<div class="cl-info">
-      ${c.address || c.district ? `<div><span>📍</span><p>${esc([c.address, c.district].filter(Boolean).join(', '))}</p></div>` : ''}
-      ${c.hours ? `<div><span>🕘</span><p>${esc(c.hours)}</p></div>` : ''}
-      ${c.phone ? `<div><span>📞</span><p>${esc(c.phone)}</p></div>` : ''}
+      ${c.address || c.district ? `<div><span>${E('pin')}</span><p>${esc([c.address, c.district].filter(Boolean).join(', '))}</p></div>` : ''}
+      ${c.hours ? `<div><span>${E('clock')}</span><p>${esc(c.hours)}</p></div>` : ''}
+      ${c.phone ? `<div><span>${E('phone')}</span><p>${esc(c.phone)}</p></div>` : ''}
     </div>
-    ${canBook(c) ? `<button class="btn btn-book" id="bookClinic">${ICON.cal} Цаг захиалах</button>` : ''}<div class="cl-acts">${c.phone ? `<a class="btn btn-plain" href="${telHref(c.phone)}">📞 Залгах</a>` : ''}${hasPlace(c) ? '<button type="button" class="btn btn-ghost" id="clMap">🗺️ Газрын зураг</button>' : ''}</div>
+    ${canBook(c) ? `<button class="btn btn-book" id="bookClinic">${ICON.cal} Цаг захиалах</button>` : ''}<div class="cl-acts">${c.phone ? `<a class="btn btn-plain" href="${telHref(c.phone)}">${E('phone')} Залгах</a>` : ''}${hasPlace(c) ? '<button type="button" class="btn btn-ghost" id="clMap">' + E('map') + ' Газрын зураг</button>' : ''}</div>
     ${(c.services || []).length ? `<div class="lbl">Үйлчилгээ</div><div class="pd-tags">${c.services.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
     ${c.description ? `<p class="pd-desc">${esc(c.description)}</p>` : ''}
     ${vets.length ? `<div class="lbl">Эмч нар</div><div class="vets">${vets.map(vetRow).join('')}</div>` : ''}`);
@@ -2511,7 +2558,7 @@ $('#userPhotoIn').addEventListener('change', async e => {
    so the current month or year is not diluted by days still to come. */
 const HT = {
   food:    { n:'Хооллолт',     i:'food',    c:'#D9560A', bg:'#FFE9DA', unit:'г',    m:'Хоол (г)' },
-  walk:    { n:'Салхилуулалт', i:'walk',    c:'#2E7D32', bg:'#DDF3D8', unit:'мин',  m:'Алхалт (мин)' },
+  walk:    { n:'Салхилуулалт', i:'dogwalk', c:'#2E7D32', bg:'#DDF3D8', unit:'мин',  m:'Алхалт (мин)' },
   med:     { n:'Эм тариа',     i:'pill',    c:'#1F6FA8', bg:'#E1F1FB', unit:'удаа', m:'Эм (удаа)' },
   vaccine: { n:'Вакцин',       i:'syringe', c:'#6B4FB8', bg:'#ECE6FA', unit:'удаа', m:'Вакцин (удаа)' }
 };
@@ -3249,11 +3296,11 @@ const loadFriends = async (notify = false) => {
     if (!other || !my) return;
     if (r.status === 'pending' && inc && !before.has(r.id) && !st.notes.some(n => n.id === 'fr-' + r.id)) {
       addNote({ id:'fr-' + r.id, type:'friend', t:'Найзын хүсэлт', b:`${other.name} (${other.owner_name}) ${my.name}-тэй найз болохыг хүсэж байна.`, action:'freq:' + r.id }, !first);
-      if (notify) toast(`🐾 ${other.name}-ээс ${my.name}-д найзын хүсэлт ирлээ!`);
+      if (notify) toast(`${other.name}-ээс ${my.name}-д найзын хүсэлт ирлээ!`);
     }
     if (r.status === 'accepted' && !inc && before.get(r.id) === 'pending') {
       addNote({ id:'fa-' + r.id, type:'friend', t:'Найзууд боллоо', b:`${other.name} таны ${my.name}-ийн хүсэлтийг зөвшөөрлөө.`, action:'fpet:' + my.id + ':' + other.id });
-      if (notify) toast(`🎉 ${my.name} ба ${other.name} найзууд боллоо!`);
+      if (notify) toast(`${my.name} ба ${other.name} найзууд боллоо!`);
     }
   });
   save();
@@ -3422,7 +3469,7 @@ const openPetEdit = id => {
     const b = e.currentTarget;
     if (!b.dataset.sure) {
       b.dataset.sure = 1; b.textContent = `Дахин дарж ${p.name}-г устгана`;
-      b.insertAdjacentHTML('afterend', `<p class="del-note">⚠️ ${esc(p.name)}-ийн зураг, эрүүл мэндийн хөтлөл, тэмдэглэл, найзууд бүгд бүрмөсөн устна. Дахин нэмсэн ч сэргэхгүй.</p>`);
+      b.insertAdjacentHTML('afterend', `<p class="del-note">${E('alert')} ${esc(p.name)}-ийн зураг, эрүүл мэндийн хөтлөл, тэмдэглэл, найзууд бүгд бүрмөсөн устна. Дахин нэмсэн ч сэргэхгүй.</p>`);
       return;
     }
     st.profiles = st.profiles.filter(x => x.id !== p.id); st.cur = st.profiles[0].id;
@@ -3436,7 +3483,7 @@ const renderChips = () => {
     mine.map(p => `<button class="chip" data-f="${p.k}" aria-pressed="${st.filter === p.k}"><span class="ci">${p.svg}</span>${p.n}</button>`).join('') +
     PETS.filter(p => !st.pets.has(p.k)).map(p => `<button class="chip dim" data-f="${p.k}" aria-pressed="${st.filter === p.k}"><span class="ci">${p.svg}</span>${p.n}</button>`).join('');
   const names = (st.profiles || []).map(p => p.name).filter(Boolean);
-  $('#shSub').textContent = names.length ? '🐾 ' + names.slice(0, 3).join(' · ') : '';
+  $('#shSub').innerHTML = names.length ? E('paw') + ' ' + esc(names.slice(0, 3).join(' · ')) : '';
 };
 const visibleProducts = () => {
   if (st.filter !== 'all') return PRODUCTS.filter(p => p.pets.includes(st.filter));
@@ -3444,7 +3491,7 @@ const visibleProducts = () => {
   return mine.length ? mine : PRODUCTS;
 };
 // the corner label: "Онцлох" (paid placement) wins over "Шинэ"
-const cardTag = p => featOn(p) ? '<span class="tag feat">★ Онцлох</span>' : p.isNew ? '<span class="tag">Шинэ</span>' : '';
+const cardTag = p => featOn(p) ? `<span class="tag feat">${E('starS')} Онцлох</span>` : p.isNew ? '<span class="tag">Шинэ</span>' : '';
 const renderGrid = () => {
   const list = featFirst(visibleProducts());
   $('#grid').innerHTML = list.map((p, i) => `<article class="card${featOn(p) ? ' feat' : ''}" style="--i:${i}" data-id="${p.id}" tabindex="0" aria-label="${p.n}, ${fmt(p.price)}${featOn(p) ? ', онцлох' : ''}">
@@ -3515,7 +3562,7 @@ const openLoc = (back) => {
     hint('Хаягийг хайж байна…');
     try {
       const a = await addrOf(lat, lng); if (!ta.isConnected) return;
-      hint(a ? `📍 ${a}` : 'Энэ цэгийн хаяг олдсонгүй. Хаягаа доор бичнэ үү.');
+      hint(a ? a : 'Энэ цэгийн хаяг олдсонгүй. Хаягаа доор бичнэ үү.');
       if (a && (!ta.value.trim() || ta.value.trim() === lastAuto)) { ta.value = a; lastAuto = a; $('#f-loc').classList.remove('bad'); }
     } catch (_) { hint('Цэг тэмдэглэгдлээ. Хаягаа доор бичнэ үү.'); }
   };
@@ -3565,12 +3612,30 @@ const findSpot = async ([addr, dist]) => {
   }
   return null;
 };
-// where: a saved spot (lat, lng) or the address parts [address, district]; back reopens the panel this came from
-const openMap = ({ title, sub = '', lat = null, lng = null, where = [], back = null }) => {
+/* Directions: from where the phone is now to the place, by car or on foot. The route comes from the
+   OpenStreetMap routing service (FOSSGIS, the one openstreetmap.org uses); if it cannot answer, the
+   straight-line distance is shown instead. */
+const ROUTER = { car:'https://routing.openstreetmap.de/routed-car/route/v1/driving/', foot:'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' };
+const fmtDist = m => m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} м` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} км`;
+const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ц${m % 60 ? ` ${m % 60} мин` : ''}`; };
+const crowKm = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742e3 * Math.asin(Math.sqrt(x)); };
+const myPlace = () => new Promise((res, rej) => {
+  if (!navigator.geolocation) return rej(new Error('Энэ төхөөрөмж байршил тодорхойлж чадахгүй байна.'));
+  navigator.geolocation.getCurrentPosition(p => res([p.coords.latitude, p.coords.longitude]),
+    e => rej(new Error(e.code === 1 ? 'Байршлын зөвшөөрөл өгөөгүй байна. Утасныхаа тохиргооноос Zoomies-д байршил ашиглахыг зөвшөөрнө үү.' : 'Таны байршлыг тодорхойлж чадсангүй. Дахин оролдоно уу.')),
+    { enableHighAccuracy:true, timeout:15000, maximumAge:30000 });
+});
+// where: a saved spot (lat, lng) or the address parts [address, district]; back reopens the panel this came from; call: a phone to ring
+const openMap = ({ title, sub = '', lat = null, lng = null, where = [], back = null, call = '' }) => {
   const exact = lat != null && lng != null;
   openSheet('map', sheetHead(esc(title)) + `<div class="loc-map map-view" id="viewMap"><div class="loc-wait" id="viewWait">Газрын зураг ачаалж байна…</div></div>
-    ${sub ? `<p class="map-sub">📍 ${esc(sub)}</p>` : ''}<p class="loc-hint" id="viewHint" hidden></p>
-    <div class="cl-acts">${back ? '<button type="button" class="btn btn-plain" id="mapBack">← Буцах</button>' : ''}<a class="btn btn-ghost" id="mapOsm" target="_blank" rel="noopener" hidden>🧭 Томоор нээх</a></div>`);
+    <div class="map-route" id="mapRoute" hidden>
+      <div class="map-modes" role="group" aria-label="Явах хэлбэр"><button type="button" data-mode="car" aria-pressed="true">${E('car')} Машинаар</button><button type="button" data-mode="foot" aria-pressed="false">${E('walk')} Явганаар</button></div>
+      <p class="map-rt" id="mapRt" aria-live="polite"></p>
+    </div>
+    ${sub ? `<p class="map-sub">${E('pin')} ${esc(sub)}</p>` : ''}<p class="loc-hint" id="viewHint" hidden></p>
+    <div class="cl-acts">${back ? '<button type="button" class="btn btn-ghost" id="mapBack">← Буцах</button>' : ''}${call ? `<a class="btn btn-ghost" href="${esc(call)}">${E('phone')} Залгах</a>` : ''}<button type="button" class="btn btn-plain" id="mapDir" hidden>${E('nav')} Чиглэл</button></div>
+    <a class="map-osm" id="mapOsm" target="_blank" rel="noopener" hidden>OpenStreetMap-д томоор нээх ↗</a>`);
   if (back) $('#mapBack').onclick = back;
   const hint = m => { const h = $('#viewHint'); if (h) { h.textContent = m; h.hidden = !m; } };
   const spot = exact ? Promise.resolve({ p:[+lat, +lng], exact:true }) : where.some(Boolean) ? findSpot(where).catch(() => null) : Promise.resolve(null);
@@ -3584,10 +3649,49 @@ const openMap = ({ title, sub = '', lat = null, lng = null, where = [], back = n
     if (p) {
       L.marker(p, { icon:L.divIcon({ className:'map-mark', html:ICON.pin, iconSize:[42, 42], iconAnchor:[21, 40] }), keyboard:false, interactive:false }).addTo(map);
       const a = $('#mapOsm'); a.href = `https://www.openstreetmap.org/?mlat=${p[0].toFixed(6)}&mlon=${p[1].toFixed(6)}#map=${s.exact ? 18 : 16}/${p[0].toFixed(5)}/${p[1].toFixed(5)}`; a.hidden = false;
+      $('#mapDir').hidden = false;
     }
-    hint(!p ? 'Энэ газрын байршил газрын зураг дээр тэмдэглэгдээгүй байна. Дээрх хаягаар хайна уу.'
-      : s.exact ? '' : s.wide ? 'Байршил тэмдэглээгүй тул дүүргийнх нь төвийг харуулж байна.' : 'Хаягаар нь тооцсон ойролцоо байршил.');
+    const placeHint = !p ? 'Энэ газрын байршил газрын зураг дээр тэмдэглэгдээгүй байна. Дээрх хаягаар хайна уу.'
+      : s.exact ? '' : s.wide ? 'Байршил тэмдэглээгүй тул дүүргийнх нь төвийг харуулж байна.' : 'Хаягаар нь тооцсон ойролцоо байршил.';
+    hint(placeHint);
     setTimeout(() => map.invalidateSize(), 450);                   // the panel slides in, so its size settles after that
+    if (!p) return;
+
+    // directions
+    let me = null, mode = 'car', line = null, meDot = null, run = 0;
+    const rt = h => { const e = $('#mapRt'); if (e) e.innerHTML = h; };
+    const live = () => st.sheet === 'map' && locMapObj === map;
+    const route = async () => {
+      const n = ++run;
+      document.querySelectorAll('#mapRoute [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+      rt('<span class="map-rt-wait">Зам тооцоолж байна…</span>');
+      let ro = null;
+      try {
+        const r = await fetch(`${ROUTER[mode]}${me[1].toFixed(6)},${me[0].toFixed(6)};${p[1].toFixed(6)},${p[0].toFixed(6)}?overview=full&geometries=geojson`);
+        const j = r.ok ? await r.json() : null; ro = j && j.code === 'Ok' && j.routes && j.routes[0];
+      } catch (_) {}
+      if (n !== run || !live()) return;
+      if (line) line.remove();
+      const pts = ro ? ro.geometry.coordinates.map(([x, y]) => [y, x]) : [me, p];
+      line = L.layerGroup([L.polyline(pts, { color:'#fff', weight:9, opacity:.9 }), L.polyline(pts, { color:'#2F7FD8', weight:5, opacity:.95, dashArray:ro ? null : '2 10', lineCap:'round' })]).addTo(map);
+      map.invalidateSize(); map.fitBounds(L.latLngBounds(pts).extend(me).extend(p), { padding:[36, 36], maxZoom:17 });
+      const far = s.exact ? '' : ' Очих газрын байршил ойролцоо тул зай, хугацаа ч ойролцоо.';
+      rt(ro ? `<b>${fmtDist(ro.distance)}</b><span>${E(mode === 'car' ? 'car' : 'walk')} ойролцоогоор ${fmtDur(ro.duration)}</span><small>${mode === 'car' ? 'Замын түгжрэлийг тооцоогүй.' : 'Явган хүний замаар.'}${far}</small>`
+        : `<b>${fmtDist(crowKm(me, p))}</b><span>шулуун зай</span><small>Замыг одоо тооцоолж чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.${far}</small>`);
+    };
+    $('#mapRoute').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && me && b.dataset.mode !== mode) { mode = b.dataset.mode; route(); } });
+    $('#mapDir').onclick = async () => {
+      const b = $('#mapDir'); b.disabled = true; b.textContent = 'Байршлыг тодорхойлж байна…';
+      try { me = await myPlace(); }
+      catch (err) { if (live()) { b.disabled = false; b.innerHTML = E('nav') + ' Чиглэл'; hint(err.message); } return; }
+      if (!live()) return;
+      b.hidden = true; hint(placeHint); $('#mapRoute').hidden = false;
+      if (meDot) meDot.remove();
+      meDot = L.circleMarker(me, { radius:8, color:'#fff', weight:3, fillColor:'#2F7FD8', fillOpacity:1 }).addTo(map).bindTooltip('Та энд байна');
+      // a short trip is a walk, a longer one a drive
+      mode = crowKm(me, p) < 1500 ? 'foot' : 'car';
+      route();
+    };
   }).catch(() => { const w = $('#viewWait'); if (w) w.textContent = 'Газрын зураг ачаалж чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.'; });
 };
 $('#locBtn').onclick = () => openLoc();
@@ -3755,7 +3859,7 @@ const openCart = () => {
       <div class="tot"><span>Төлөх дүн</span><span>${fmt(t.total)}</span></div></div>
     <div class="co">
       ${addrSet
-        ? `<div class="field" id="f-addr"><label>Хүргүүлэх хаяг</label><div class="co-addr-set"><span class="co-pin">${ICON.pin}</span><b>${esc(st.co.addr)}${st.co.lat != null ? '<small class="co-spot">📍 Газрын зураг дээр тэмдэглэсэн</small>' : ''}</b><button type="button" class="textlink" id="coAddrEdit"><b>Солих</b></button></div></div>`
+        ? `<div class="field" id="f-addr"><label>Хүргүүлэх хаяг</label><div class="co-addr-set"><span class="co-pin">${ICON.pin}</span><b>${esc(st.co.addr)}${st.co.lat != null ? '<small class="co-spot">' + E('pin') + ' Газрын зураг дээр тэмдэглэсэн</small>' : ''}</b><button type="button" class="textlink" id="coAddrEdit"><b>Солих</b></button></div></div>`
         : `<div class="field" id="f-addr"><label for="co-addr">Хүргүүлэх хаяг</label><textarea id="co-addr" rows="2" maxlength="300" placeholder="Дүүрэг, хороо, байр, орц, тоот">${esc(st.co.addr)}</textarea><div class="err">Хүргүүлэх хаягаа оруулна уу.</div></div>`}
       <div class="field" id="f-cophone"><label for="co-phone">Утас</label><input id="co-phone" inputmode="numeric" maxlength="9" value="${esc(st.co.phone)}"><div class="err">8 оронтой дугаар оруулна уу.</div></div>
       <div class="field"><label>Төлбөрийн хэлбэр</label><div class="pay" id="coPay">${PAY_OPTS.map(([k, n, d]) => `<button type="button" data-pay="${k}" aria-pressed="${st.co.pay === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div></div>
@@ -3795,7 +3899,7 @@ const PAY_OPTS = [['cod', 'Хүргэлтээр төлөх', 'Бэлэн, кар
 const BANK = { account:'MN22 0005 00 5419091432', copy:'220005005419091432', holder:'Батмөнх Молор' };
 const bankBox = phone => {
   const ref = String(phone || '').replace(/\D/g, '');
-  return `<div class="bank"><div class="bk-h">🏦 Дансаар шилжүүлэх</div>
+  return `<div class="bank"><div class="bk-h">${E('bank')} Дансаар шилжүүлэх</div>
     <div class="bk-row"><span>Дансны дугаар</span><b>${BANK.account}</b><button type="button" class="bk-copy" data-copy="${BANK.copy}" aria-label="Дансны дугаар хуулах">${ICON.copy}<i>Хуулах</i></button></div>
     <div class="bk-row"><span>Данс эзэмшигч</span><b>${BANK.holder}</b></div>
     <div class="bk-row"><span>Гүйлгээний утга</span><b>${ref ? ref : 'таны утасны дугаар'}</b>${ref ? `<button type="button" class="bk-copy" data-copy="${ref}" aria-label="Гүйлгээний утга хуулах">${ICON.copy}<i>Хуулах</i></button>` : ''}</div>
@@ -3918,7 +4022,7 @@ const openPrivacy = async () => {
 document.addEventListener('click', e => { const a = e.target.closest('a[data-privacy]'); if (a) { e.preventDefault(); openPrivacy(); } });
 const openDeleteAccount = () => {
   const online = !!(sb && st.user && st.user.id);
-  openSheet('delete', sheetHead('Бүртгэл устгах') + `<div class="del-warn"><span aria-hidden="true">⚠️</span><div>
+  openSheet('delete', sheetHead('Бүртгэл устгах') + `<div class="del-warn"><span aria-hidden="true">${E('alert')}</span><div>
       <b>Энэ үйлдлийг буцаах боломжгүй.</b>
       <p>Дараах бүх мэдээлэл ${online ? 'серверээс болон энэ утаснаас' : 'энэ утаснаас'} бүрмөсөн устна:</p>
       <ul><li>Таны бүртгэл, нэр, имэйл, утас, профайл зураг</li><li>Тэжээвэр амьтад (${st.profiles.length}) болон тэдний зураг</li><li>Эрүүл мэндийн хөтлөл, тэмдэглэл</li><li>Найзууд, найзын хүсэлтүүд (хоёр талаас)</li><li>Сагс, мэдэгдэл, бонус од</li></ul></div></div>
@@ -4054,6 +4158,7 @@ const openNotes = () => {
     else if (a === 'cart') setTimeout(openCart, 250);
     else if (a.startsWith('reorder:')) setTimeout(() => reorderFood(a.slice(8)), 250);
     else if (a.startsWith('tab:')) { closeSheet(); setTimeout(() => go(a.slice(4)), 200); }
+    else if (a.startsWith('found:')) setTimeout(() => openFound(a.slice(6)), 200);
     else if (a === 'stars') toast(`Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.`);
     else if (a.startsWith('freq:')) setTimeout(() => openRequest(a.slice(5)), 250);
     else if (a.startsWith('fpet:')) {
@@ -4350,7 +4455,7 @@ const renderQrBadge = () => { const n = svc.found.filter(r => !r.seen).length, b
 const renderQR = () => {
   const L = $('#qtList'); if (!L) return;
   renderQrBadge();
-  if (!HAS.tags) { L.innerHTML = `<div class="vt-empty"><span aria-hidden="true">🏷️</span><b>Удахгүй нээгдэнэ</b><p>QR хүзүүвч сервер дээр тохируулагдсаны дараа энд гарч ирнэ.</p></div>`; return; }
+  if (!HAS.tags) { L.innerHTML = `<div class="vt-empty"><span aria-hidden="true">${E('tag')}</span><b>Удахгүй нээгдэнэ</b><p>QR хүзүүвч сервер дээр тохируулагдсаны дараа энд гарч ирнэ.</p></div>`; return; }
   const ps = pushState();
   L.innerHTML = (ps === 'off' ? `<button class="qt-push" id="qtPush">${ICON.bell}<span><b>Олдсон мэдээг шууд авах</b><small>Push мэдэгдэл асаах</small></span></button>` : '') + st.profiles.map(p => {
     if (!p.cloud || !p.tag) return `<div class="qt-card"><div class="qt-h">${petPic(p)}<b>${esc(p.name)}</b></div><p class="qt-wait">Интернэтэд холбогдсоны дараа QR код үүснэ.</p></div>`;
@@ -4358,23 +4463,36 @@ const renderQR = () => {
     return `<div class="qt-card${p.lost ? ' lost' : ''}" data-pet="${p.id}">
       <div class="qt-h">${petPic(p)}<b>${esc(p.name)}</b>${p.lost ? '<i class="qt-lost">Төөрсөн</i>' : ''}</div>
       <div class="qt-code"><div class="qt-svg">${qrSVG(tagUrl(p.tag))}</div><div class="qt-side"><small>Хүзүүвчний код</small><code>${p.tag.slice(0, 5)} ${p.tag.slice(5)}</code>
-        <button class="btn btn-plain" data-dl>⬇️ Зураг татах</button><button class="btn btn-ghost" data-share>🔗 Холбоос</button></div></div>
-      <div class="su${p.lost ? ' on' : ''}"><span class="su-ic" style="background:#FFE3E0">🚨</span><div class="su-tx"><b>Төөрсөн гэж тэмдэглэх</b><span>${p.lost ? 'QR уншуулсан хүнд улаан анхааруулга гарна' : 'Амьтан алга болвол асаагаарай'}</span></div><button type="button" class="sw" data-lost role="switch" aria-checked="${!!p.lost}" aria-label="Төөрсөн"><i></i></button></div>
+        <button class="btn btn-plain" data-dl>${E('download')} Зураг татах</button><button class="btn btn-ghost" data-share>${E('link')} Холбоос</button></div></div>
+      <div class="su${p.lost ? ' on' : ''}"><span class="su-ic" style="background:#FFE3E0; color:#D93A3F">${E('alert')}</span><div class="su-tx"><b>Төөрсөн гэж тэмдэглэх</b><span>${p.lost ? 'QR уншуулсан хүнд улаан анхааруулга гарна' : 'Амьтан алга болвол асаагаарай'}</span></div><button type="button" class="sw" data-lost role="switch" aria-checked="${!!p.lost}" aria-label="Төөрсөн"><i></i></button></div>
       ${p.lost ? `<div class="qt-note"><textarea data-note rows="2" maxlength="200" placeholder="Жишээ: 11/24-нд Зайсанд алга болсон. Цэнхэр хүзүүвчтэй.">${esc(p.lostNote || '')}</textarea><button class="btn btn-ghost" data-savenote>Тайлбар хадгалах</button></div>` : ''}
       <div class="su${p.tagPhone ? ' on' : ''}"><span class="su-ic">${ICON.phone}</span><div class="su-tx"><b>Утасны дугаараа харуулах</b><span>${p.tagPhone ? 'Олсон хүн танд шууд залгаж болно' : 'Унтраалттай үед зөвхөн мессеж ирнэ'}</span></div><button type="button" class="sw" data-tagphone role="switch" aria-checked="${!!p.tagPhone}" aria-label="Утасны дугаар харуулах"><i></i></button></div>
       ${reps.length ? `<div class="lbl">Олсон хүмүүсийн мэдээ</div>${reps.map(r => `<div class="qt-rep${r.seen ? '' : ' new'}"><div><b>${ago(Date.parse(r.created_at))}</b>${r.message ? `<p>${esc(r.message)}</p>` : ''}
-          <div class="qt-rep-a">${r.contact ? (/\d{6,}/.test(r.contact.replace(/\D/g, '')) ? `<a href="${telHref(r.contact)}">📞 ${esc(r.contact)}</a>` : `<span>✉️ ${esc(r.contact)}</span>`) : ''}${r.lat != null && r.lng != null ? `<button type="button" class="qt-maplink" data-maprep="${r.id}">📍 Газрын зураг</button>` : ''}</div></div>
+          <div class="qt-rep-a">${r.contact ? (/\d{6,}/.test(r.contact.replace(/\D/g, '')) ? `<a href="${telHref(r.contact)}">${E('phone')} ${esc(r.contact)}</a>` : `<span>${E('mail')} ${esc(r.contact)}</span>`) : ''}${r.lat != null && r.lng != null ? `<button type="button" class="qt-maplink" data-maprep="${r.id}">${E('pin')} Газрын зураг</button>` : ''}</div></div>
           <button class="ap-x" data-delrep="${r.id}" aria-label="Устгах">${ICON.close}</button></div>`).join('')}` : ''}
     </div>`;
   }).join('');
   $('#qtPush') && ($('#qtPush').onclick = async () => { if (await enablePush()) renderQR(); });
+};
+// a finder's message on the map in the app, with directions to the spot and a call button when they left a number
+const foundMap = r => {
+  const p = st.profiles.find(x => x.id === r.pet_id), phone = r.contact && /\d{6,}/.test(r.contact.replace(/\D/g, '')) ? telHref(r.contact) : '';
+  openMap({ title:`${p ? p.name + '-г' : 'Амьтныг'} олсон газар`, sub:[`${ago(Date.parse(r.created_at))} илгээсэн`, r.message].filter(Boolean).join(' · '), lat:r.lat, lng:r.lng, call:phone });
+};
+// from a push notification or the bell: open the QR tab, then that message's map
+const openFound = async id => {
+  let r = svc.found.find(x => x.id === id);
+  if (!r) { await loadFound().catch(() => {}); renderQR(); r = svc.found.find(x => x.id === id); }
+  closeSheet(); go('qr');
+  if (r && r.lat != null && r.lng != null) setTimeout(() => foundMap(r), 350);
+  else if (!r) toast('Энэ мэдээ олдсонгүй. Устгагдсан байж магадгүй.');
 };
 $('#qtList').addEventListener('click', async e => {
   const card = e.target.closest('[data-pet]'), p = card && st.profiles.find(x => x.id === card.dataset.pet);
   const del = e.target.closest('[data-delrep]');
   if (del) { await sb.from('found_reports').delete().eq('id', del.dataset.delrep); svc.found = svc.found.filter(r => r.id !== del.dataset.delrep); renderQR(); return; }
   const spot = e.target.closest('[data-maprep]'), rep = spot && svc.found.find(r => r.id === spot.dataset.maprep);
-  if (rep) { openMap({ title:'Олсон хүний байршил', sub:`${p ? p.name + ' · ' : ''}${ago(Date.parse(rep.created_at))} илгээсэн`, lat:rep.lat, lng:rep.lng }); return; }
+  if (rep) { foundMap(rep); return; }
   if (!p) return;
   if (e.target.closest('[data-lost]')) { p.lost = !p.lost; if (!p.lost) p.lostNote = ''; pushPet(p); renderQR(); toast(p.lost ? `${p.name}-г төөрсөн гэж тэмдэглэлээ. QR уншуулсан хүнд анхааруулга гарна.` : `${p.name} олдсонд баяр хүргэе!`); return; }
   if (e.target.closest('[data-tagphone]')) { p.tagPhone = !p.tagPhone; pushPet(p); renderQR(); return; }
@@ -4419,11 +4537,11 @@ const showTagPage = async code => {
   const el = document.createElement('div'); el.className = 'tagpage'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', d.name);
   const photo = d.photo_path ? `<img src="${esc(PHOTO_URL(d.photo_path))}" alt="">` : petBy(d.kind).svg;
   el.innerHTML = `<div class="tg-in"><button class="circle-btn tg-x" aria-label="Хаах">${ICON.close}</button>
-    ${d.lost ? `<div class="tg-alert">🚨 Энэ амьтан төөрсөн байна!${d.lost_note ? `<small>${esc(d.lost_note)}</small>` : ''}</div>` : ''}
+    ${d.lost ? `<div class="tg-alert"><span class="tg-alert-h">${E('alert')} Энэ амьтан төөрсөн байна!</span>${d.lost_note ? `<small>${esc(d.lost_note)}</small>` : ''}</div>` : ''}
     <div class="tg-pic">${photo}</div><h1>${esc(d.name)}</h1>
     <div class="pd-tags" style="justify-content:center">${[petBy(d.kind).n, d.sex, d.breed].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
     <p class="tg-own">${esc(d.owner_name || '')}-ийн тэжээвэр. Олсонд баярлалаа!</p>
-    ${d.owner_phone ? `<a class="btn btn-book" href="${telHref(d.owner_phone)}">📞 Эзэн рүү залгах · ${esc(d.owner_phone)}</a>` : ''}
+    ${d.owner_phone ? `<a class="btn btn-book" href="${telHref(d.owner_phone)}">${E('phone')} Эзэн рүү залгах · ${esc(d.owner_phone)}</a>` : ''}
     <form class="tg-form" novalidate>
       <div class="field"><label for="tg-m">Хаана, ямар байдалтай олсон бэ?</label><textarea id="tg-m" rows="3" maxlength="500" placeholder="Жишээ: 13-р хорооллын тоглоомын талбай дээр байна, эрүүл."></textarea></div>
       <div class="field"><label for="tg-c">Таны утас эсвэл имэйл (заавал биш)</label><input id="tg-c" maxlength="60" placeholder="9911 2233"></div>
@@ -4445,7 +4563,7 @@ const showTagPage = async code => {
     const r2 = await Promise.resolve(sb.rpc('report_found', { code, p_message:$('#tg-m').value.trim(), p_contact:$('#tg-c').value.trim(), p_lat:lat, p_lng:lng })).catch(err => ({ error:err }));
     if (r2.error || r2.data === 'not_found') { btn.disabled = false; btn.textContent = 'Эзэнд мэдэгдэх'; toast('Илгээж чадсангүй. Дахин оролдоно уу.'); return; }
     if (r2.data === 'busy') { btn.disabled = false; btn.textContent = 'Эзэнд мэдэгдэх'; toast('Саяхан олон мэдээ илгээгдсэн байна. Түр хүлээгээд дахин оролдоно уу.'); return; }
-    el.querySelector('form').outerHTML = `<div class="tg-done"><b>Баярлалаа! 💚</b><p>${esc(d.name)}-ийн эзэнд мэдэгдлээ. Тантай удахгүй холбогдох байх.</p></div>`;
+    el.querySelector('form').outerHTML = `<div class="tg-done"><b>Баярлалаа! ${E('heartF')}</b><p>${esc(d.name)}-ийн эзэнд мэдэгдлээ. Тантай удахгүй холбогдох байх.</p></div>`;
   };
 };
 { const m = TAG_RE.exec(location.hash); if (m) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => showTagPage(m[1].toUpperCase()), 2200); } }
@@ -4476,7 +4594,7 @@ const adPic = a => safeImg(a.photo) ? `<img src="${esc(a.photo)}" alt="" loading
 const adCard = (a, i) => {
   const mine = svc.myReqs.find(r => r.adoption_id === a.id && r.status !== 'declined');
   return `<button class="ad-card${featOn(shelterOf(a)) ? ' feat' : ''}" data-ad="${a.id}" style="--i:${i}"><span class="ad-ph">${adPic(a)}${a.status === 'reserved' ? '<i class="ad-res">Захиалгатай</i>' : ''}${mine ? '<i class="ad-mine">Хүсэлт илгээсэн</i>' : ''}</span>
-    <span class="ad-tx"><b>${esc(a.name)}</b><small>${[petBy(a.kind).n, a.sex, a.age].filter(Boolean).map(esc).join(' · ')}</small><em>🏠 ${esc(shelterOf(a).name || '')}</em>${featOn(shelterOf(a)) ? featPill : ''}</span></button>`;
+    <span class="ad-tx"><b>${esc(a.name)}</b><small>${[petBy(a.kind).n, a.sex, a.age].filter(Boolean).map(esc).join(' · ')}</small><em>${E('home')} ${esc(shelterOf(a).name || '')}</em>${featOn(shelterOf(a)) ? featPill : ''}</span></button>`;
 };
 const animalsOf = s => svc.adopt.filter(a => a.shelter_id === s.id);
 /* the "Үрчлэлт" tab: like the vets tab, one search over animals and shelters and a switch between the two lists */
@@ -4504,16 +4622,16 @@ const renderAdopt = () => {
     // animals of a featured shelter come first (the shelter's placement, so the label sits on the shelter line)
     const list = featFirst(animals.filter(a => svc.adFilter === 'all' || a.kind === svc.adFilter), a => shelterOf(a));
     G.innerHTML = list.length ? list.map(adCard).join('')
-      : svc.adopt.length ? empty('🔍', 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty('🐾', 'Одоогоор үрчлүүлэх амьтан алга', 'Асрамжийн газрууд шинэ гэр хайж буй амьтдаа нэмэхэд энд гарч ирнэ.');
+      : svc.adopt.length ? empty(E('search'), 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty(E('paw'), 'Одоогоор үрчлүүлэх амьтан алга', 'Асрамжийн газрууд шинэ гэр хайж буй амьтдаа нэмэхэд энд гарч ирнэ.');
   } else {
     const call = (phone, who) => phone ? `<a class="vt-call" href="${telHref(phone)}" aria-label="${esc(who)} руу залгах" data-stop>${ICON.phone}</a>` : '';
     $('#adShelters').innerHTML = shelters.length ? featFirst(shelters).map((s, i) => `<div class="vt-card${featOn(s) ? ' feat' : ''}" role="button" tabindex="0" data-sh="${s.id}" style="--i:${i}">
-        <span class="vt-ph">${safeImg(s.photo) ? `<img src="${esc(s.photo)}" alt="" loading="lazy">` : '<span aria-hidden="true">🏠</span>'}</span>
+        <span class="vt-ph">${safeImg(s.photo) ? `<img src="${esc(s.photo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${E('home')}</span>`}</span>
         <span class="vt-tx">${featOn(s) ? featPill : ''}<b>${esc(s.name)}</b>
-          ${s.district || s.address ? `<em>📍 ${esc([s.district, s.address].filter(Boolean).join(', '))}</em>` : ''}
+          ${s.district || s.address ? `<em>${E('pin')} ${esc([s.district, s.address].filter(Boolean).join(', '))}</em>` : ''}
           <span class="vt-tags"><i class="n">${animalsOf(s).length} амьтан</i></span></span>
         ${call(s.phone, s.name)}</div>`).join('')
-      : svc.shelters.length ? empty('🔍', 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty('🏠', 'Удахгүй нэмэгдэнэ', 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.');
+      : svc.shelters.length ? empty(E('search'), 'Илэрц олдсонгүй', 'Өөр үгээр хайж үзээрэй.') : empty(E('home'), 'Удахгүй нэмэгдэнэ', 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.');
   }
 };
 $('#adChips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; svc.adFilter = b.dataset.f; renderAdopt(); });
@@ -4529,8 +4647,8 @@ const openShelter = id => {
   openSheet('shelter', sheetHead(esc(s.name)) + `${safeImg(s.photo) ? `<div class="ad-hero"><img src="${esc(s.photo)}" alt=""></div>` : ''}
     ${featOn(s) ? `<div style="margin-top:12px">${featPill}</div>` : ''}
     ${s.description ? `<p class="pd-desc">${esc(s.description)}</p>` : ''}
-    ${s.district || s.address ? `<p class="pd-desc" style="margin-top:6px">📍 ${esc([s.district, s.address].filter(Boolean).join(', '))}</p>` : ''}
-    <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="shMap">🗺️ Газрын зураг</button>' : ''}</div>
+    ${s.district || s.address ? `<p class="pd-desc" style="margin-top:6px">${E('pin')} ${esc([s.district, s.address].filter(Boolean).join(', '))}</p>` : ''}
+    <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">${E('phone')} Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="shMap">' + E('map') + ' Газрын зураг</button>' : ''}</div>
     <div class="lbl">Үрчлүүлэх амьтад · ${list.length}</div>
     ${list.length ? `<div class="sh-animals">${list.map(adCard).join('')}</div>` : `<p class="fine" style="text-align:left">Одоогоор үрчлүүлэх амьтан алга.</p>`}`);
   body.querySelector('.sh-animals')?.addEventListener('click', e => { const c = e.target.closest('[data-ad]'); if (c) openAdopt(c.dataset.ad); });
@@ -4542,11 +4660,11 @@ const openAdopt = id => {
   const facts = [['Төрөл', petBy(a.kind).n], ['Хүйс', a.sex], ['Нас', a.age], ['Үүлдэр', a.breed]].filter(x => x[1]);
   openSheet('adopt', sheetHead(esc(a.name)) + `<div class="ad-hero">${adPic(a)}</div>
     <div class="ad-facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
-    <div class="pd-tags">${a.vaccinated ? '<span>💉 Вакцинжуулсан</span>' : ''}${a.sterilized ? '<span>✂️ Ариутгасан</span>' : ''}${a.status === 'reserved' ? '<span style="color:#D9560A">Захиалгатай</span>' : ''}</div>
+    <div class="pd-tags">${a.vaccinated ? '<span>' + E('syringe') + ' Вакцинжуулсан</span>' : ''}${a.sterilized ? '<span>' + E('scissors') + ' Ариутгасан</span>' : ''}${a.status === 'reserved' ? '<span style="color:#D9560A">Захиалгатай</span>' : ''}</div>
     ${a.description ? `<p class="pd-desc">${esc(a.description)}</p>` : ''}
     <div class="lbl">Асрамжийн газар</div>
-    <div class="ad-sh"><b>🏠 ${esc(s.name || '')}</b>${s.district || s.address ? `<span>📍 ${esc([s.district, s.address].filter(Boolean).join(', '))}</span>` : ''}
-      <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">📞 Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="adMap">🗺️ Газрын зураг</button>' : ''}</div>
+    <div class="ad-sh"><b>${E('home')} ${esc(s.name || '')}</b>${s.district || s.address ? `<span>${E('pin')} ${esc([s.district, s.address].filter(Boolean).join(', '))}</span>` : ''}
+      <div class="cl-acts">${s.phone ? `<a class="btn btn-plain" href="${telHref(s.phone)}">${E('phone')} Залгах</a>` : ''}${hasPlace(s) ? '<button type="button" class="btn btn-ghost" id="adMap">' + E('map') + ' Газрын зураг</button>' : ''}</div>
       ${s.id && animalsOf(s).length > 1 ? `<button class="textlink" id="adShOpen">Энэ газрын бүх амьтад · <b>${animalsOf(s).length}</b></button>` : ''}</div>
     <div id="adReq">${mine ? `<div class="ad-state" style="--c:${REQ_STATUS[mine.status][1]}"><b>${REQ_STATUS[mine.status][0]}</b><span>${prettyDate(ymd(new Date(mine.created_at)))}-нд илгээсэн. Асрамжийн газар тантай холбогдоно.</span>${mine.status === 'new' ? '<button class="textlink" id="adWithdraw"><b>Хүсэлтээ цуцлах</b></button>' : ''}</div>`
       : !HAS.svc || !cloudOn() ? `<p class="fine" style="text-align:center">Үрчлэх хүсэлт илгээхийн тулд нэвтэрч, интернэтэд холбогдоно уу.</p>`
@@ -4587,7 +4705,7 @@ const startSvcLive = () => {
     .on('postgres_changes', { event:'INSERT', schema:'public', table:'found_reports' }, async ({ new:r }) => {
       const p = st.profiles.find(x => x.id === r.pet_id); if (!p) return;
       await loadFound(); renderQR();
-      addNote({ type:'friend', t:`${p.name}-г олсон хүн мэдэгдлээ!`, b:r.message || 'QR хүзүүвчийг уншуулсан байна.', action:'tab:qr' }); toast(`${p.name}-г олсон хүн мэдэгдлээ!`);
+      addNote({ type:'friend', t:`${p.name}-г олсон хүн мэдэгдлээ!`, b:(r.message || 'QR хүзүүвчийг уншуулсан байна.') + (r.lat != null ? ' · Байршлыг газрын зураг дээр харах' : ''), action:'found:' + r.id }); toast(`${p.name}-г олсон хүн мэдэгдлээ!`);
     })
     .on('postgres_changes', { event:'UPDATE', schema:'public', table:'appointments', filter:`user_id=eq.${me}` }, async ({ new:a }) => {
       const was = (svc.appts.find(x => x.id === a.id) || {}).status;
@@ -4612,6 +4730,9 @@ const startSvcLive = () => {
 const stopSvcLive = () => { if (svc.chan) { sb.removeChannel(svc.chan); svc.chan = null; } svc.appts = []; svc.found = []; svc.myReqs = []; };
 // #vets / #qr / #adopt / #shop open that tab (links in push notifications)
 const routeHash = h => {
+  // #found=<message id>: a finder's message, opened on the map
+  const f = (/^#found=([0-9a-f-]{36})$/i.exec(h || '') || [])[1];
+  if (f) { history.replaceState(history.state, '', location.pathname + location.search); if (st.user && st.signedIn && st.profiles.length) setTimeout(() => openFound(f), 300); return; }
   const k = (/^#(home|shop|vets|qr|adopt)$/.exec(h || '') || [])[1]; if (!k) return;
   history.replaceState(history.state, '', location.pathname + location.search);
   if (st.user && st.signedIn && st.profiles.length) setTimeout(() => go(k), 300);

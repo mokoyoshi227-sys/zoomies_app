@@ -632,7 +632,12 @@ const enter = async session => {
   // featured.sql adds the end-date column; before it is run the setting stays hidden and saving works as before
   const fp = await sb.from('products').select('featured_until').limit(1);
   HAS_FEAT = !fp.error;
-  setupSvc(); setupFeatured(); st.tab = ROLE.admin ? 'orders' : 'adoptions';
+  setupSvc(); setupFeatured();
+  // maps.sql adds the shelter's spot; before it is run the picker stays hidden and saving works as before
+  if (HAS_SVC && S.shelters && !S.shelters.fields.some(f => f.k === 'latlng') && !(await sb.from('shelters').select('lat').limit(1)).error)
+    S.shelters.fields.splice(S.shelters.fields.findIndex(f => f.k === 'photo'), 0, { k:'latlng', label:'Байршил (өргөрөг, уртраг)', type:'latlng',
+      hint:'«Газрын зураг дээрээс сонгох»-ыг дараад асрамжийн газрын хаалган дээр дарна (тэмдэглэгээг чирж бас болно). Сонгоогүй бол апп хаягаар нь ойролцоо байршлыг харуулна.' });
+  st.tab = ROLE.admin ? 'orders' : 'adoptions';
   $('#who').textContent = session.user.email + (ROLE.admin ? '' : ' · ' + ROLE.shelterName);
   $('#login').hidden = true; $('#shell').hidden = false;
   await loadAll(); renderTabs(); render(); live();
@@ -878,13 +883,13 @@ const bindLatLng = () => {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
     const icon = L.divIcon({ className:'ll-mark', html:PIN_SVG, iconSize:[40, 40], iconAnchor:[20, 38] });
     let mk = null;
-    const set = ll => {
+    const set = (ll, keep) => {
       if (!mk) { mk = L.marker(ll, { icon, draggable:true }).addTo(map); mk.on('dragend', () => set(mk.getLatLng())); } else mk.setLatLng(ll);
-      el.value = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`; el.closest('.fld')?.classList.remove('bad');
+      if (!keep) { el.value = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`; el.closest('.fld')?.classList.remove('bad'); }
     };
-    if (had) set(L.latLng(had));
+    if (had) set(L.latLng(had), true);           // just showing the saved spot leaves the field as it was
     map.on('click', e => set(e.latlng));
-    el.oninput = () => { const t = el.value.match(LL_RE); if (t && Math.abs(+t[1]) <= 90 && Math.abs(+t[2]) <= 180) { const ll = L.latLng(+t[1], +t[2]); if (!mk) set(ll); else mk.setLatLng(ll); map.setView(ll, Math.max(map.getZoom(), 16)); } };
+    el.oninput = () => { const t = el.value.match(LL_RE); if (t && Math.abs(+t[1]) <= 90 && Math.abs(+t[2]) <= 180) { const ll = L.latLng(+t[1], +t[2]); set(ll, true); map.setView(ll, Math.max(map.getZoom(), 16)); } };
   };
 };
 const closeEditor = () => { dropPickMap(); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); st.edit = null; };
