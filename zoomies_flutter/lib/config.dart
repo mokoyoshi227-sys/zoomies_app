@@ -1,0 +1,22 @@
+// Server and public addresses. The publishable key is meant to be public: the database rules guard the data.
+const sbUrl = 'https://wwmwubwphslhjlstdgcn.supabase.co';
+const sbKey = 'sb_publishable_JMYBtktz0O-tLJpoYH-mQQ_dgDtACaL';
+
+// collar QR codes and friend links always carry the public address, so a printed collar never points elsewhere
+const publicApp = 'https://mokoyoshi227-sys.github.io/zoomies_app/';
+
+String photoUrl(String path) => '$sbUrl/storage/v1/object/public/pet-photos/$path';
+String avatarUrl(String path) => '$sbUrl/storage/v1/object/public/avatars/$path';
+
+String tagUrl(String code) => '$publicApp#t=$code';
+String friendUrl(String code) => '$publicApp#p=$code';
+
+// where bank transfers go. "copy" is what a banking app wants pasted: no MN, no spaces
+const bankAccount = 'MN22 0005 00 5419091432';
+const bankCopy = '220005005419091432';
+const bankHolder = 'Батмөнх Молор';
+
+const ubCenter = (47.9184, 106.9177);
+
+/// a photo path from the catalog: server and data: URLs stay, a bare path ("photos/…") lives on the public web app
+String webUrl(String p) => p.isEmpty || p.startsWith('http') || p.startsWith('data:') ? p : publicApp + p.replaceFirst(RegExp(r'^\./|^/'), '');

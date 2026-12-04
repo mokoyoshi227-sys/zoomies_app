@@ -1,0 +1,172 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'config.dart';
+import 'platform/platform.dart';
+import 'screens/shell.dart';
+import 'screens/sheets.dart';
+import 'screens/start.dart';
+import 'store.dart';
+import 'theme.dart';
+import 'widgets/common.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  usePathUrlStrategy(); // the part after '#' carries friend codes (#p=) and collar codes (#t=), never a route
+  final hash = initialHash();
+  final p = RegExp(r'^#p=([A-Za-z0-9-]{10,11})$').firstMatch(hash), t = RegExp(r'^#t=([A-Za-z0-9]{10})$').firstMatch(hash);
+  if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
+  if (t != null) st.pendingTag = t[1]!.toUpperCase();
+  if (hash.isNotEmpty) clearHash();
+  await Supabase.initialize(url: sbUrl, publishableKey: sbKey);
+  await st.init();
+  st.onToast = toast;
+  runApp(const ZoomiesApp());
+  unawaited(boot());
+}
+
+/// the same start as the web app: catalog + session together, the splash for at least 1.6 s
+Future<void> boot() async {
+  final t0 = DateTime.now();
+  final saved = st.loadSaved();
+  final su = saved?['user'];
+  final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
+  try {
+    await st.loadCatalog().timeout(const Duration(seconds: 6));
+  } catch (_) {}
+  final left = 1650 - DateTime.now().difference(t0).inMilliseconds;
+  if (left > 0) await Future.delayed(Duration(milliseconds: left));
+  st.startCatalogLive();
+  final session = sb.auth.currentSession;
+  if (session != null) {
+    // signed in: the phone's copy at once, then the server's in the background
+    st.signedInAs(session.user, saved);
+    st.enterApp();
+    try {
+      await st.cloudLoad();
+      if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
+    } catch (_) {}
+    if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 800), showIncoming);
+  } else if (wasIn && (su['id'] ?? '').toString().isEmpty) {
+    // an account from before the server: choose a password once, everything on the phone is kept
+    st.go('signup');
+    Future.delayed(const Duration(milliseconds: 600), () => toast('Zoomies шинэчлэгдлээ! Мэдээллээ хадгалахын тулд нууц үг сонгоод "Үргэлжлүүлэх" дарна уу.'));
+  } else {
+    if (wasIn) {
+      Login.prefill = (su['email'] ?? '').toString();
+      st.go('login');
+    } else {
+      st.go('welcome');
+    }
+    if (st.pendingCode != null) Future.delayed(const Duration(milliseconds: 1600), showIncoming);
+  }
+  if (st.pendingTag != null) Future.delayed(const Duration(milliseconds: 900), () => showTagPage(st.pendingTag!));
+}
+
+class ZoomiesApp extends StatelessWidget {
+  const ZoomiesApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Zoomies',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: navKey,
+        theme: Z.theme(),
+        home: const Root(),
+      );
+}
+
+class Root extends StatefulWidget {
+  const Root({super.key});
+  @override
+  State<Root> createState() => _RootState();
+}
+
+class _RootState extends State<Root> {
+  late final AppLifecycleListener life;
+  int exitArmed = 0;
+  @override
+  void initState() {
+    super.initState();
+    life = AppLifecycleListener(onResume: st.onResume);
+  }
+
+  @override
+  void dispose() {
+    life.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (st.stepBack()) return;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (now - exitArmed < 2500) {
+          SystemNavigator.pop();
+          return;
+        }
+        exitArmed = now;
+        toast('Гарахын тулд дахин "Буцах" дарна уу');
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+        child: Scaffold(
+          backgroundColor: Z.mint,
+          resizeToAvoidBottomInset: false,
+          body: ListenableBuilder(
+            listenable: st,
+            builder: (context, _) {
+              final s = st.screen;
+              final Widget child = switch (s) {
+                'splash' => Splash(key: ValueKey('splash')),
+                'welcome' => Welcome(key: ValueKey('welcome')),
+                'signup' => SignUp(key: ValueKey('signup')),
+                'login' => Login(key: ValueKey('login')),
+                'pets' => PetPicker(key: ValueKey('pets')),
+                'done' => Done(key: ValueKey('done')),
+                _ => Shell(key: ValueKey('app')),
+              };
+              return ScreenSwitch(back: st.screenBack, child: child);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// slides the next screen in from the right (or from the left when going back), like the web app's screens
+class ScreenSwitch extends StatelessWidget {
+  const ScreenSwitch({super.key, required this.child, required this.back});
+  final Widget child;
+  final bool back;
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 560),
+        reverseDuration: const Duration(milliseconds: 420),
+        switchInCurve: Z.ease,
+        switchOutCurve: Curves.easeIn,
+        layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
+        transitionBuilder: (c, a) {
+          final incoming = c.key == child.key;
+          final dx = incoming ? (back ? -.12 : .25) : (back ? .25 : -.12);
+          return FadeTransition(
+            opacity: a,
+            child: AnimatedBuilder(
+              animation: a,
+              builder: (_, ch) => FractionalTranslation(translation: Offset(dx * (1 - a.value), 0), child: ch),
+              child: c,
+            ),
+          );
+        },
+        child: child,
+      );
+}
+
