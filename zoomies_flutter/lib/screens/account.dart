@@ -94,7 +94,7 @@ class _NoteRow extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: n.read ? Colors.white.withValues(alpha: .6) : Colors.white, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: n.read ? Z.card.withValues(alpha: .6) : Z.card, borderRadius: BorderRadius.circular(18)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             IconTile(icon: ic, fg: Color(fg), bg: Color(bg), size: 40),
             const SizedBox(width: 12),
@@ -155,14 +155,14 @@ class _Profile extends StatelessWidget {
               child: Stack(children: [
                 Container(
                   width: 80, height: 80,
-                  decoration: BoxDecoration(color: Z.leaf, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                  decoration: BoxDecoration(color: Z.leaf, shape: BoxShape.circle, border: Border.all(color: Z.card, width: 3)),
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
-                  child: u.photo.isNotEmpty ? SizedBox.expand(child: netOrData(u.photo)) : Text(u.name.isEmpty ? '?' : u.name.characters.first.toUpperCase(), style: Z.ui(size: 32, weight: FontWeight.w800, color: Z.pine)),
+                  child: u.photo.isNotEmpty ? SizedBox.expand(child: netOrData(u.photo)) : Text(u.name.isEmpty ? '?' : u.name.characters.first.toUpperCase(), style: Z.ui(size: 32, weight: FontWeight.w800, color: Z.navy)),
                 ),
                 Positioned(
                   right: 0, bottom: 0,
-                  child: Container(width: 30, height: 30, decoration: BoxDecoration(color: Z.orange, shape: BoxShape.circle, border: Border.all(color: Z.mint, width: 2)), alignment: Alignment.center, child: const Ico('camera', size: 15, color: Colors.white)),
+                  child: Container(width: 30, height: 30, decoration: BoxDecoration(color: Z.orange, shape: BoxShape.circle, border: Border.all(color: Z.mint, width: 2)), alignment: Alignment.center, child: Ico('camera', size: 15, color: Z.navy)),
                 ),
               ]),
             ),
@@ -195,14 +195,14 @@ class _Profile extends StatelessWidget {
         for (final p in st.profiles)
           Container(
             padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [PetPic(photo: p.photo, k: p.k, size: 30), const SizedBox(width: 8), Text(p.name, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: Z.pine))]),
           ),
       ]),
       const Lbl('БОНУС'),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFFFFF1E2), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: const Color(0x33899DFE), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           Text('${st.points}', style: Z.ui(size: 28, weight: FontWeight.w800, color: Z.orangeDeep)),
           const SizedBox(width: 4),
@@ -259,7 +259,7 @@ class _OrderRow extends StatelessWidget {
       height: 58,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -293,7 +293,7 @@ class _Privacy extends StatelessWidget {
         if (snap.hasError) {
           return const SheetBody(title: 'Нууцлалын бодлого', children: [EmptyNote(icon: 'alert', title: 'Ачаалж чадсангүй', text: 'Нууцлалын бодлогыг нээж чадсангүй. Дахин оролдоно уу.')]);
         }
-        if (!snap.hasData) return const SheetBody(title: 'Нууцлалын бодлого', children: [Padding(padding: EdgeInsets.all(30), child: Center(child: Spinner(color: Z.pine)))]);
+        if (!snap.hasData) return SheetBody(title: 'Нууцлалын бодлого', children: [Padding(padding: EdgeInsets.all(30), child: Center(child: Spinner(color: Z.pine)))]);
         final d = snap.data!;
         final blocks = ((d['blocks'] as List?) ?? []).cast<Map>();
         final body = Z.ui(size: 14, height: 1.6);
@@ -309,7 +309,7 @@ class _Privacy extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 22, bottom: 4),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (b['n'] != null) ...[
-                        Container(width: 26, height: 26, decoration: const BoxDecoration(color: Z.leaf, shape: BoxShape.circle), alignment: Alignment.center, child: Text(b['n'].toString(), style: Z.ui(size: 13, weight: FontWeight.w800, color: Z.pine))),
+                        Container(width: 26, height: 26, decoration: const BoxDecoration(color: Z.leaf, shape: BoxShape.circle), alignment: Alignment.center, child: Text(b['n'].toString(), style: Z.ui(size: 13, weight: FontWeight.w800, color: Z.navy))),
                         const SizedBox(width: 10),
                       ],
                       Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(b['x'].toString(), style: Z.h(size: 17)))),
@@ -325,7 +325,7 @@ class _Privacy extends StatelessWidget {
                 'box' => Container(
                     margin: const EdgeInsets.only(top: 10),
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: Z.leaf, width: 4))),
+                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: Z.leaf, width: 4))),
                     child: _Linked(b['x'].toString(), body),
                   ),
                 _ => Padding(padding: const EdgeInsets.only(top: 8), child: _Linked(b['x'].toString(), body)),

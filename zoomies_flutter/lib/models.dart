@@ -160,30 +160,30 @@ class HType {
 }
 
 const ht = {
-  'food': HType('Хооллолт', 'food', 0xFFD9560A, 0xFFFFE9DA, 'гр', 'Хоол (гр)'),
-  'walk': HType('Салхилуулалт', 'dogwalk', 0xFF2E7D32, 0xFFDDF3D8, 'мин', 'Алхалт (мин)'),
-  'med': HType('Эм тариа', 'pill', 0xFF1F6FA8, 0xFFE1F1FB, 'удаа', 'Эм (удаа)'),
-  'vaccine': HType('Вакцин', 'syringe', 0xFF6B4FB8, 0xFFECE6FA, 'удаа', 'Вакцин (удаа)'),
+  'food': HType('Хооллолт', 'food', 0xFF070F36, 0xFFB2EB06, 'гр', 'Хоол (гр)'),
+  'walk': HType('Салхилуулалт', 'dogwalk', 0xFF070F36, 0xFF899DFE, 'мин', 'Алхалт (мин)'),
+  'med': HType('Эм тариа', 'pill', 0xFF070F36, 0x66B2EB06, 'удаа', 'Эм (удаа)'),
+  'vaccine': HType('Вакцин', 'syringe', 0xFF070F36, 0x66899DFE, 'удаа', 'Вакцин (удаа)'),
 };
 const hkeys = ['food', 'walk', 'med', 'vaccine'];
 
 const orderStatus = {
-  'new': ('Хүлээн авсан', 0xFF2F8FD0),
-  'paid': ('Төлөгдсөн', 0xFF2E7D32),
-  'delivering': ('Хүргэлтэд гарсан', 0xFF6B4FB8),
-  'done': ('Хүргэгдсэн', 0xFF0F4C17),
+  'new': ('Хүлээн авсан', 0xFF070F36),
+  'paid': ('Төлөгдсөн', 0xFF070F36),
+  'delivering': ('Хүргэлтэд гарсан', 0xFF070F36),
+  'done': ('Хүргэгдсэн', 0xFF070F36),
   'cancelled': ('Цуцлагдсан', 0xFFC7361B),
 };
 const apStatus = {
-  'requested': ('Хүлээгдэж буй', 0xFFD9560A),
-  'confirmed': ('Баталгаажсан', 0xFF2E7D32),
+  'requested': ('Хүлээгдэж буй', 0xFF070F36),
+  'confirmed': ('Баталгаажсан', 0xFF070F36),
   'cancelled': ('Цуцлагдсан', 0xFFC7361B),
-  'done': ('Болсон', 0xFF0F4C17),
+  'done': ('Болсон', 0xFF070F36),
 };
 const reqStatus = {
-  'new': ('Хүсэлт илгээсэн', 0xFF2F8FD0),
-  'contacted': ('Холбогдож байна', 0xFFD9560A),
-  'approved': ('Зөвшөөрсөн', 0xFF2E7D32),
+  'new': ('Хүсэлт илгээсэн', 0xFF070F36),
+  'contacted': ('Холбогдож байна', 0xFF070F36),
+  'approved': ('Зөвшөөрсөн', 0xFF070F36),
   'declined': ('Татгалзсан', 0xFFC7361B),
 };
 const payOpts = [
@@ -191,12 +191,12 @@ const payOpts = [
   ('transfer', 'Дансаар шилжүүлэх', 'Захиалгын дараа дансаар шилжүүлнэ'),
 ];
 const noteLook = {
-  'gift': ('gift', 0xFFF26B12, 0xFFFFE9DA),
-  'box': ('box', 0xFF0F4C17, 0xFFDDF3D8),
-  'star': ('star', 0xFFF26B12, 0xFFFFF1E2),
-  'new': ('spark', 0xFF2F8FD0, 0xFFE1F1FB),
-  'truck': ('truck', 0xFF6B4FB8, 0xFFECE6FA),
-  'friend': ('heart', 0xFFD6336C, 0xFFFFE3EC),
+  'gift': ('gift', 0xFF070F36, 0x66B2EB06),
+  'box': ('box', 0xFF070F36, 0x59B2EB06),
+  'star': ('star', 0xFF070F36, 0x66B2EB06),
+  'new': ('spark', 0xFF070F36, 0x59899DFE),
+  'truck': ('truck', 0xFF070F36, 0x66B2EB06),
+  'friend': ('heart', 0xFF070F36, 0x59899DFE),
 };
 const tagId = 'qrtag';
 const foodLead = 5;

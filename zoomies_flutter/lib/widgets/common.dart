@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker, FixedExtentScrollController;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,7 +82,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                   child: Row(children: [
                     const Ico('star', size: 22),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(widget.msg, style: Z.ui(size: 13.5, weight: FontWeight.w600, color: Colors.white, height: 1.35))),
+                    Expanded(child: Text(widget.msg, style: Z.ui(size: 13.5, weight: FontWeight.w600, color: Z.onPine, height: 1.35))),
                   ]),
                 ),
               ),
@@ -115,7 +118,7 @@ Future<void> openSheet(String mode, Widget Function(BuildContext) builder, {bool
     constraints: BoxConstraints(maxWidth: 640, maxHeight: full ? h : h * .88),
     shape: full ? const RoundedRectangleBorder() : const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
     clipBehavior: Clip.antiAlias,
-    modalBarrierColor: const Color(0x8C0A1E0C),
+    modalBarrierColor: const Color(0x8C070F36),
     sheetAnimationStyle: const AnimationStyle(duration: Duration(milliseconds: 500), curve: Cubic(.32, .72, 0, 1), reverseDuration: Duration(milliseconds: 300)),
   );
   _sheetRoute = route;
@@ -147,7 +150,7 @@ class _SheetFrame extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 44, height: 5, margin: const EdgeInsets.only(top: 10, bottom: 4), decoration: BoxDecoration(color: const Color(0xFFB8D8B2), borderRadius: BorderRadius.circular(3))),
+        Container(width: 44, height: 5, margin: const EdgeInsets.only(top: 10, bottom: 4), decoration: BoxDecoration(color: Z.pine.withValues(alpha: .2), borderRadius: BorderRadius.circular(3))),
         Flexible(child: child),
       ]),
     );
@@ -266,7 +269,8 @@ class CircleBtn extends StatelessWidget {
           child: Stack(clipBehavior: Clip.none, children: [
             Container(
               width: size, height: size,
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: Z.soft(.08)),
+              decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle, border: Border.all(color: Z.line)),
+              clipBehavior: Clip.antiAlias,
               alignment: Alignment.center,
               child: child ?? Ico(icon, size: 20, color: Z.pine),
             ),
@@ -277,9 +281,9 @@ class CircleBtn extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 19),
                   height: 19,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
+                  decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(10), border: Border.all(color: Z.card, width: 2)),
                   alignment: Alignment.center,
-                  child: Text(badge > 9 ? '9+' : '$badge', style: Z.ui(size: 10, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                  child: Text(badge > 9 ? '9+' : '$badge', style: Z.ui(size: 10, weight: FontWeight.w800, color: Z.navy, height: 1)),
                 ),
               ),
           ]),
@@ -300,11 +304,11 @@ class ZButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (kind) {
-      BtnKind.plain => (Z.orange, Colors.white, null),
-      BtnKind.ghost => (Colors.transparent, Z.pine, Z.leaf),
+      BtnKind.plain => (Z.lime, Z.navy, null),
+      BtnKind.ghost => (Z.card, Z.pine, Z.line),
       BtnKind.danger => (Colors.transparent, Z.danger, const Color(0xFFF3C6BA)),
-      BtnKind.book => (Z.pine, Colors.white, null),
-      BtnKind.reorder => (Z.orange, Colors.white, null),
+      BtnKind.book => (Z.lime, Z.navy, null),
+      BtnKind.reorder => (Z.orange, Z.navy, null),
     };
     final off = onTap == null && !busy;
     return Press(
@@ -317,10 +321,9 @@ class ZButton extends StatelessWidget {
           height: height ?? (kind == BtnKind.plain || kind == BtnKind.book ? 56 : 52),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: off && kind == BtnKind.plain ? const Color(0xFFB8C9B4) : bg,
+            color: off && kind == BtnKind.plain ? Z.pine.withValues(alpha: .2) : bg,
             borderRadius: BorderRadius.circular(30),
-            border: border == null ? null : Border.all(color: border, width: 2),
-            boxShadow: kind == BtnKind.plain && !off ? [BoxShadow(color: Z.orange.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))] : null,
+            border: border == null ? null : Border.all(color: border, width: 1.5),
           ),
           alignment: Alignment.center,
           child: busy
@@ -413,20 +416,20 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
         child: Container(
           height: 58,
           decoration: BoxDecoration(
-            color: on ? Z.orange : const Color(0xFFB8C9B4),
+            color: on ? Z.lime : (Z.dark ? const Color(0x33FFFFFF) : Z.pine.withValues(alpha: .2)),
             borderRadius: BorderRadius.circular(30),
             boxShadow: on ? [BoxShadow(color: Z.orange.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))] : null,
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(children: [
-            if (on) Positioned(left: 0, top: 0, bottom: 0, width: x + 58, child: Container(decoration: BoxDecoration(color: Z.orangeDeep, borderRadius: BorderRadius.circular(30)))),
+            if (on) Positioned(left: 0, top: 0, bottom: 0, width: x + 58, child: Container(decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(30)))),
             Positioned.fill(
               child: Padding(
                 padding: const EdgeInsets.only(left: 62, right: 46),
                 child: Center(
                   child: widget.busy
-                      ? Row(mainAxisSize: MainAxisSize.min, children: [Text(widget.busyText, style: Z.ui(size: 16, weight: FontWeight.w700, color: Colors.white)), const SizedBox(width: 10), const Spinner()])
-                      : Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 16, weight: FontWeight.w700, color: Colors.white.withValues(alpha: (1 - p * 1.4).clamp(0, 1)))),
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [Text(widget.busyText, style: Z.ui(size: 16, weight: FontWeight.w700, color: Z.navy)), const SizedBox(width: 10), Spinner(color: Z.navy)])
+                      : Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 16, weight: FontWeight.w700, color: Z.navy.withValues(alpha: (1 - p * 1.4).clamp(0, 1)))),
                 ),
               ),
             ),
@@ -437,7 +440,7 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
                   animation: hint,
                   builder: (_, _) => Opacity(
                     opacity: (max(0.0, .55 - p) * (.6 + .4 * sin(hint.value * 2 * pi))).clamp(0, 1),
-                    child: Center(child: Text('›››', style: Z.ui(size: 20, weight: FontWeight.w700, color: Colors.white))),
+                    child: Center(child: Text('›››', style: Z.ui(size: 20, weight: FontWeight.w700, color: Z.navy))),
                   ),
                 ),
               ),
@@ -453,9 +456,9 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
                   },
                   child: Container(
                     width: 44, height: 44,
-                    decoration: const BoxDecoration(color: Color(0xFFFFF4EC), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: Z.navy, shape: BoxShape.circle),
                     alignment: Alignment.center,
-                    child: Ico('arrow', size: 22, color: on ? Z.orange : const Color(0xFF8FA58B)),
+                    child: Ico('arrow', size: 22, color: on ? Z.lime : Z.pine.withValues(alpha: .45)),
                   ),
                 ),
               ),
@@ -467,7 +470,7 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
 }
 
 class TextLink extends StatelessWidget {
-  const TextLink(this.text, {super.key, this.bold = '', required this.onTap, this.color = Z.pine});
+  TextLink(this.text, {super.key, this.bold = '', required this.onTap, Color? color}) : color = color ?? Z.pine;
   final String text, bold;
   final VoidCallback onTap;
   final Color color;
@@ -533,11 +536,11 @@ class _FieldBoxState extends State<FieldBox> with SingleTickerProviderStateMixin
       );
 }
 
-InputDecoration zInput({String hint = '', bool bad = false, Color fill = Colors.white, Widget? suffix}) => InputDecoration(
+InputDecoration zInput({String hint = '', bool bad = false, Color? fill, Widget? suffix}) => InputDecoration(
       hintText: hint,
-      hintStyle: Z.ui(size: 15, weight: FontWeight.w500, color: const Color(0xFF8EA88B)),
+      hintStyle: Z.ui(size: 15, weight: FontWeight.w500, color: Z.pine.withValues(alpha: .45)),
       filled: true,
-      fillColor: bad ? const Color(0xFFFFF5F2) : fill,
+      fillColor: bad ? (Z.dark ? const Color(0x33C7361B) : const Color(0xFFFFF5F2)) : (fill ?? Z.card),
       isDense: true,
       counterText: '',
       suffixIcon: suffix,
@@ -548,7 +551,7 @@ InputDecoration zInput({String hint = '', bool bad = false, Color fill = Colors.
     );
 
 class ZField extends StatelessWidget {
-  const ZField({super.key, required this.label, required this.controller, this.hint = '', this.error = '', this.bad = false, this.maxLength, this.keyboard, this.lines = 1, this.obscure = false, this.suffix, this.onChanged, this.formatters, this.fill = Colors.white, this.autofill, this.caps = TextCapitalization.none, this.action, this.onSubmit});
+  ZField({super.key, required this.label, required this.controller, this.hint = '', this.error = '', this.bad = false, this.maxLength, this.keyboard, this.lines = 1, this.obscure = false, this.suffix, this.onChanged, this.formatters, Color? fill, this.autofill, this.caps = TextCapitalization.none, this.action, this.onSubmit}) : fill = fill ?? Z.card;
   final String label, hint, error;
   final TextEditingController controller;
   final bool bad, obscure;
@@ -599,7 +602,7 @@ class PhoneFormatter extends TextInputFormatter {
 /* ---------- pickers ---------- */
 /// A segmented switch whose dark pill slides to the chosen side.
 class Seg extends StatelessWidget {
-  const Seg({super.key, required this.items, required this.value, required this.onChanged, this.bg = Colors.white});
+  Seg({super.key, required this.items, required this.value, required this.onChanged, Color? bg}) : bg = bg ?? Z.card;
   final List<(String, String)> items;
   final String value;
   final ValueChanged<String> onChanged;
@@ -609,17 +612,18 @@ class Seg extends StatelessWidget {
     final i = max(0, items.indexWhere((e) => e.$1 == value));
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(24), border: bg == Z.card ? Border.all(color: Z.line) : null),
       child: LayoutBuilder(builder: (context, c) {
         final w = (c.maxWidth - 4.0 * (items.length - 1)) / items.length;
         return SizedBox(
           height: 40,
           child: Stack(children: [
+            // the chosen side: a dark pill
             AnimatedPositioned(
               duration: const Duration(milliseconds: 550),
               curve: Z.spring,
               left: i * (w + 4), top: 0, bottom: 0, width: w,
-              child: Container(decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(12), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .25), blurRadius: 14, offset: const Offset(0, 6))])),
+              child: Container(decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(20))),
             ),
             Row(children: [
               for (var k = 0; k < items.length; k++) ...[
@@ -632,7 +636,7 @@ class Seg extends StatelessWidget {
                     child: Center(
                       child: AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 350),
-                        style: Z.ui(size: 14, weight: FontWeight.w700, color: k == i ? Colors.white : Z.muted),
+                        style: Z.ui(size: 14, weight: FontWeight.w700, color: k == i ? Z.onPine : Z.muted),
                         child: Text(items[k].$2, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ),
@@ -662,12 +666,12 @@ class ZChip extends StatelessWidget {
           duration: const Duration(milliseconds: 300),
           height: 38,
           padding: EdgeInsets.only(left: leading == null ? 14 : 6, right: 14),
-          decoration: BoxDecoration(color: on ? Z.pine : (bg ?? Colors.white.withValues(alpha: .55)), borderRadius: BorderRadius.circular(19)),
+          decoration: BoxDecoration(color: on ? Z.pine : (bg ?? Z.card), borderRadius: BorderRadius.circular(19), border: Border.all(color: on ? Z.pine : Z.line)),
           child: Opacity(
             opacity: dim && !on ? .6 : 1,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (leading != null) ...[SizedBox(width: 26, height: 26, child: leading), const SizedBox(width: 6)],
-              Text(label, style: Z.ui(size: 13, weight: FontWeight.w700, color: on ? Colors.white : Z.pine)),
+              Text(label, style: Z.ui(size: 13, weight: FontWeight.w700, color: on ? Z.onPine : Z.pine)),
             ]),
           ),
         ),
@@ -688,14 +692,14 @@ class SwitchRow extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: value ? const Color(0xFFFFF4EC) : Colors.white,
+          color: value ? const Color(0x33899DFE) : Z.card,
           borderRadius: BorderRadius.circular(20),
           boxShadow: value ? [BoxShadow(color: Z.orange.withValues(alpha: .35), spreadRadius: 1.5)] : null,
         ),
         child: Opacity(
           opacity: onChanged == null ? .65 : 1,
           child: Row(children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(color: iconBg ?? const Color(0xFFFFF1E2), borderRadius: BorderRadius.circular(13)), alignment: Alignment.center, child: IconTheme(data: IconThemeData(color: iconColor), child: icon)),
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: iconBg ?? const Color(0x33899DFE), borderRadius: BorderRadius.circular(13)), alignment: Alignment.center, child: IconTheme(data: IconThemeData(color: iconColor), child: icon)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -724,12 +728,12 @@ class ZSwitch extends StatelessWidget {
             duration: const Duration(milliseconds: 300),
             width: 52, height: 30,
             padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: value ? Z.orange : const Color(0xFFCFDCCB), borderRadius: BorderRadius.circular(15)),
+            decoration: BoxDecoration(color: value ? Z.orange : Z.pine.withValues(alpha: .2), borderRadius: BorderRadius.circular(15)),
             child: AnimatedAlign(
               duration: const Duration(milliseconds: 400),
               curve: Z.spring,
               alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(width: 24, height: 24, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 4, offset: const Offset(0, 2))])),
+              child: Container(width: 24, height: 24, decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 4, offset: const Offset(0, 2))])),
             ),
           ),
         ),
@@ -759,16 +763,16 @@ class Opt extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           padding: EdgeInsets.fromLTRB(leading == null ? 14 : 8, 8, 14, 8),
           decoration: BoxDecoration(
-            color: on ? Z.pine : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? Z.pine : Colors.transparent, width: 2),
+            color: on ? Z.pine : Z.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? Z.pine : Z.line, width: 1.5),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (leading != null) ...[leading!, const SizedBox(width: 8)],
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Colors.white : Z.pine)),
-                if (sub != null) Text(sub!, style: Z.ui(size: 11.5, weight: FontWeight.w500, color: on ? Colors.white70 : Z.muted)),
+                Text(label, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Z.onPine : Z.pine)),
+                if (sub != null) Text(sub!, style: Z.ui(size: 11.5, weight: FontWeight.w500, color: on ? Z.onPine.withValues(alpha: .7) : Z.muted)),
               ]),
             ),
           ]),
@@ -863,10 +867,10 @@ class PillButton extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: bad ? const Color(0xFFFFF5F2) : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: bad ? Z.danger : (open ? Z.pine : Colors.transparent), width: 2)),
+          decoration: BoxDecoration(color: bad ? const Color(0xFFFFF5F2) : Z.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: bad ? Z.danger : (open ? Z.pine : Colors.transparent), width: 2)),
           child: Row(children: [
-            Expanded(child: Text(text, style: Z.ui(size: 15, weight: FontWeight.w700, color: empty ? const Color(0xFF8EA88B) : Z.pine))),
-            AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: const Ico('chev', size: 18, color: Z.muted)),
+            Expanded(child: Text(text, style: Z.ui(size: 15, weight: FontWeight.w700, color: empty ? Z.pine.withValues(alpha: .45) : Z.pine))),
+            AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: Ico('chev', size: 18, color: Z.muted)),
           ]),
         ),
       );
@@ -899,7 +903,7 @@ class WheelPanel extends StatelessWidget {
             : Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: Z.soft()),
+                decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24), boxShadow: Z.soft()),
                 child: Column(children: [
                   SizedBox(
                     height: 180,
@@ -916,7 +920,7 @@ class WheelPanel extends StatelessWidget {
                   Row(children: [
                     ...left,
                     const Spacer(),
-                    TextButton(onPressed: onDone, child: Text('Болсон', style: Z.ui(size: 14, weight: FontWeight.w800, color: Z.orange))),
+                    TextButton(onPressed: onDone, child: Text('Болсон', style: Z.ui(size: 14, weight: FontWeight.w800, color: Z.orangeDeep))),
                   ]),
                 ]),
               ),
@@ -975,7 +979,7 @@ class _WheelState extends State<_Wheel> {
       },
       children: [
         for (var i = 0; i < s.count; i++)
-          Center(child: Text(s.label(i), style: Z.ui(size: 16, weight: FontWeight.w700, color: (s.disabled?.call(i) ?? false) ? const Color(0xFFC5D3C2) : Z.pine))),
+          Center(child: Text(s.label(i), style: Z.ui(size: 16, weight: FontWeight.w700, color: (s.disabled?.call(i) ?? false) ? Z.pine.withValues(alpha: .25) : Z.pine))),
       ],
     );
   }
@@ -1042,7 +1046,7 @@ class ProductPic extends StatelessWidget {
 
 /// The Zoomies logo: "Z oo mies" with two round eyes that look around.
 class Wordmark extends StatefulWidget {
-  const Wordmark({super.key, this.size = 22, this.color = Z.pine, this.eyeRing = Z.pine});
+  Wordmark({super.key, this.size = 22, Color? color, Color? eyeRing}) : color = color ?? Z.pine, eyeRing = eyeRing ?? Z.pine;
   final double size;
   final Color color, eyeRing;
   @override
@@ -1060,19 +1064,20 @@ class _WordmarkState extends State<Wordmark> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
+    final pupil = Container(width: .24 * s, height: .24 * s, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle));
     Widget eye(double dy) => Transform.translate(
           offset: Offset(0, dy * s),
           child: Container(
             width: .56 * s, height: .56 * s,
             margin: EdgeInsets.symmetric(horizontal: .02 * s),
             decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: widget.eyeRing, width: .07 * s)),
+            // the pupils glide: rest, look right, look left, look down, back to rest
             child: AnimatedBuilder(
               animation: c,
-              builder: (_, _) {
-                final v = c.value;
-                final dx = v < .25 ? 0.0 : v < .45 ? -1.0 : v < .7 ? 1.0 : 0.0;
-                return Align(alignment: Alignment(dx * .5, .1), child: Container(width: .24 * s, height: .24 * s, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle)));
-              },
+              builder: (_, child) => Center(
+                child: Transform.translate(offset: Offset(kf(c.value, _lookX, Z.ease) * s, kf(c.value, _lookY, Z.ease) * s), child: child),
+              ),
+              child: pupil,
             ),
           ),
         );
@@ -1081,9 +1086,108 @@ class _WordmarkState extends State<Wordmark> with SingleTickerProviderStateMixin
       label: 'Zoomies',
       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
         Text('Z', style: t),
-        Padding(padding: EdgeInsets.only(top: .08 * s), child: Row(mainAxisSize: MainAxisSize.min, children: [eye(.06), eye(-.07)])),
+        // its own layer, so the moving pupils do not repaint the screen around them
+        RepaintBoundary(child: Padding(padding: EdgeInsets.only(top: .08 * s), child: Row(mainAxisSize: MainAxisSize.min, children: [eye(.06), eye(-.07)]))),
         Text('mies', style: t),
       ]),
+    );
+  }
+}
+
+const _lookX = [(0.0, 0.0), (.18, 0.0), (.24, .09), (.42, .09), (.48, -.09), (.66, -.09), (.72, 0.0), (.94, 0.0), (1.0, 0.0)];
+const _lookY = [(0.0, 0.0), (.18, 0.0), (.24, -.03), (.42, -.03), (.48, .02), (.66, .02), (.72, .07), (.94, .07), (1.0, 0.0)];
+
+/// Keyframes like CSS: [pts] are (time 0..1, value) pairs; each segment between two of them is eased by [curve].
+double kf(double t, List<(double, double)> pts, [Curve curve = Curves.linear]) {
+  if (t <= pts.first.$1) return pts.first.$2;
+  for (var i = 1; i < pts.length; i++) {
+    final (t1, v1) = pts[i];
+    if (t <= t1) {
+      final (t0, v0) = pts[i - 1];
+      if (t1 <= t0) return v1;
+      return v0 + (v1 - v0) * curve.transform((t - t0) / (t1 - t0));
+    }
+  }
+  return pts.last.$2;
+}
+
+/// A peeking dog or cat head that lives a little: blinks, tilts and wiggles its ears now and then.
+/// The sad dog (empty cart) sighs instead, with drooped ears and a tear rolling down.
+class PetHead extends StatefulWidget {
+  const PetHead({super.key, required this.cat, this.sad = false, required this.width, this.moveDelay = Duration.zero});
+  final bool cat, sad;
+  final double width;
+  final Duration moveDelay;
+  @override
+  State<PetHead> createState() => _PetHeadState();
+}
+
+class _PetHeadState extends State<PetHead> with TickerProviderStateMixin {
+  late final HeadLayers art = widget.cat ? catHead() : dogHead(sad: widget.sad);
+  late final blink = AnimationController(vsync: this, duration: Duration(milliseconds: widget.sad ? 4000 : 4500))..repeat();
+  late final move = AnimationController(vsync: this, duration: Duration(milliseconds: widget.sad ? 3200 : 6000));
+  late final tear = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  Timer? _start;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sad) {
+      move.repeat();
+      tear.repeat();
+    } else {
+      _start = Timer(widget.moveDelay, () => mounted ? move.repeat() : null);
+    }
+  }
+
+  @override
+  void dispose() {
+    _start?.cancel();
+    blink.dispose();
+    move.dispose();
+    tear.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.width, h = w * 200 / 300, k = w / 300, a = art, sad = widget.sad;
+    Widget layer(String svg) => RepaintBoundary(child: SvgArt(svg, width: w, height: h));
+    final back = layer(a.back), earL = layer(a.earL), earR = layer(a.earR), face = layer(a.face), eyes = layer(a.eyes);
+    final tearArt = a.tear == null ? null : layer(a.tear!);
+    Widget spin(double deg, double x, double y, Widget child) =>
+        Transform.rotate(angle: deg * pi / 180, alignment: Alignment.topLeft, origin: Offset(x * k, y * k), child: child);
+    return SizedBox(
+      width: w, height: h,
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([blink, move, tear]),
+          builder: (_, _) {
+            final m = move.value;
+            final headY = sad ? kf(m, const [(0.0, 0.0), (.5, 9.0), (1.0, 0.0)], Curves.easeInOut) : 0.0;
+            final tilt = sad ? -4.0 : kf(m, const [(0.0, 0.0), (.3, 0.0), (.38, -5.0), (.55, -5.0), (.62, 3.0), (.8, 3.0), (1.0, 0.0)], Curves.easeInOut);
+            final ear = sad ? 12.0 : kf(m, const [(0.0, 0.0), (.36, 0.0), (.44, 6.0), (.52, -2.0), (1.0, 0.0)], Curves.easeInOut);
+            final lid = sad
+                ? kf(blink.value, const [(0.0, 1.0), (.88, 1.0), (.92, .15), (1.0, 1.0)], Curves.ease)
+                : kf(blink.value, const [(0.0, 1.0), (.92, 1.0), (.95, .1), (1.0, 1.0)], Curves.ease);
+            return Transform.translate(
+              offset: Offset(0, headY * k),
+              child: spin(tilt, 150, 200, Stack(children: [
+                back,
+                spin(ear, a.earLx, a.earY, earL),
+                spin(-ear, a.earRx, a.earY, earR),
+                face,
+                Transform.scale(scaleX: 1, scaleY: lid, alignment: Alignment(0, a.eyeY / 100 - 1), child: eyes),
+                if (tearArt != null)
+                  Transform.translate(
+                    offset: Offset(0, kf(tear.value, const [(0.0, -6.0), (.75, 26.0), (1.0, 34.0)], Curves.easeIn) * k),
+                    child: Opacity(opacity: kf(tear.value, const [(0.0, 0.0), (.2, 1.0), (.75, 1.0), (1.0, 0.0)], Curves.easeIn), child: tearArt),
+                  ),
+              ])),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -1111,9 +1215,9 @@ class EmptyNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .6), borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26)),
         child: Column(children: [
-          Ico(icon, size: 46, color: Z.pine),
+          Container(width: 76, height: 76, decoration: BoxDecoration(color: Z.limeSoft, shape: BoxShape.circle), alignment: Alignment.center, child: Ico(icon, size: 36, color: Z.pine)),
           const SizedBox(height: 10),
           Text(title, style: Z.ui(size: 15, weight: FontWeight.w700, color: Z.pine)),
           const SizedBox(height: 4),
@@ -1142,9 +1246,9 @@ class FeatPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Ico('starS', size: 11, color: Colors.white),
+          Ico('starS', size: 11, color: Z.navy),
           const SizedBox(width: 3),
-          Text('Онцлох', style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Colors.white)),
+          Text('Онцлох', style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Z.navy)),
         ]),
       );
 }
@@ -1156,7 +1260,7 @@ class IconTile extends StatelessWidget {
   final Color fg, bg;
   final double size, radius;
   @override
-  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)), alignment: Alignment.center, child: Ico(icon, size: size * .55, color: fg));
+  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: Z.tint(bg), borderRadius: BorderRadius.circular(radius)), alignment: Alignment.center, child: Ico(icon, size: size * .55, color: Z.dark && bg.a < 1 && fg == Z.navy ? Z.pine : fg));
 }
 
 /// A two-tap delete: the first tap arms it, the second does it.
@@ -1192,4 +1296,101 @@ class _SureButtonState extends State<SureButton> {
             ),
           ),
       ]);
+}
+
+/// switch dark mode on or off, remember it, and redraw every screen with the new colours (keeping where you are)
+void setDark(bool v) {
+  if (Z.dark == v) return;
+  final fade = DarkFade._key.currentState;
+  if (fade != null) {
+    fade.run(() => _flipDark(v));
+  } else {
+    _flipDark(v);
+  }
+}
+
+void _flipDark(bool v) {
+  Z.dark = v;
+  st.prefs.setBool('zoomies.dark', v);
+  void mark(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(mark);
+  }
+
+  final root = WidgetsBinding.instance.rootElement;
+  if (root != null) mark(root);
+}
+
+/// Wraps the whole app: when the mode flips it lays a picture of the old look over the new one
+/// and fades it out, so light and dark cross-fade instead of snapping.
+class DarkFade extends StatefulWidget {
+  DarkFade({required this.child}) : super(key: _key);
+  static final _key = GlobalKey<_DarkFadeState>();
+  final Widget child;
+  @override
+  State<DarkFade> createState() => _DarkFadeState();
+}
+
+class _DarkFadeState extends State<DarkFade> with SingleTickerProviderStateMixin {
+  final box = GlobalKey();
+  late final ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
+  late final out = CurvedAnimation(parent: ReverseAnimation(ctl), curve: Curves.easeInOut);
+  ui.Image? shot;
+  bool busy = false;
+
+  Future<void> run(VoidCallback flip) async {
+    if (busy) return;
+    busy = true;
+    ui.Image? img;
+    try {
+      final b = box.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (b != null) img = await b.toImage(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+    } catch (_) {}
+    if (!mounted || img == null) {
+      img?.dispose();
+      flip();
+      busy = false;
+      return;
+    }
+    setState(() => shot = img);
+    flip();
+    await ctl.forward(from: 0);
+    if (mounted) setState(() => shot = null);
+    img.dispose();
+    busy = false;
+  }
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    shot?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(textDirection: TextDirection.ltr, fit: StackFit.passthrough, children: [
+        RepaintBoundary(key: box, child: widget.child),
+        if (shot != null) Positioned.fill(child: IgnorePointer(child: FadeTransition(opacity: out, child: RawImage(image: shot, fit: BoxFit.fill)))),
+      ]);
+}
+
+/// the moon / sun button next to the bell: dark mode on and off
+class DarkBtn extends StatelessWidget {
+  const DarkBtn({super.key, this.size = 46});
+  final double size;
+  @override
+  Widget build(BuildContext context) => CircleBtn(
+        icon: Z.dark ? 'sun' : 'moon',
+        size: size,
+        label: Z.dark ? 'Цайвар горим' : 'Бараан горим',
+        onTap: () => setDark(!Z.dark),
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(Z.dark),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 520),
+          curve: Z.spring,
+          builder: (_, v, child) => Transform.rotate(angle: (1 - v) * -1.6, child: Transform.scale(scale: .4 + .6 * v, child: child)),
+          child: Ico(Z.dark ? 'sun' : 'moon', size: 20, color: Z.dark ? Z.lime : Z.pine),
+        ),
+      );
 }

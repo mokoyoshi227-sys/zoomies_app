@@ -24,6 +24,8 @@ Future<void> main() async {
   if (hash.isNotEmpty) clearHash();
   await Supabase.initialize(url: sbUrl, publishableKey: sbKey);
   await st.init();
+  // dark mode: the saved choice (light until it is switched on)
+  Z.dark = st.prefs.getBool('zoomies.dark') ?? false;
   st.onToast = toast;
   runApp(const ZoomiesApp());
   unawaited(boot());
@@ -75,6 +77,7 @@ class ZoomiesApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         navigatorKey: navKey,
         theme: Z.theme(),
+        builder: (context, child) => DarkFade(child: child ?? const SizedBox()),
         home: const Root(),
       );
 }
@@ -116,7 +119,7 @@ class _RootState extends State<Root> {
         toast('Гарахын тулд дахин "Буцах" дарна уу');
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+        value: (Z.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
         child: Scaffold(
           backgroundColor: Z.mint,
           resizeToAvoidBottomInset: false,

@@ -37,7 +37,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
               final v = Z.spring.transform(c.value.clamp(0, 1));
               return Opacity(opacity: c.value.clamp(0, 1), child: Transform.scale(scale: .6 + .4 * v, child: child));
             },
-            child: const Wordmark(size: 64, color: Z.pine),
+            child: Wordmark(size: 64, color: Z.pine),
           ),
         ),
       );
@@ -55,7 +55,7 @@ class Welcome extends StatelessWidget {
         Rise(ms: 1600, dy: 30, child: Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter)),
         const DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.66, .8, 1], colors: [Color(0x00301400), Color(0x4D301400), Color(0x9E301400)]),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.66, .8, 1], colors: [Color(0x00070F36), Color(0x4D070F36), Color(0x9E070F36)]),
           ),
         ),
         Center(
@@ -68,10 +68,10 @@ class Welcome extends StatelessWidget {
                   ms: 900,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     DecoratedBox(
-                      decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x47602F00), blurRadius: 16, offset: Offset(0, 2))], shape: BoxShape.rectangle),
-                      child: const Wordmark(size: 72, color: Colors.white),
+                      decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x47070F36), blurRadius: 16, offset: Offset(0, 2))], shape: BoxShape.rectangle),
+                      child: Wordmark(size: 72, color: Colors.white),
                     ),
-                    Text('Тэжээвэр амьтдад зориулсан апп', style: Z.ui(size: 12, weight: FontWeight.w400, color: Colors.white, spacing: .1).copyWith(shadows: const [Shadow(color: Color(0x595A2800), blurRadius: 3, offset: Offset(0, 1))])),
+                    Text('Тэжээвэр амьтдад зориулсан апп', style: Z.ui(size: 12, weight: FontWeight.w400, color: Colors.white, spacing: .1).copyWith(shadows: const [Shadow(color: Color(0x59070F36), blurRadius: 3, offset: Offset(0, 1))])),
                   ]),
                 ),
                 const Spacer(),
@@ -106,7 +106,6 @@ class Peek extends StatefulWidget {
 class _PeekState extends State<Peek> with TickerProviderStateMixin {
   late final up = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
   late final paws = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-  late final tilt = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
   @override
   void initState() {
     super.initState();
@@ -118,7 +117,6 @@ class _PeekState extends State<Peek> with TickerProviderStateMixin {
   void dispose() {
     up.dispose();
     paws.dispose();
-    tilt.dispose();
     super.dispose();
   }
 
@@ -128,18 +126,14 @@ class _PeekState extends State<Peek> with TickerProviderStateMixin {
     return SizedBox(
       width: w, height: h,
       child: Stack(clipBehavior: Clip.none, children: [
-        // the head rises from behind the ledge and tilts now and then
+        // the head rises from behind the ledge; once up it blinks, tilts and wiggles its ears
         Positioned(
           left: 0, right: 0, top: 0, height: w * 200 / 300,
           child: ClipRect(
             child: AnimatedBuilder(
-              animation: Listenable.merge([up, tilt]),
-              builder: (_, child) {
-                final v = Z.spring.transform(up.value);
-                final t = sin(tilt.value * 2 * pi) * (tilt.value > .5 ? 0.0 : 0.05);
-                return Transform.translate(offset: Offset(0, (1 - v) * w * .7), child: Transform.rotate(angle: t, alignment: Alignment.bottomCenter, child: child));
-              },
-              child: SvgArt(widget.cat ? catHeadSvg() : dogHeadSvg(sad: widget.sad), width: w),
+              animation: up,
+              builder: (_, child) => Transform.translate(offset: Offset(0, (1 - Z.spring.transform(up.value)) * w * .7), child: child),
+              child: PetHead(cat: widget.cat, sad: widget.sad, width: w, moveDelay: Duration(milliseconds: widget.delay + 1450)),
             ),
           ),
         ),
@@ -215,7 +209,7 @@ class _AuthFrame extends StatelessWidget {
                   ),
                   Expanded(
                     child: Container(
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .06), blurRadius: 30, offset: const Offset(0, -10))]),
+                      decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .06), blurRadius: 30, offset: const Offset(0, -10))]),
                       padding: EdgeInsets.fromLTRB(22, 38, 22, 28 + pad.bottom),
                       child: form,
                     ),
@@ -490,7 +484,7 @@ class _PetPickerState extends State<PetPicker> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Сайн уу, ${st.user?.name ?? ''}!', style: Z.ui(size: 14, weight: FontWeight.w700, color: Z.orange)),
+                    Text('Сайн уу, ${st.user?.name ?? ''}!', style: Z.ui(size: 14, weight: FontWeight.w700, color: Z.orangeDeep)),
                     const SizedBox(height: 6),
                     Text('Та ямар амьтан тэжээдэг вэ?', style: Z.ui(size: 26, weight: FontWeight.w600, spacing: -.5)),
                     const SizedBox(height: 8),
@@ -549,7 +543,7 @@ class _PetPickerState extends State<PetPicker> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 350),
             padding: const EdgeInsets.fromLTRB(6, 16, 6, 12),
-            decoration: BoxDecoration(color: on ? Z.pine : Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: Z.soft()),
+            decoration: BoxDecoration(color: on ? Z.lime : Z.card, borderRadius: BorderRadius.circular(24), boxShadow: Z.soft()),
             child: Stack(clipBehavior: Clip.none, children: [
               Column(children: [
                 AnimatedScale(
@@ -559,7 +553,7 @@ class _PetPickerState extends State<PetPicker> {
                   child: SizedBox(width: 68, height: 60, child: PetTypePic(t.k)),
                 ),
                 const SizedBox(height: 10),
-                Text(t.n, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Colors.white : Z.pine)),
+                Text(t.n, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Z.navy : Z.pine)),
                 if (mine.isNotEmpty) Text(mine.map((x) => x.name).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11, weight: FontWeight.w600, color: Z.leaf)),
               ]),
               Positioned(
@@ -568,7 +562,7 @@ class _PetPickerState extends State<PetPicker> {
                   scale: on ? 1 : 0,
                   duration: const Duration(milliseconds: 400),
                   curve: Z.spring,
-                  child: Container(width: 24, height: 24, decoration: const BoxDecoration(color: Z.orange, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('check', size: 13, color: Colors.white)),
+                  child: Container(width: 24, height: 24, decoration: const BoxDecoration(color: Z.orange, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('check', size: 13, color: Z.navy)),
                 ),
               ),
             ]),
@@ -590,7 +584,7 @@ class _DoneState extends State<Done> with TickerProviderStateMixin {
   late final c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))..forward();
   late final tick = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   final rnd = Random();
-  late final bits = List.generate(46, (i) => (rnd.nextDouble(), 2.2 + rnd.nextDouble() * 2, rnd.nextDouble() * .8, rnd.nextDouble() * 6.28, const [Z.orange, Z.leaf, Color(0xFFFFF4E6), Color(0xFFE7B53B), Color(0xFF6EC6E8)][i % 5]));
+  late final bits = List.generate(46, (i) => (rnd.nextDouble(), 2.2 + rnd.nextDouble() * 2, rnd.nextDouble() * .8, rnd.nextDouble() * 6.28, const [Z.orange, Z.leaf, Color(0xFFFFFFFF), Color(0xFF070F36), Color(0xFFB2EB06)][i % 5]));
   @override
   void initState() {
     super.initState();
@@ -632,13 +626,13 @@ class _DoneState extends State<Done> with TickerProviderStateMixin {
                 const SizedBox(height: 24),
                 Rise(delay: 300, child: Text('Захиалга баталгаажлаа!', textAlign: TextAlign.center, style: Z.ui(size: 26, weight: FontWeight.w700, color: Colors.white))),
                 const SizedBox(height: 12),
-                Rise(delay: 450, child: Text(st.doneText, textAlign: TextAlign.center, style: Z.ui(size: 14.5, color: const Color(0xFFCFEAC9), height: 1.55))),
+                Rise(delay: 450, child: Text(st.doneText, textAlign: TextAlign.center, style: Z.ui(size: 14.5, color: const Color(0xCCFFFFFF), height: 1.55))),
                 const SizedBox(height: 18),
                 Rise(
                   delay: 600,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: Z.card.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Ico('star', size: 20),
                       const SizedBox(width: 8),
@@ -693,7 +687,7 @@ class _Tick extends CustomPainter {
     final m = path.computeMetrics().first;
     final d = ((v - .3) / .7).clamp(0.0, 1.0);
     canvas.drawPath(m.extractPath(0, m.length * d), Paint()
-      ..color = Colors.white
+      ..color = Z.pine
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10 * k
       ..strokeCap = StrokeCap.round

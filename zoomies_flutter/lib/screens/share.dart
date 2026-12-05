@@ -41,13 +41,13 @@ class QrBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size, height: size,
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Z.mint, width: 2)),
+        decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Z.mint, width: 2)),
         child: QrImageView(
           data: data,
           padding: EdgeInsets.zero,
           errorCorrectionLevel: QrErrorCorrectLevel.M,
-          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Z.ink),
-          dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Z.ink),
+          eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: Z.ink),
+          dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Z.ink),
           semanticsLabel: 'QR код',
         ),
       );
@@ -77,7 +77,7 @@ class _ShareSheetState extends State<_ShareSheet> {
         Container(
           margin: const EdgeInsets.only(top: 12),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
           child: Row(children: [
             QrBox(link),
             const SizedBox(width: 14),
@@ -102,11 +102,11 @@ class _ShareSheetState extends State<_ShareSheet> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
                       padding: const EdgeInsets.fromLTRB(10, 5, 8, 5),
-                      decoration: BoxDecoration(color: copied ? const Color(0xFFCDEFC4) : Z.mint, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: copied ? Z.tint(const Color(0x59B2EB06)) : Z.mint, borderRadius: BorderRadius.circular(10)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(prettyCode(p.code), style: Z.ui(size: 16, weight: FontWeight.w800, spacing: 1.3)),
                         const SizedBox(width: 8),
-                        Container(width: 24, height: 24, decoration: BoxDecoration(color: copied ? Z.pine : Colors.white, borderRadius: BorderRadius.circular(7)), alignment: Alignment.center, child: Ico(copied ? 'check' : 'copy', size: 14, color: copied ? Colors.white : Z.pine)),
+                        Container(width: 24, height: 24, decoration: BoxDecoration(color: copied ? Z.pine : Z.card, borderRadius: BorderRadius.circular(7)), alignment: Alignment.center, child: Ico(copied ? 'check' : 'copy', size: 14, color: copied ? Z.onPine : Z.pine)),
                       ]),
                     ),
                   ),
@@ -139,8 +139,8 @@ class _ShareSheetState extends State<_ShareSheet> {
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 14),
         child: Text.rich(
           TextSpan(children: online
-              ? [const TextSpan(text: 'Холбоос эсвэл QR кодыг нээсэн хүн найзын хүсэлт илгээнэ. Та зөвшөөрвөл '), TextSpan(text: p.name, style: const TextStyle(color: Z.pine, fontWeight: FontWeight.w700)), const TextSpan(text: ' найзтай болно. Таны утас, имэйл хуваалцагдахгүй.')]
-              : [const TextSpan(text: 'Найз нэмэхийн тулд интернэтэд холбогдоно уу. '), TextSpan(text: p.name, style: const TextStyle(color: Z.pine, fontWeight: FontWeight.w700)), const TextSpan(text: ' серверт хадгалагдсаны дараа найзын код гарна.')]),
+              ? [const TextSpan(text: 'Холбоос эсвэл QR кодыг нээсэн хүн найзын хүсэлт илгээнэ. Та зөвшөөрвөл '), TextSpan(text: p.name, style: TextStyle(color: Z.pine, fontWeight: FontWeight.w700)), const TextSpan(text: ' найзтай болно. Таны утас, имэйл хуваалцагдахгүй.')]
+              : [const TextSpan(text: 'Найз нэмэхийн тулд интернэтэд холбогдоно уу. '), TextSpan(text: p.name, style: TextStyle(color: Z.pine, fontWeight: FontWeight.w700)), const TextSpan(text: ' серверт хадгалагдсаны дараа найзын код гарна.')]),
           textAlign: TextAlign.center,
           style: Z.ui(size: 13, color: Z.muted, height: 1.55),
         ),
@@ -180,9 +180,9 @@ class _ShOpt extends StatelessWidget {
           opacity: onTap == null ? .5 : 1,
           child: Container(
             height: 52,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              busy ? const Spinner(color: Z.pine, size: 18) : Ico(icon, size: 19, color: Z.pine),
+              busy ? Spinner(color: Z.pine, size: 18) : Ico(icon, size: 19, color: Z.pine),
               const SizedBox(width: 8),
               Text(text, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: Z.pine)),
             ]),
@@ -204,7 +204,7 @@ class _CodeAdd extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: bad ? Z.danger : Colors.transparent, width: 2)),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: bad ? Z.danger : Colors.transparent, width: 2)),
           child: Row(children: [
             Expanded(
               child: TextField(
@@ -216,12 +216,12 @@ class _CodeAdd extends StatelessWidget {
                 inputFormatters: [_CodeFormatter()],
                 onSubmitted: (_) => onSubmit(),
                 style: Z.ui(size: 15, weight: FontWeight.w700, spacing: 1),
-                decoration: InputDecoration(isDense: true, counterText: '', border: InputBorder.none, hintText: 'Найзын код: XXXX-XXXXXX', hintStyle: Z.ui(size: 15, color: const Color(0xFF8EA88B))),
+                decoration: InputDecoration(isDense: true, counterText: '', border: InputBorder.none, hintText: 'Найзын код: XXXX-XXXXXX', hintStyle: Z.ui(size: 15, color: Z.pine.withValues(alpha: .45))),
               ),
             ),
             Press(
               onTap: onSubmit,
-              child: Container(height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Text('Илгээх', style: Z.ui(size: 13, weight: FontWeight.w700, color: Colors.white))),
+              child: Container(height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Text('Илгээх', style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.onPine))),
             ),
           ]),
         ),
@@ -345,9 +345,9 @@ class _Since extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Ico('heartF', size: 16, color: Z.orange),
+          const Ico('heartF', size: 16, color: Z.blue),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, textAlign: TextAlign.center, style: Z.ui(size: 12.5, weight: FontWeight.w600, color: const Color(0xFFFFD9BF)))),
+          Flexible(child: Text(text, textAlign: TextAlign.center, style: Z.ui(size: 12.5, weight: FontWeight.w700, color: Z.pine))),
         ]),
       );
 }
@@ -458,133 +458,152 @@ Future<void> drawSvg(Canvas g, String svg, Rect at) async {
   info.picture.dispose();
 }
 
+// the exported pictures are always light, whatever mode the app is in
+const _pg = Color(0xFFF5F5F7), _blueSoft = Color(0xFFE5E9FF), _limeSoft = Color(0xFFEEFAC6), _muted = Color(0xA6070F36);
+
+/* ---------- shared bits of the two pictures (the share card and the collar tag) ---------- */
+void pawAt(Canvas g, double x, double y, double s, double a, Paint p) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(s);
+  g.drawOval(Rect.fromCenter(center: const Offset(0, 6), width: 14, height: 12), p);
+  for (final o in const [Offset(-8.5, -1.5), Offset(-3, -6), Offset(3, -6), Offset(8.5, -1.5)]) {
+    g.drawCircle(o, 3, p);
+  }
+  g.restore();
+}
+
+/// the light page: off-white with a periwinkle and a lime circle peeking in from the corners
+void paintPage(Canvas g, Size s, {required Offset blue, required double blueR, required Offset lime, required double limeR}) {
+  g.drawRect(Offset.zero & s, Paint()..color = _pg);
+  g.drawCircle(blue, blueR, Paint()..color = _blueSoft);
+  g.drawCircle(lime, limeR, Paint()..color = _limeSoft);
+}
+
+/// a white card with a soft shadow
+void paintCard(Canvas g, Rect r, double radius) {
+  g.drawRRect(RRect.fromRectAndRadius(r.shift(const Offset(0, 16)), Radius.circular(radius)), Paint()
+    ..color = const Color(0x1C070F36)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26));
+  g.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(radius)), Paint()..color = Colors.white);
+}
+
+/// the pet's photo filling the box, darkened at the bottom so a name on it reads; with no photo, its kind's picture on lime.
+/// Says whether a photo was drawn (white text on it) or not (navy text).
+Future<bool> paintPhoto(Canvas g, Pet p, Rect r, double radius) async {
+  final has = p.photo.isNotEmpty;
+  g.save();
+  g.clipRRect(RRect.fromRectAndRadius(r, Radius.circular(radius)));
+  g.drawRect(r, Paint()..color = _limeSoft);
+  final img = await loadUiImage(has ? p.photo : st.petBy(p.k).asset);
+  final photo = has && img != null;
+  if (!photo) {
+    final paw = Paint()..color = const Color(0x12070F36);
+    for (final (fx, fy, a) in const [(.12, .14, -.4), (.88, .1, .5), (.08, .55, .3), (.92, .5, -.3)]) {
+      pawAt(g, r.left + r.width * fx, r.top + r.height * fy, 3, a, paw);
+    }
+  }
+  if (img != null) {
+    final w0 = img.width.toDouble(), h0 = img.height.toDouble();
+    final s = photo ? max(r.width / w0, r.height / h0) : min(r.width * .5 / w0, r.height * .46 / h0);
+    final cy = photo ? r.center.dy : r.top + r.height * .36;
+    g.drawImageRect(img, Rect.fromLTWH(0, 0, w0, h0), Rect.fromCenter(center: Offset(r.center.dx, cy), width: w0 * s, height: h0 * s), Paint()..filterQuality = FilterQuality.high);
+  }
+  if (photo) {
+    g.drawRect(r, Paint()..shader = ui.Gradient.linear(Offset(0, r.top + r.height * .4), Offset(0, r.bottom), const [Color(0x00070F36), Color(0xB8070F36)]));
+  }
+  g.restore();
+  return photo;
+}
+
+/// a pill: glass on a photo, white with a hairline on the lime panel
+void paintPill(Canvas g, RRect r, bool onPhoto) {
+  g.drawRRect(r, Paint()..color = onPhoto ? const Color(0x33FFFFFF) : Colors.white);
+  g.drawRRect(r, Paint()
+    ..color = onPhoto ? const Color(0x66FFFFFF) : const Color(0x1F070F36)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5);
+}
+
+/// the round paw badge in the photo's top-right corner
+Future<void> paintPawBadge(Canvas g, Offset c, double r, bool onPhoto) async {
+  paintPill(g, RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: r), Radius.circular(r)), onPhoto);
+  await drawSvg(g, icons['pawF']!.replaceAll('currentColor', onPhoto ? '#FFFFFF' : '#899DFE'), Rect.fromCircle(center: c, radius: r * .52));
+}
+
+/// the logo, recoloured
+Future<void> paintLogo(Canvas g, double x, double cy, double w, Color c) async {
+  final logo = await loadUiImage('assets/img/logo-white.png');
+  if (logo == null) return;
+  final h = w * logo.height / logo.width;
+  g.drawImageRect(logo, Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()), Rect.fromLTWH(x, cy - h / 2, w, h), Paint()..filterQuality = FilterQuality.high..colorFilter = ColorFilter.mode(c, BlendMode.srcIn));
+}
+
+double textW(String t, TextStyle s) => (TextPainter(text: TextSpan(text: t, style: s), textDirection: TextDirection.ltr)..layout()).width;
+
+/* ---------- the share picture: 1080×1350 ---------- */
 Future<Uint8List> cardImage(Pet p) async {
-  await GoogleFonts.pendingFonts([GoogleFonts.fredoka(fontWeight: FontWeight.w600), GoogleFonts.montserrat(fontWeight: FontWeight.w700)]);
+  await GoogleFonts.pendingFonts([GoogleFonts.manrope(fontWeight: FontWeight.w800), GoogleFonts.manrope(fontWeight: FontWeight.w700), GoogleFonts.manrope(fontWeight: FontWeight.w600)]);
   const wd = 1080.0, htt = 1350.0;
   final rec = ui.PictureRecorder();
   final g = Canvas(rec);
-  g.drawRect(const Rect.fromLTWH(0, 0, wd, htt), Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(400, htt), const [Color(0xFF17602A), Color(0xFF0F4C17), Color(0xFF0B3D12)], const [0, .55, 1]));
-  g.drawRect(const Rect.fromLTWH(0, 0, wd, htt), Paint()..shader = ui.Gradient.radial(const Offset(540, 140), 620, const [Color(0x52A8E09E), Color(0x00A8E09E)]));
-  final pawP = Paint()..color = const Color(0x1AA8E09E);
-  for (final (x, y, a) in const [(70.0, 120.0, -.4), (1010.0, 90.0, .5), (60.0, 610.0, .3), (1020.0, 560.0, -.3), (120.0, 960.0, -.2), (960.0, 940.0, .4)]) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.scale(3.4);
-    g.drawOval(Rect.fromCenter(center: const Offset(0, 6), width: 14, height: 12), pawP);
-    for (final o in const [Offset(-8.5, -1.5), Offset(-3, -6), Offset(3, -6), Offset(8.5, -1.5)]) {
-      g.drawCircle(o, 3, pawP);
-    }
-    g.restore();
-  }
-  const sh = [Shadow(color: Color(0x38000000), blurRadius: 16, offset: Offset(0, 4))];
-  drawText(g, 'Найз болъё!', GoogleFonts.fredoka(fontSize: 76, fontWeight: FontWeight.w600, color: Colors.white), const Offset(540, 88), shadows: sh);
+  paintPage(g, const Size(wd, htt), blue: const Offset(1010, 70), blueR: 270, lime: const Offset(40, 1330), limeR: 240);
 
-  // the framed photo, tilted a little, with the paw badge in its corner
-  const fw = 820.0, fh = 620.0, pad = 22.0;
-  g.save();
-  g.translate(540, 466);
-  g.rotate(-.035);
-  g.drawRRect(_rr(-fw / 2, -fh / 2 + 22, fw, fh, 46), Paint()
-    ..color = const Color(0x59000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25));
-  g.drawRRect(_rr(-fw / 2, -fh / 2, fw, fh, 46), Paint()..color = Colors.white);
-  const iw = fw - pad * 2, ih = fh - pad * 2, ix = -iw / 2, iy = -ih / 2;
-  g.save();
-  g.clipRRect(_rr(ix, iy, iw, ih, 30));
-  g.drawRect(const Rect.fromLTWH(ix, iy, iw, ih), Paint()..color = Z.leaf);
-  final img = await loadUiImage(p.photo.isNotEmpty ? p.photo : st.petBy(p.k).asset);
-  if (img != null) {
-    final w0 = img.width.toDouble(), h0 = img.height.toDouble();
-    final s = p.photo.isNotEmpty ? max(iw / w0, ih / h0) : min(iw * .7 / w0, ih * .78 / h0);
-    final w = w0 * s, h = h0 * s;
-    g.drawImageRect(img, Rect.fromLTWH(0, 0, w0, h0), Rect.fromLTWH(ix + (iw - w) / 2, iy + (ih - h) / 2, w, h), Paint()..filterQuality = FilterQuality.high);
-  }
-  g.restore();
-  const bx = fw / 2 - 18, by = fh / 2 - 18;
-  g.drawCircle(const Offset(bx, by + 8), 56, Paint()
-    ..color = const Color(0x40000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
-  g.drawCircle(const Offset(bx, by), 56, Paint()..color = Colors.white);
-  await drawSvg(g, icons['pawF']!.replaceAll('currentColor', '#F26B12'), Rect.fromCenter(center: const Offset(bx, by), width: 68, height: 68));
-  g.restore();
+  // the logo on the left, "Найз болъё!" in a navy pill on the right
+  await paintLogo(g, 64, 104, 300, Z.navy);
+  const hi = 'Найз болъё!';
+  final hiStyle = GoogleFonts.manrope(fontSize: 34, fontWeight: FontWeight.w800, color: Z.lime);
+  final hw = textW(hi, hiStyle) + 64;
+  g.drawRRect(_rr(1016 - hw, 66, hw, 76, 38), Paint()..color = Z.navy);
+  drawText(g, hi, hiStyle, Offset(1016 - hw / 2, 105));
 
-  drawText(g, p.name, GoogleFonts.fredoka(fontSize: 112, fontWeight: FontWeight.w600, color: Colors.white), const Offset(540, 868), maxWidth: 940, shadows: const [Shadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 4))]);
-  // tags: kind · sex (blue / pink) · age · breed · weight
-  final tags = <(String, String)>[
-    (st.petBy(p.k).n, ''),
-    if (p.sex.isNotEmpty) (p.sex, p.sex == 'Эр' ? 'm' : p.sex == 'Эм' ? 'f' : ''),
-    if (ageText(p.birth).isNotEmpty) (ageText(p.birth), ''),
-    if (p.breed.isNotEmpty) (p.breed, ''),
-    if (p.weight.isNotEmpty) ('${p.weight} кг', ''),
-  ];
-  const look = {'': (Color(0x1AFFFFFF), Color(0x66A8E09E), Color(0xFFEAF7E6)), 'm': (Color(0x2E78B4FF), Color(0x8C96C8FF), Color(0xFFDCEBFF)), 'f': (Color(0x2EFF96BE), Color(0x94FFAAC8), Color(0xFFFFE1EC))};
-  var fs = 34.0;
+  // the photo card: name and facts sit on the photo
+  paintCard(g, const Rect.fromLTWH(56, 176, 968, 860), 60);
+  const ph = Rect.fromLTWH(74, 194, 932, 824);
+  final onPhoto = await paintPhoto(g, p, ph, 46);
+  final fg = onPhoto ? Colors.white : Z.navy;
+  await paintPawBadge(g, Offset(ph.right - 58, ph.top + 58), 36, onPhoto);
+  final tags = [st.petBy(p.k).n, if (p.sex.isNotEmpty) p.sex, if (ageText(p.birth).isNotEmpty) ageText(p.birth), if (p.breed.isNotEmpty) p.breed, if (p.weight.isNotEmpty) '${p.weight} кг'];
+  var fs = 30.0;
   List<double> ws = [];
   double total = 0;
   void measure() {
-    ws = [for (final t in tags) (TextPainter(text: TextSpan(text: t.$1, style: GoogleFonts.montserrat(fontSize: fs, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout()).width + fs * 1.5];
-    total = ws.fold(0.0, (a, b) => a + b) + (tags.length - 1) * 14;
+    ws = [for (final t in tags) textW(t, GoogleFonts.manrope(fontSize: fs, fontWeight: FontWeight.w700)) + fs * 1.4];
+    total = ws.fold(0.0, (a, b) => a + b) + (tags.length - 1) * 12;
   }
 
   measure();
-  while (total > 960 && fs > 24) {
+  while (total > 840 && fs > 22) {
     fs -= 2;
     measure();
   }
-  while (total > 960 && tags.length > 1) {
+  while (total > 840 && tags.length > 1) {
     tags.removeLast();
     measure();
   }
-  var tx = 540 - total / 2;
-  final th = fs * 1.9;
+  final th = fs * 1.9, ty = ph.bottom - 44 - th;
+  var tx = ph.left + 44;
   for (var i = 0; i < tags.length; i++) {
-    final (bg, bd, fg) = look[tags[i].$2]!;
-    final r = _rr(tx, 940, ws[i], th, th / 2);
-    g.drawRRect(r, Paint()..color = bg);
-    g.drawRRect(r, Paint()
-      ..color = bd
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5);
-    drawText(g, tags[i].$1, GoogleFonts.montserrat(fontSize: fs, fontWeight: FontWeight.w700, color: fg), Offset(tx + ws[i] / 2, 940 + th / 2 + 1));
-    tx += ws[i] + 14;
+    paintPill(g, _rr(tx, ty, ws[i], th, th / 2), onPhoto);
+    drawText(g, tags[i], GoogleFonts.manrope(fontSize: fs, fontWeight: FontWeight.w700, color: fg), Offset(tx + ws[i] / 2, ty + th / 2 + 1));
+    tx += ws[i] + 12;
   }
+  drawText(g, p.name, GoogleFonts.manrope(fontSize: 108, fontWeight: FontWeight.w800, color: fg, letterSpacing: -3), Offset(ph.left + 44, ty - 84), maxWidth: 840, align: TextAlign.left);
 
-  // a wavy strip at the bottom with the logo and the friend QR
-  const sy = 1084.0;
-  final wave = Path()
-    ..moveTo(0, htt)
-    ..lineTo(0, sy);
-  for (var x = 0.0; x < wd; x += 120) {
-    wave
-      ..quadraticBezierTo(x + 30, sy - 22, x + 60, sy)
-      ..quadraticBezierTo(x + 90, sy + 22, x + 120, sy);
-  }
-  wave
-    ..lineTo(wd, htt)
-    ..close();
-  g.drawPath(wave, Paint()..color = const Color(0xFF22722C));
+  // the bottom card: how to add as a friend, and the friend QR
+  const bc = Rect.fromLTWH(56, 1080, 968, 214);
+  paintCard(g, bc, 48);
   final link = st.cloudOn && p.code.isNotEmpty ? friendUrl(p.code) : '';
-  final logo = await loadUiImage('assets/img/logo-white.png');
-  const mid = (sy + htt) / 2 + 4;
-  void drawLogo(double x, double w) {
-    if (logo == null) return;
-    final h = w * logo.height / logo.width;
-    g.drawImageRect(logo, Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()), Rect.fromLTWH(x, mid - h / 2, w, h), Paint()..filterQuality = FilterQuality.high);
+  if (link.isNotEmpty) {
+    drawText(g, 'Найзаар нэмээрэй', GoogleFonts.manrope(fontSize: 46, fontWeight: FontWeight.w800, color: Z.navy, letterSpacing: -1), const Offset(104, 1152), maxWidth: 640, align: TextAlign.left);
+    drawText(g, 'Zoomies апп-аар QR кодыг уншуулаарай', GoogleFonts.manrope(fontSize: 28, fontWeight: FontWeight.w600, color: _muted), const Offset(104, 1214), maxWidth: 640, align: TextAlign.left);
+    const box = 182.0;
+    drawQr(g, link, Rect.fromLTWH(bc.right - 18 - box, bc.top + (bc.height - box) / 2, box, box));
+  } else {
+    drawText(g, 'Тэжээвэр амьтдад зориулсан апп', GoogleFonts.manrope(fontSize: 38, fontWeight: FontWeight.w800, color: Z.navy), bc.center);
   }
 
-  if (link.isNotEmpty) {
-    drawLogo(72, 400);
-    const box = 240.0, bx2 = wd - 64 - box;
-    final by2 = (mid - box / 2).roundToDouble();
-    g.drawRRect(_rr(bx2, by2 + 6, box, box, 26), Paint()
-      ..color = const Color(0x40000000)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
-    g.drawRRect(_rr(bx2, by2, box, box, 26), Paint()..color = Colors.white);
-    drawQr(g, link, Rect.fromLTWH(bx2, by2, box, box));
-  } else {
-    drawLogo(540 - 230, 460);
-  }
   final pic = rec.endRecording();
   final out = await pic.toImage(wd.toInt(), htt.toInt());
   final data = await out.toByteData(format: ui.ImageByteFormat.png);

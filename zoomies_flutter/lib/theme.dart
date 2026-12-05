@@ -1,43 +1,77 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// The Zoomies palette (same values as the CSS variables of the web app).
+/// The Zoomies palette: lime, navy and periwinkle on white, or on deep navy in dark mode.
+/// The colours that change with the mode are getters; lime, periwinkle and [navy] never change.
+/// The older names stay as aliases, so every screen picks up the new colours.
 class Z {
-  static const forest = Color(0xFF0A3A0E);
-  static const pine = Color(0xFF0F4C17);
-  static const mint = Color(0xFFE7F7E3);
-  static const leaf = Color(0xFFA8E09E);
-  static const leafSoft = Color(0xFFCDEFC6);
-  static const orange = Color(0xFFF26B12);
-  static const orangeDeep = Color(0xFFD9560A);
-  static const card = Colors.white;
-  static const ink = Color(0xFF0E2E12);
-  static const muted = Color(0xFF4F6E52);
+  /// dark mode: set from the saved choice at start, flipped by the moon / sun button
+  static bool dark = false;
+
+  static const lime = Color(0xFFB2EB06);
+  static const navy = Color(0xFF070F36); // always navy: text and marks on lime or periwinkle
+  static const blue = Color(0xFF899DFE);
+  static const _light = Color(0xFFEEF1FF); // the "ink" of dark mode
+
+  /// the main ink: navy on light pages, near-white on dark ones (also the fill of selected chips and pills)
+  static Color get pine => dark ? _light : navy;
+  static Color get forest => pine;
+  static Color get ink => pine;
+  static Color get orangeDeep => pine;
+
+  /// text and marks that sit on a [pine] fill
+  static Color get onPine => dark ? navy : Colors.white;
+  static Color get cream => onPine;
+
+  /// page and sheet background; boxes on it are [card]
+  static Color get mint => dark ? const Color(0xFF0A0F26) : const Color(0xFFF5F5F7);
+  static Color get card => dark ? const Color(0xFF161D3E) : Colors.white;
+  static Color get line => dark ? const Color(0x1FFFFFFF) : const Color(0x14070F36); // hairline borders
+  static Color get muted => dark ? const Color(0xA6EEF1FF) : const Color(0xA6070F36);
+  static Color get limeSoft => dark ? const Color(0xFF282D47) : const Color(0xFFEEFAC6); // pastel tiles
+  static Color get blueSoft => dark ? const Color(0xFF1F2752) : const Color(0xFFE5E9FF);
+
+  /// the bottom bar: navy, a little lighter than the page in dark mode so it still stands out
+  static Color get bar => dark ? const Color(0xFF232B57) : navy;
+
+  static const leaf = lime;
+  static const leafSoft = Color(0x73B2EB06);
+
+  /// a see-through lime or periwinkle tile tint; on dark pages it would turn olive, so it becomes a solid soft tile there
+  static Color tint(Color c) => !dark || c.a >= 1 ? c : (c.b > c.g ? blueSoft : limeSoft);
+  static const orange = blue;
+  static const accentSoft = Color(0x33899DFE);
   static const danger = Color(0xFFC7361B);
-  static const welcome = Color(0xFFE3A21A);
+  static const welcome = lime;
 
   static const ease = Cubic(.22, 1, .36, 1);
   static const spring = Cubic(.34, 1.56, .64, 1);
 
-  static TextStyle ui({double size = 14, FontWeight weight = FontWeight.w500, Color color = ink, double? height, double? spacing}) =>
-      GoogleFonts.montserrat(fontSize: size, fontWeight: weight, color: color, height: height, letterSpacing: spacing);
+  static TextStyle ui({double size = 14, FontWeight weight = FontWeight.w500, Color? color, double? height, double? spacing}) =>
+      GoogleFonts.manrope(fontSize: size, fontWeight: weight, color: color ?? ink, height: height, letterSpacing: spacing);
 
-  static TextStyle logo({double size = 20, FontWeight weight = FontWeight.w700, Color color = pine, double? height}) =>
-      GoogleFonts.fredoka(fontSize: size, fontWeight: weight, color: color, height: height);
+  static TextStyle logo({double size = 20, FontWeight weight = FontWeight.w700, Color? color, double? height}) =>
+      GoogleFonts.fredoka(fontSize: size, fontWeight: weight, color: color ?? pine, height: height);
 
-  static TextStyle h({double size = 19, Color color = pine}) => ui(size: size, weight: FontWeight.w600, color: color, spacing: -.3);
+  static TextStyle h({double size = 20, Color? color}) => ui(size: size, weight: FontWeight.w800, color: color ?? pine, spacing: -.5);
 
   static TextStyle lbl() => ui(size: 12, weight: FontWeight.w800, color: muted, spacing: .7);
 
-  static List<BoxShadow> soft([double a = .06]) => [BoxShadow(color: pine.withValues(alpha: a), blurRadius: 16, offset: const Offset(0, 6))];
+  /// a soft drop shadow: navy on light pages, black (a little stronger) on dark ones
+  static Color shade(double a) => dark ? Colors.black.withValues(alpha: (a * 3).clamp(0, 1)) : navy.withValues(alpha: a);
+  static List<BoxShadow> soft([double a = .06]) => [BoxShadow(color: shade(a), blurRadius: 16, offset: const Offset(0, 6))];
 
   static ThemeData theme() {
-    final base = ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: pine, primary: pine, secondary: orange, surface: mint));
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      colorScheme: ColorScheme.fromSeed(seedColor: navy, brightness: dark ? Brightness.dark : Brightness.light, primary: pine, onPrimary: onPine, secondary: orange, surface: mint, onSurface: ink),
+    );
     return base.copyWith(
       scaffoldBackgroundColor: mint,
-      textTheme: GoogleFonts.montserratTextTheme(base.textTheme).apply(bodyColor: ink, displayColor: ink),
+      textTheme: GoogleFonts.manropeTextTheme(base.textTheme).apply(bodyColor: ink, displayColor: ink),
       splashFactory: InkSparkle.splashFactory,
-      textSelectionTheme: const TextSelectionThemeData(cursorColor: pine, selectionHandleColor: pine),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: pine, selectionHandleColor: pine),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
+import 'places_map.dart';
 import 'vets.dart' show hasPlace, placeMap;
 
 /* ---------- the "Үрчлэлт" tab: one search over animals and shelters, and a switch between the two lists ---------- */
@@ -27,6 +28,10 @@ class AdoptTab extends StatefulWidget {
 
 class _AdoptTabState extends State<AdoptTab> {
   String view = 'animals', q = '', filter = 'all';
+  bool mapView = true;
+
+  // the header keeps its place when the tab switches between the map and the list, so the switch slides instead of jumping
+  final headKey = GlobalKey();
   final ctl = TextEditingController();
 
   bool hit(List<Object?> parts) => q.isEmpty || parts.map(_s).join(' ').toLowerCase().contains(q);
@@ -47,6 +52,69 @@ class _AdoptTabState extends State<AdoptTab> {
     if (filter != 'all' && !kinds.any((k) => k.k == filter)) filter = 'all';
     // animals of a featured shelter come first
     final list = st.featFirst(animals.where((a) => filter == 'all' || a['kind'] == filter).toList(), (a) => shelterOf(a));
+    final onMap = view == 'shelters' && mapView;
+    final head = KeyedSubtree(
+      key: headKey,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TabHeader(
+        hi: 'Асрамжийн газраас',
+        title: 'Үрчлэлт',
+        trailing: view == 'shelters' ? CircleBtn(icon: mapView ? 'menu' : 'map', label: mapView ? 'Жагсаалтаар харах' : 'Газрын зургаар харах', onTap: () => setState(() => mapView = !mapView)) : null,
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            height: 54,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(27), border: Border.all(color: Z.line), boxShadow: onMap ? Z.soft(.08) : null),
+            child: Row(children: [
+              Ico('search', size: 19, color: Z.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: ctl,
+                  onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
+                  style: Z.ui(size: 15),
+                  decoration: InputDecoration.collapsed(hintText: 'Амьтан, асрамжийн газар хайх…', hintStyle: Z.ui(size: 15, color: Z.muted.withValues(alpha: .7))),
+                ),
+              ),
+              if (q.isNotEmpty)
+                GestureDetector(
+                  onTap: () => setState(() {
+                    ctl.clear();
+                    q = '';
+                  }),
+                  child: Ico('close', size: 16, color: Z.muted),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Seg(
+            items: [('animals', 'Амьтан${st.adopt.isNotEmpty ? ' · ${animals.length}' : ''}'), ('shelters', 'Асрамжийн газар${st.shelters.isNotEmpty ? ' · ${shelters.length}' : ''}')],
+            value: view,
+            onChanged: (v) {
+              setState(() => view = v);
+              final c = tabScroll['adopt']!;
+              if (c.hasClients) c.animateTo(0, duration: const Duration(milliseconds: 450), curve: Z.ease);
+            },
+          ),
+        ]),
+      ),
+    ]));
+    if (onMap) {
+      return PlacesMap(
+        items: st.featFirst(shelters),
+        icon: 'home',
+        head: head,
+        headH: MediaQuery.of(context).padding.top + 210,
+        emptyTitle: st.shelters.isEmpty ? 'Удахгүй нэмэгдэнэ' : 'Илэрц олдсонгүй',
+        emptyText: st.shelters.isEmpty ? 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.' : 'Өөр үгээр хайж үзээрэй.',
+        view: (s) => (photo: _safeImg(s['photo']), sub: _where(s), status: placePill('${animalsOf(s).length} амьтан үрчлүүлнэ'), canGo: hasPlace(s), phone: _s(s['phone'])),
+        onOpen: (s) => openShelter(_s(s['id'])),
+        onGo: (s) => placeMap(s),
+      );
+    }
     return TabScroll(
       tab: 'adopt',
       onRefresh: () async {
@@ -54,76 +122,38 @@ class _AdoptTabState extends State<AdoptTab> {
         st.changed();
       },
       children: [
-        const TabHeader(hi: 'Асрамжийн газраас', title: 'Үрчлэлт'),
+        head,
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25)),
-              child: Row(children: [
-                const Ico('search', size: 19, color: Z.muted),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: ctl,
-                    onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
-                    style: Z.ui(size: 15),
-                    decoration: InputDecoration.collapsed(hintText: 'Амьтан, асрамжийн газар хайх…', hintStyle: Z.ui(size: 15, color: Z.muted.withValues(alpha: .7))),
-                  ),
-                ),
-                if (q.isNotEmpty)
-                  GestureDetector(
-                    onTap: () => setState(() {
-                      ctl.clear();
-                      q = '';
-                    }),
-                    child: const Ico('close', size: 16, color: Z.muted),
-                  ),
-              ]),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: KeyedSubtree(
+              key: ValueKey(view),
+              child: view == 'animals'
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (animals.isNotEmpty)
+                        SizedBox(
+                          height: 38,
+                          child: ListView(scrollDirection: Axis.horizontal, children: [
+                            ZChip(label: 'Бүгд · ${animals.length}', on: filter == 'all', onTap: () => setState(() => filter = 'all')),
+                            for (final p in kinds) ...[const SizedBox(width: 8), ZChip(label: p.n, on: filter == p.k, leading: PetTypePic(p.k), onTap: () => setState(() => filter = p.k))],
+                          ]),
+                        ),
+                      const SizedBox(height: 14),
+                      if (list.isEmpty)
+                        st.adopt.isEmpty
+                            ? const EmptyNote(icon: 'paw', title: 'Одоогоор үрчлүүлэх амьтан алга', text: 'Асрамжийн газрууд шинэ гэр хайж буй амьтдаа нэмэхэд энд гарч ирнэ.')
+                            : const EmptyNote(icon: 'search', title: 'Илэрц олдсонгүй', text: 'Өөр үгээр хайж үзээрэй.')
+                      else
+                        AdGrid(list),
+                    ])
+                  : shelters.isEmpty
+                      ? (st.shelters.isEmpty
+                          ? const EmptyNote(icon: 'home', title: 'Удахгүй нэмэгдэнэ', text: 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.')
+                          : const EmptyNote(icon: 'search', title: 'Илэрц олдсонгүй', text: 'Өөр үгээр хайж үзээрэй.'))
+                      : Column(children: [for (final (i, s) in st.featFirst(shelters).indexed) _ShelterCard(s, i)]),
             ),
-            const SizedBox(height: 12),
-            Seg(
-              items: [('animals', 'Амьтан${st.adopt.isNotEmpty ? ' · ${animals.length}' : ''}'), ('shelters', 'Асрамжийн газар${st.shelters.isNotEmpty ? ' · ${shelters.length}' : ''}')],
-              value: view,
-              onChanged: (v) {
-                setState(() => view = v);
-                final c = tabScroll['adopt']!;
-                if (c.hasClients) c.animateTo(0, duration: const Duration(milliseconds: 450), curve: Z.ease);
-              },
-            ),
-            const SizedBox(height: 14),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: KeyedSubtree(
-                key: ValueKey(view),
-                child: view == 'animals'
-                    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        if (animals.isNotEmpty)
-                          SizedBox(
-                            height: 38,
-                            child: ListView(scrollDirection: Axis.horizontal, children: [
-                              ZChip(label: 'Бүгд · ${animals.length}', on: filter == 'all', onTap: () => setState(() => filter = 'all')),
-                              for (final p in kinds) ...[const SizedBox(width: 8), ZChip(label: p.n, on: filter == p.k, leading: PetTypePic(p.k), onTap: () => setState(() => filter = p.k))],
-                            ]),
-                          ),
-                        const SizedBox(height: 14),
-                        if (list.isEmpty)
-                          st.adopt.isEmpty
-                              ? const EmptyNote(icon: 'paw', title: 'Одоогоор үрчлүүлэх амьтан алга', text: 'Асрамжийн газрууд шинэ гэр хайж буй амьтдаа нэмэхэд энд гарч ирнэ.')
-                              : const EmptyNote(icon: 'search', title: 'Илэрц олдсонгүй', text: 'Өөр үгээр хайж үзээрэй.')
-                        else
-                          AdGrid(list),
-                      ])
-                    : shelters.isEmpty
-                        ? (st.shelters.isEmpty
-                            ? const EmptyNote(icon: 'home', title: 'Удахгүй нэмэгдэнэ', text: 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.')
-                            : const EmptyNote(icon: 'search', title: 'Илэрц олдсонгүй', text: 'Өөр үгээр хайж үзээрэй.'))
-                        : Column(children: [for (final (i, s) in st.featFirst(shelters).indexed) _ShelterCard(s, i)]),
-              ),
-            ),
-          ]),
+          ),
         ),
       ],
     );
@@ -142,13 +172,14 @@ class AdGrid extends StatelessWidget {
 }
 
 class _AdPic extends StatelessWidget {
-  const _AdPic(this.a);
+  _AdPic(this.a, {Color? bg}) : bg = bg ?? Z.limeSoft;
   final Map a;
+  final Color bg;
   @override
   Widget build(BuildContext context) {
     final url = _safeImg(a['photo']);
     return Container(
-      color: Z.leaf,
+      color: bg,
       alignment: Alignment.center,
       child: url.isNotEmpty ? SizedBox.expand(child: netOrData(url)) : FractionallySizedBox(widthFactor: .62, heightFactor: .7, child: PetTypePic(_s(a['kind']))),
     );
@@ -158,7 +189,7 @@ class _AdPic extends StatelessWidget {
 Widget _badge(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(99)),
-      child: Text(t, style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Colors.white)),
+      child: Text(t, style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Z.onPine)),
     );
 
 class _AdCard extends StatelessWidget {
@@ -173,31 +204,43 @@ class _AdCard extends StatelessWidget {
       child: Press(
         scale: .97,
         onTap: () => openAdopt(_s(a['id'])),
+        // white card; the photo sits on a pastel panel, the facts are small pills under the name
         child: Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: feat ? Border.all(color: Z.orange.withValues(alpha: .45), width: 2) : null),
-          clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26), border: feat ? Border.all(color: Z.orange.withValues(alpha: .55), width: 2) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(fit: StackFit.expand, children: [
-                _AdPic(a),
-                Positioned(
-                  left: 8, top: 8,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (a['status'] == 'reserved') _badge('Захиалгатай', Z.orangeDeep),
-                    if (mine != null) ...[const SizedBox(height: 4), _badge('Хүсэлт илгээсэн', Z.pine)],
-                  ]),
-                ),
-              ]),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Stack(fit: StackFit.expand, children: [
+                  _AdPic(a, bg: (i ~/ 2 + i % 2).isEven ? Z.limeSoft : Z.blueSoft),
+                  Positioned(
+                    left: 8, top: 8,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (a['status'] == 'reserved') _badge('Захиалгатай', Z.orangeDeep),
+                      if (mine != null) ...[const SizedBox(height: 4), _badge('Хүсэлт илгээсэн', Z.pine)],
+                    ]),
+                  ),
+                ]),
+              ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_s(a['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15.5, weight: FontWeight.w700, color: Z.pine)),
-                Text([st.petBy(_s(a['kind'])).n, _s(a['sex']), _s(a['age'])].where((x) => x.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, color: Z.muted)),
-                const SizedBox(height: 4),
+                Text(_s(a['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 16, weight: FontWeight.w800, color: Z.pine, spacing: -.3)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 5, runSpacing: 5, children: [
+                  for (final x in [st.petBy(_s(a['kind'])).n, _s(a['sex']), _s(a['age'])].where((x) => x.isNotEmpty))
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: Z.mint, borderRadius: BorderRadius.circular(99)),
+                      child: Text(x, style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.pine)),
+                    ),
+                ]),
+                const SizedBox(height: 6),
                 Row(children: [
-                  const Ico('home', size: 12, color: Z.muted),
+                  Ico('home', size: 12, color: Z.muted),
                   const SizedBox(width: 4),
                   Expanded(child: Text(_s(sh['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, weight: FontWeight.w600, color: Z.muted))),
                 ]),
@@ -227,11 +270,11 @@ class _ShelterCard extends StatelessWidget {
           onTap: () => openShelter(_s(s['id'])),
           child: Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: feat ? Border.all(color: Z.orange.withValues(alpha: .45), width: 2) : null),
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26), border: feat ? Border.all(color: Z.orange.withValues(alpha: .55), width: 2) : null),
             child: Row(children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Container(width: 70, height: 70, color: Z.mint, alignment: Alignment.center, child: url.isNotEmpty ? SizedBox.expand(child: netOrData(url)) : const Ico('home', size: 30, color: Z.pine)),
+                child: Container(width: 70, height: 70, color: Z.mint, alignment: Alignment.center, child: url.isNotEmpty ? SizedBox.expand(child: netOrData(url)) : Ico('home', size: 30, color: Z.pine)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -242,13 +285,13 @@ class _ShelterCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Row(children: [
-                        const Ico('pin', size: 13, color: Z.muted),
+                        Ico('pin', size: 13, color: Z.muted),
                         const SizedBox(width: 4),
                         Expanded(child: Text(where, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12.5, color: Z.muted))),
                       ]),
                     ),
                   const SizedBox(height: 6),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.circular(99)), child: Text('${animalsOf(s).length} амьтан', style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.pine))),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.circular(99)), child: Text('${animalsOf(s).length} амьтан', style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.navy))),
                 ]),
               ),
               if (_s(s['phone']).isNotEmpty) ...[
@@ -259,7 +302,7 @@ class _ShelterCard extends StatelessWidget {
                   child: Press(
                     scale: .85,
                     onTap: () => openUrl(telHref(_s(s['phone']))),
-                    child: Container(width: 42, height: 42, decoration: const BoxDecoration(color: Z.leaf, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('phone', size: 19, color: Z.pine)),
+                    child: Container(width: 42, height: 42, decoration: const BoxDecoration(color: Z.leaf, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('phone', size: 19, color: Z.navy)),
                   ),
                 ),
               ],
@@ -298,7 +341,7 @@ void openShelter(String id) {
             if (where.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [const Ico('pin', size: 15, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13.5, color: Z.muted)))]),
+                child: Row(children: [Ico('pin', size: 15, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13.5, color: Z.muted)))]),
               ),
             _actions(s, () => openShelter(id)),
             Lbl('ҮРЧЛҮҮЛЭХ АМЬТАД · ${list.length}'),
@@ -375,30 +418,35 @@ class _AdoptSheetState extends State<_AdoptSheet> {
   Widget body(Map<String, dynamic> a) {
     final s = shelterOf(a), mine = _myReq(a), where = _where(s);
     final facts = [('Төрөл', st.petBy(_s(a['kind'])).n), ('Хүйс', _s(a['sex'])), ('Нас', _s(a['age'])), ('Үүлдэр', _s(a['breed']))].where((x) => x.$2.isNotEmpty).toList();
-    Widget tag(String icon, String t, [Color c = Z.pine]) => Container(
+    Widget tag(String icon, String t, [Color? c]) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [if (icon.isNotEmpty) ...[Ico(icon, size: 15, color: c), const SizedBox(width: 5)], Text(t, style: Z.ui(size: 13, weight: FontWeight.w700, color: c))]),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [if (icon.isNotEmpty) ...[Ico(icon, size: 15, color: c ?? Z.pine), const SizedBox(width: 5)], Text(t, style: Z.ui(size: 13, weight: FontWeight.w700, color: c ?? Z.pine))]),
         );
     return SheetBody(title: _s(a['name']), children: [
       ClipRRect(borderRadius: BorderRadius.circular(26), child: AspectRatio(aspectRatio: 4 / 3, child: _AdPic(a))),
       const SizedBox(height: 12),
-      Row(children: [
-        for (final (i, (k, v)) in facts.indexed) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      // the facts in one pastel strip: an icon in a white circle, the value, and what it is
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: BoxDecoration(color: Z.limeSoft, borderRadius: BorderRadius.circular(24)),
+        child: Row(children: [
+          for (final (k, v) in facts)
+            Expanded(
               child: Column(children: [
-                Text(k, style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.muted)),
-                const SizedBox(height: 2),
-                Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14, weight: FontWeight.w700, color: Z.pine)),
+                Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: Ico(switch (k) { 'Төрөл' => 'paw', 'Хүйс' => 'heart', 'Нас' => 'cal', _ => 'tag' }, size: 19, color: Z.pine),
+                ),
+                const SizedBox(height: 6),
+                Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13.5, weight: FontWeight.w800, color: Z.pine)),
+                Text(k, style: Z.ui(size: 11, weight: FontWeight.w600, color: Z.muted)),
               ]),
             ),
-          ),
-        ],
-      ]),
+        ]),
+      ),
       if (a['vaccinated'] == true || a['sterilized'] == true || a['status'] == 'reserved')
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -412,13 +460,13 @@ class _AdoptSheetState extends State<_AdoptSheet> {
       const Lbl('АСРАМЖИЙН ГАЗАР'),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [const Ico('home', size: 17, color: Z.pine), const SizedBox(width: 6), Expanded(child: Text(_s(s['name']), style: Z.ui(size: 15, weight: FontWeight.w700, color: Z.pine)))]),
+          Row(children: [Ico('home', size: 17, color: Z.pine), const SizedBox(width: 6), Expanded(child: Text(_s(s['name']), style: Z.ui(size: 15, weight: FontWeight.w700, color: Z.pine)))]),
           if (where.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Row(children: [const Ico('pin', size: 14, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13, color: Z.muted)))]),
+              child: Row(children: [Ico('pin', size: 14, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13, color: Z.muted)))]),
             ),
           _actions(s, () => openAdopt(widget.id)),
           if (s['id'] != null && animalsOf(s).length > 1)
@@ -438,7 +486,7 @@ class _AdoptSheetState extends State<_AdoptSheet> {
       );
 
   Widget _state(Map mine) {
-    final (lab, col) = reqStatus[mine['status']] ?? ('Хүсэлт илгээсэн', 0xFF2F8FD0);
+    final (lab, col) = reqStatus[mine['status']] ?? ('Хүсэлт илгээсэн', 0xFF070F36);
     final c = Color(col);
     final sent = DateTime.tryParse(_s(mine['created_at']))?.toLocal();
     return Container(

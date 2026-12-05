@@ -31,7 +31,7 @@ class HomeTab extends StatelessWidget {
       children: [
         _HomeHead(),
         if (p != null) ...[
-          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Rise(key: ValueKey('card${p.id}'), child: PCard(PetCard.ofPet(p, st.user?.name ?? ''), home: p))),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Rise(key: ValueKey('card${p.id}'), child: PetHero(p))),
           HealthSection(key: ValueKey('h${p.id}'), pet: p),
           FoodSection(pet: p),
           MemoSection(key: ValueKey('m${p.id}'), pet: p),
@@ -47,7 +47,7 @@ class HomeTab extends StatelessWidget {
             ]),
           ),
           SizedBox(
-            height: 214,
+            height: 228,
             child: recs.isEmpty
                 ? Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Text('Одоогоор бараа алга.', style: Z.ui(size: 13, color: Z.muted)))
                 : ListView.separated(
@@ -64,30 +64,36 @@ class HomeTab extends StatelessWidget {
   }
 }
 
+/// the open greeting: the user's photo, hello and name, the bell; under it the pets as pills
 class _HomeHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = st.curPet;
-    return Container(
-      decoration: const BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.vertical(bottom: Radius.circular(34))),
-      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 14, bottom: 14),
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
-            Expanded(child: Text('Сайн уу, ${st.user?.name ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 23, weight: FontWeight.w700, color: Z.pine, spacing: -.4))),
-            BellBtn(),
+            MeBtn(size: 48),
             const SizedBox(width: 12),
-            MeBtn(),
-            const SizedBox(width: 4),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Сайн байна уу', style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted)),
+                Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
+              ]),
+            ),
+            const DarkBtn(),
+            const SizedBox(width: 8),
+            BellBtn(size: 46),
           ]),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
         SizedBox(
-          height: 76,
+          height: 46,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               for (final x in st.profiles) ...[
                 _PetTab(
@@ -98,11 +104,11 @@ class _HomeHead extends StatelessWidget {
                     st.save();
                     st.changed();
                   },
-                  child: PetPic(photo: x.photo, k: x.k, size: 50),
+                  child: PetPic(photo: x.photo, k: x.k, size: 36),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
               ],
-              _PetTab(label: 'Нэмэх', on: false, add: true, onTap: () => openPetEdit(null), child: const Ico('plus', size: 22, color: Z.pine)),
+              _PetTab(label: 'Нэмэх', on: false, add: true, onTap: () => openPetEdit(null), child: Ico('plus', size: 18, color: Z.pine)),
             ],
           ),
         ),
@@ -111,6 +117,7 @@ class _HomeHead extends StatelessWidget {
   }
 }
 
+/// a pet as a pill: its round photo and name; the chosen one is dark
 class _PetTab extends StatelessWidget {
   const _PetTab({required this.label, required this.on, required this.onTap, required this.child, this.add = false});
   final String label;
@@ -124,255 +131,223 @@ class _PetTab extends StatelessWidget {
         label: add ? 'Тэжээвэр нэмэх' : label,
         child: Press(
           onTap: onTap,
-          scale: .92,
-          child: Opacity(
-            opacity: on || add ? 1 : .7,
-            child: SizedBox(
-              width: 56,
-              child: Column(children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  width: 50, height: 50,
-                  decoration: BoxDecoration(
-                    color: add ? Colors.white.withValues(alpha: .5) : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: on ? Z.orange : (add ? Z.pine.withValues(alpha: .25) : Colors.transparent), width: on ? 3 : 2),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  alignment: Alignment.center,
-                  child: child,
-                ),
-                const SizedBox(height: 5),
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, weight: FontWeight.w700, color: Z.pine)),
-              ]),
-            ),
+          scale: .94,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            height: 46,
+            padding: const EdgeInsets.fromLTRB(5, 0, 16, 0),
+            decoration: BoxDecoration(color: on ? Z.pine : Z.card, borderRadius: BorderRadius.circular(23), border: Border.all(color: on ? Z.pine : Z.line)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(color: add ? Z.limeSoft : Z.mint, shape: BoxShape.circle),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: child,
+              ),
+              const SizedBox(width: 8),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Z.onPine : Z.pine)),
+            ]),
           ),
         ),
       );
 }
 
-/* ---------- the pet card (home, share sheet, friends) ---------- */
-class PCard extends StatelessWidget {
-  const PCard(this.d, {super.key, this.home, this.foot});
-  final PetCard d;
-  final Pet? home; // set on the Home tab: buttons on the logo strip and an "add info" tag
-  final Widget? foot;
-
+/// The Home hero: the pet's photo fills the card, its name sits on the photo, the facts are glass pills,
+/// and the edit / photo / share buttons float on the right.
+class PetHero extends StatefulWidget {
+  const PetHero(this.p, {super.key});
+  final Pet p;
   @override
-  Widget build(BuildContext context) {
-    final p = home;
-    final tags = <(String, String)>[
-      (st.petBy(d.k).n, ''),
-      if (d.s.isNotEmpty) (d.s, d.s == 'Эр' ? 'm' : d.s == 'Эм' ? 'f' : ''),
-      if (ageText(d.b).isNotEmpty) (ageText(d.b), ''),
-      if (d.br.isNotEmpty) (d.br, ''),
-      if (d.w.isNotEmpty) ('${d.w} кг', ''),
-    ];
-    final missing = p != null && (p.breed.isEmpty || p.birth.isEmpty || p.sex.isEmpty || p.weight.isEmpty);
-    final any = p != null && (p.breed.isNotEmpty || p.birth.isNotEmpty || p.sex.isNotEmpty || p.weight.isNotEmpty);
-    final photo = d.ph;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(30),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment(-.2, -1), end: Alignment(.2, 1), colors: [Color(0xFF17602A), Color(0xFF0F4C17), Color(0xFF0B3D12)], stops: [0, .55, 1]),
-          boxShadow: [BoxShadow(color: Color(0x470F4C17), blurRadius: 34, offset: Offset(0, 14))],
-        ),
-        child: Stack(children: [
-          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -1), radius: .9, colors: [Color(0xFF2C7A33), Color(0x002C7A33)])))),
-          const Positioned.fill(child: PawDrift()),
-          Column(children: [
-            SizedBox(height: p != null ? 22 : 26),
-            FractionallySizedBox(
-              widthFactor: p != null ? .9 : .86,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: p != null ? 380 : 300),
-                child: Transform.rotate(
-                  angle: (p != null ? -1.5 : -2) * pi / 180,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x52000000), blurRadius: 30, offset: Offset(0, 16))]),
-                      child: AspectRatio(
-                        aspectRatio: p != null ? 5 / 4 : 6 / 5,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: ColoredBox(
-                            color: Z.leaf,
-                            child: photo.isNotEmpty
-                                ? GestureDetector(onTap: () => openViewer(photo, d.n), child: Hero(tag: 'pet-$photo', child: SizedBox.expand(child: netOrData(photo, fallback: PetTypePic(d.k)))))
-                                : FractionallySizedBox(widthFactor: .62, heightFactor: .8, child: PetTypePic(d.k)),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: -12, bottom: -12,
-                      child: Container(
-                        width: 40, height: 40,
-                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x38000000), blurRadius: 14, offset: Offset(0, 6))]),
-                        alignment: Alignment.center,
-                        child: const Ico('pawF', size: 22, color: Z.orange),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(18, p != null ? 18 : 16, 18, 4),
-              child: Text(d.n, textAlign: TextAlign.center, style: Z.logo(size: 32, weight: FontWeight.w600, color: Colors.white, height: 1.1).copyWith(shadows: const [Shadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 2))])),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: Wrap(alignment: WrapAlignment.center, spacing: 7, runSpacing: 7, children: [
-                for (final t in tags) PcTag(t.$1, t.$2),
-                if (missing)
-                  Press(
-                    onTap: () => openPetEdit(p.id),
-                    child: DashedPill(text: any ? 'Мэдээлэл нэмэх' : 'Нас, үүлдэр, жин нэмэх'),
-                  ),
-              ]),
-            ),
-            ?foot,
-            const SizedBox(height: 26),
-            _BrandStrip(pet: p),
-          ]),
-        ]),
-      ),
-    );
-  }
+  State<PetHero> createState() => _PetHeroState();
 }
 
-class PcTag extends StatelessWidget {
-  const PcTag(this.text, this.kind, {super.key});
-  final String text, kind;
-  @override
-  Widget build(BuildContext context) {
-    final (bg, bd, fg) = switch (kind) {
-      'm' => (const Color(0x2978B4FF), const Color(0x6696C8FF), const Color(0xFFDCEBFF)),
-      'f' => (const Color(0x29FF96BE), const Color(0x6BFFAAC8), const Color(0xFFFFE1EC)),
-      _ => (Colors.white.withValues(alpha: .1), const Color(0x47A8E09E), const Color(0xFFEAF7E6)),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99), border: Border.all(color: bd)),
-      child: Text(text, style: Z.ui(size: 12, weight: FontWeight.w700, color: fg)),
-    );
-  }
-}
-
-class DashedPill extends StatelessWidget {
-  const DashedPill({super.key, required this.text});
-  final String text;
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: _DashPainter(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Ico('plus', size: 13, color: Color(0xFFC6E8BF)),
-            const SizedBox(width: 4),
-            Text(text, style: Z.ui(size: 12, weight: FontWeight.w700, color: const Color(0xFFC6E8BF))),
-          ]),
-        ),
-      );
-}
-
-class _DashPainter extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(s.height / 2));
-    final path = Path()..addRRect(r.deflate(.75));
-    final paint = Paint()
-      ..color = const Color(0x8CC6E8BF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 7) {
-        c.drawPath(m.extractPath(d, min(d + 4, m.length)), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
-}
-
-/// the leaf strip at the bottom of the card: wavy top, the logo, and on Home the edit / photo / share buttons
-class _BrandStrip extends StatefulWidget {
-  const _BrandStrip({this.pet});
-  final Pet? pet;
-  @override
-  State<_BrandStrip> createState() => _BrandStripState();
-}
-
-class _BrandStripState extends State<_BrandStrip> {
+class _PetHeroState extends State<PetHero> {
   bool busy = false;
   @override
   Widget build(BuildContext context) {
-    final p = widget.pet;
-    Widget btn(String icon, String label, VoidCallback onTap, {bool hot = false}) => Semantics(
+    final p = widget.p;
+    final d = PetCard.ofPet(p, st.user?.name ?? '');
+    final tags = [
+      st.petBy(d.k).n,
+      if (d.s.isNotEmpty) d.s,
+      if (ageText(d.b).isNotEmpty) ageText(d.b),
+      if (d.br.isNotEmpty) d.br,
+      if (d.w.isNotEmpty) '${d.w} кг',
+    ];
+    final missing = p.breed.isEmpty || p.birth.isEmpty || p.sex.isEmpty || p.weight.isEmpty;
+    final any = p.breed.isNotEmpty || p.birth.isNotEmpty || p.sex.isNotEmpty || p.weight.isNotEmpty;
+    final photo = d.ph, lit = photo.isEmpty; // no photo: the drawing on lime, so dark text and solid buttons
+    final fg = lit ? Z.navy : Colors.white;
+    Widget glass(String icon, String label, VoidCallback onTap, {bool hot = false}) => Semantics(
           button: true,
           label: label,
           child: Press(
             onTap: onTap,
             scale: .88,
             child: Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(color: hot ? Z.orange : Colors.white, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x2E0F4C17), blurRadius: 14, offset: Offset(0, 6))]),
+              width: 44, height: 44,
+              decoration: BoxDecoration(
+                color: hot ? Z.navy : (lit ? Colors.white : Colors.white.withValues(alpha: .26)),
+                shape: BoxShape.circle,
+                border: Border.all(color: lit ? Colors.transparent : Colors.white.withValues(alpha: .5)),
+              ),
               alignment: Alignment.center,
-              child: Ico(icon, size: 19, color: hot ? Colors.white : Z.pine),
+              child: Ico(icon, size: 19, color: hot ? Z.lime : fg),
             ),
           ),
         );
-    return CustomPaint(
-      painter: _WaveTop(),
-      child: Container(
-        width: double.infinity,
-        color: Z.leaf,
-        padding: p != null ? const EdgeInsets.fromLTRB(22, 6, 14, 12) : const EdgeInsets.fromLTRB(0, 8, 0, 12),
-        child: p == null
-            ? const Center(child: Wordmark(size: 20))
-            : Row(children: [
-                const Wordmark(size: 22),
-                const Spacer(),
-                btn('edit', '${p.name}-ийн мэдээлэл засах', () => openPetEdit(p.id)),
-                const SizedBox(width: 8),
+    Widget pill(String text, {bool add = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            color: lit ? Colors.white.withValues(alpha: add ? .4 : .75) : Colors.white.withValues(alpha: add ? .12 : .2),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: lit ? (add ? Z.navy.withValues(alpha: .35) : Colors.transparent) : Colors.white.withValues(alpha: .5)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (add) ...[Ico('plus', size: 13, color: fg), const SizedBox(width: 4)],
+            Text(text, style: Z.ui(size: 12.5, weight: FontWeight.w700, color: fg)),
+          ]),
+        );
+    final drawing = ColoredBox(
+      color: Z.lime,
+      child: Stack(children: [
+        const Positioned.fill(child: PawDrift()),
+        Center(child: FractionallySizedBox(widthFactor: .56, heightFactor: .5, child: PetTypePic(d.k))),
+      ]),
+    );
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(32), boxShadow: const [BoxShadow(color: Color(0x29070F36), blurRadius: 30, offset: Offset(0, 14))]),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: AspectRatio(
+          aspectRatio: .96,
+          child: Stack(fit: StackFit.expand, children: [
+            if (lit) drawing else GestureDetector(onTap: () => openViewer(photo, d.n), child: Hero(tag: 'pet-$photo', child: netOrData(photo, fallback: drawing))),
+            // shade the top and bottom so white text reads on any photo
+            if (!lit)
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Color(0x73070F36), Color(0x00070F36), Color(0x00070F36), Color(0xA6070F36)],
+                      stops: [0, .32, .55, 1],
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 22, top: 20, right: 80,
+              child: Text(d.n, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 34, weight: FontWeight.w800, color: fg, spacing: -1.2, height: 1.05)),
+            ),
+            Positioned(
+              right: 16, top: 16,
+              child: Column(children: [
+                glass('edit', '${p.name}-ийн мэдээлэл засах', () => openPetEdit(p.id)),
+                const SizedBox(height: 8),
                 Opacity(
-                  opacity: busy ? .7 : 1,
-                  child: btn('camera', p.photo.isEmpty ? 'Зураг оруулах' : 'Зураг солих', busy ? () {} : () async {
+                  opacity: busy ? .6 : 1,
+                  child: glass('camera', lit ? 'Зураг оруулах' : 'Зураг солих', busy ? () {} : () async {
                     setState(() => busy = true);
                     await pickPetPhoto(p);
                     if (mounted) setState(() => busy = false);
-                  }, hot: p.photo.isEmpty),
+                  }, hot: lit),
                 ),
-                const SizedBox(width: 8),
-                btn('share', '${p.name}-г хуваалцах', () => openShare(p)),
+                const SizedBox(height: 8),
+                glass('share', '${p.name}-г хуваалцах', () => openShare(p)),
               ]),
+            ),
+            Positioned(
+              left: 16, right: 16, bottom: 16,
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in tags) pill(t),
+                if (missing) Press(onTap: () => openPetEdit(p.id), child: pill(any ? 'Мэдээлэл нэмэх' : 'Нас, үүлдэр, жин нэмэх', add: true)),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
 }
 
-class _WaveTop extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final path = Path()..moveTo(0, 1);
-    for (var x = 0.0; x < s.width; x += 40) {
-      path
-        ..lineTo(x, -5)
-        ..quadraticBezierTo(x + 10, -11, x + 20, -5)
-        ..quadraticBezierTo(x + 30, 1, x + 40, -5);
-    }
-    path
-      ..lineTo(s.width, 1)
-      ..close();
-    c.drawPath(path, Paint()..color = Z.leaf);
-  }
+/* ---------- the pet card (share sheet, friends): the photo with the name and facts on it, the logo under it ---------- */
+class PCard extends StatelessWidget {
+  const PCard(this.d, {super.key, this.foot});
+  final PetCard d;
+  final Widget? foot;
 
   @override
-  bool shouldRepaint(_) => false;
+  Widget build(BuildContext context) {
+    final tags = [st.petBy(d.k).n, if (d.s.isNotEmpty) d.s, if (ageText(d.b).isNotEmpty) ageText(d.b), if (d.br.isNotEmpty) d.br, if (d.w.isNotEmpty) '${d.w} кг'];
+    final photo = d.ph, has = photo.isNotEmpty;
+    final fg = has ? Colors.white : Z.pine;
+    // on a photo the pills are glass; on the pastel panel they are white
+    Widget glass({required Widget child, EdgeInsets? padding, BoxShape shape = BoxShape.rectangle}) => Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: has ? const Color(0x33FFFFFF) : Colors.white,
+            shape: shape,
+            borderRadius: shape == BoxShape.circle ? null : BorderRadius.circular(99),
+            border: Border.all(color: has ? const Color(0x59FFFFFF) : Z.line),
+          ),
+          child: child,
+        );
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(32), boxShadow: const [BoxShadow(color: Color(0x1F070F36), blurRadius: 30, offset: Offset(0, 12))]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Stack(fit: StackFit.expand, children: [
+              if (has)
+                GestureDetector(onTap: () => openViewer(photo, d.n), child: netOrData(photo, fallback: PetTypePic(d.k)))
+              else
+                ColoredBox(
+                  color: Z.limeSoft,
+                  child: Stack(children: [
+                    const Positioned.fill(child: PawDrift()),
+                    Align(alignment: const Alignment(0, -.35), child: FractionallySizedBox(widthFactor: .5, heightFactor: .5, child: PetTypePic(d.k))),
+                  ]),
+                ),
+              if (has)
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00070F36), Color(0x00070F36), Color(0xB3070F36)], stops: [0, .42, 1])),
+                  ),
+                ),
+              Positioned(
+                top: 12, right: 12,
+                child: glass(shape: BoxShape.circle, child: SizedBox(width: 38, height: 38, child: Center(child: Ico('pawF', size: 19, color: has ? Colors.white : Z.blue)))),
+              ),
+              Positioned(
+                left: 16, right: 16, bottom: 16,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(d.n, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 34, weight: FontWeight.w800, color: fg, spacing: -1, height: 1.1)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final t in tags) glass(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(t, style: Z.ui(size: 12, weight: FontWeight.w700, color: fg))),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        ?foot,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+          child: Row(children: [
+            Wordmark(size: 18),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Тэжээвэр амьтдад зориулсан апп', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, weight: FontWeight.w600, color: Z.muted))),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
 /// faint paw prints drifting slowly down the card (one 150px tile per 18 s, so the loop never jumps)
@@ -406,7 +381,7 @@ class _PawTiles extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    final p = Paint()..color = const Color(0x17A8E09E);
+    final p = Paint()..color = const Color(0x14070F36);
     final off = a.value * 150;
     canvas.clipRect(Offset.zero & s);
     for (var y = -150.0 + off; y < s.height; y += 150) {
@@ -555,7 +530,7 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
               onTap: () => Navigator.of(context).pop(),
               child: Container(
                 width: 44, height: 44,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Z.card.withValues(alpha: .16), shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: const Ico('close', size: 20, color: Colors.white),
               ),
@@ -667,14 +642,15 @@ class _HealthSectionState extends State<HealthSection> {
         bar = null;
       });
 
-  Widget logRow(HealthLog l) {
+  Widget logRow(HealthLog l, {Color? bg}) {
+    bg ??= Z.mint;
     final t = ht[l.type]!;
     return Press(
       onTap: () => openLog(null, l.id),
       scale: .98,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: Z.mint, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           IconTile(icon: t.i, fg: Color(t.c), bg: Color(t.bg), size: 34, radius: 11),
           const SizedBox(width: 10),
@@ -742,15 +718,19 @@ class _HealthSectionState extends State<HealthSection> {
               child: Row(children: [
                 Text(hp.open ? 'Хураах' : 'Дэлгэрэнгүй', style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine)),
                 const SizedBox(width: 4),
-                AnimatedRotation(turns: hp.open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: const Ico('chev', size: 16, color: Z.pine)),
+                AnimatedRotation(turns: hp.open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: Ico('chev', size: 16, color: Z.pine)),
               ]),
             )),
-        Row(children: [
-          for (var i = 0; i < hkeys.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _QuickBtn(k: hkeys[i], value: todayVal[hkeys[i]]!)),
-          ],
-        ]),
+        // a 2×2 bento of pastel tiles, lime and periwinkle in a checker
+        for (var r = 0; r < 2; r++) ...[
+          if (r > 0) const SizedBox(height: 10),
+          Row(children: [
+            for (var c = 0; c < 2; c++) ...[
+              if (c > 0) const SizedBox(width: 10),
+              Expanded(child: _QuickBtn(k: hkeys[r * 2 + c], value: todayVal[hkeys[r * 2 + c]]!, bg: (r + c).isEven ? Z.limeSoft : Z.blueSoft)),
+            ],
+          ]),
+        ],
         ?dueNote,
         AnimatedSize(
           duration: const Duration(milliseconds: 460),
@@ -765,7 +745,7 @@ class _HealthSectionState extends State<HealthSection> {
                         ? Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              for (final l in todays.take(3)) Padding(padding: const EdgeInsets.only(bottom: 6), child: logRow(l)),
+                              for (final l in todays.take(3)) Padding(padding: const EdgeInsets.only(bottom: 6), child: logRow(l, bg: Z.card)),
                               if (todays.length > 3) Center(child: TextLink('', bold: 'Өнөөдрийн бүгдийг харах (${todays.length})', onTap: () => set(() => hp.open = true))),
                             ]),
                           )
@@ -775,7 +755,7 @@ class _HealthSectionState extends State<HealthSection> {
                     key: const ValueKey('open'),
                     margin: const EdgeInsets.only(top: 10),
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Seg(items: const [('day', 'Өдөр'), ('month', 'Сар'), ('year', 'Жил')], value: hp.mode, bg: Z.mint, onChanged: (m) => set(() {
                             hp.mode = m;
@@ -857,7 +837,7 @@ class _VacNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: late ? const Color(0xFFFFF1EC) : Colors.white, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: late ? const Color(0xFFFFF1EC) : Z.card, borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
           IconTile(icon: 'syringe', fg: late ? Z.danger : Color(ht['vaccine']!.c), bg: late ? const Color(0xFFFFE0D6) : Color(ht['vaccine']!.bg)),
           const SizedBox(width: 10),
@@ -866,9 +846,12 @@ class _VacNote extends StatelessWidget {
       );
 }
 
+/// a pastel bento tile: the type on top with its icon in a white circle, today's amount big,
+/// and a dark + to log another one
 class _QuickBtn extends StatelessWidget {
-  const _QuickBtn({required this.k, required this.value});
+  const _QuickBtn({required this.k, required this.value, required this.bg});
   final String k, value;
+  final Color bg;
   @override
   Widget build(BuildContext context) {
     final t = ht[k]!;
@@ -877,26 +860,27 @@ class _QuickBtn extends StatelessWidget {
       label: '${t.n} бүртгэх, өнөөдөр $value',
       child: Press(
         onTap: () => openLog(k, null),
-        scale: .93,
+        scale: .95,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 9),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-          child: Column(children: [
-            Stack(clipBehavior: Clip.none, children: [
-              IconTile(icon: t.i, fg: Color(t.c), bg: Color(t.bg)),
-              Positioned(
-                right: -5, top: -5,
-                child: Container(width: 16, height: 16, decoration: const BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: Text('+', style: Z.ui(size: 12, weight: FontWeight.w800, color: Colors.white, height: 1))),
-              ),
+          height: 132,
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(26)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.n.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Z.muted, spacing: .6)))),
+              Container(width: 38, height: 38, decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle), alignment: Alignment.center, child: Ico(t.i, size: 19, color: Z.pine)),
             ]),
-            const SizedBox(height: 6),
-            Text(t.n, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.pine)),
-            const SizedBox(height: 2),
+            const Spacer(),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: Text(value, key: ValueKey(value), maxLines: 1, style: Z.ui(size: 12, weight: FontWeight.w800, color: Z.ink)),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, alignment: Alignment.centerLeft, child: c),
+              child: Text(value, key: ValueKey(value), maxLines: 1, style: Z.ui(size: 25, weight: FontWeight.w800, color: Z.ink, spacing: -1, height: 1.1)),
             ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: Text('Өнөөдөр', style: Z.ui(size: 11.5, weight: FontWeight.w600, color: Z.muted))),
+              Container(width: 28, height: 28, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('plus', size: 15, color: Z.onPine)),
+            ]),
           ]),
         ),
       ),
@@ -916,7 +900,7 @@ class _RoundBtn extends StatelessWidget {
           onTap: onTap,
           child: Opacity(
             opacity: onTap == null ? .3 : 1,
-            child: Container(width: 36, height: 36, decoration: const BoxDecoration(color: Z.mint, shape: BoxShape.circle), alignment: Alignment.center, child: Text(text, style: Z.ui(size: 18, weight: FontWeight.w800, color: Z.pine, height: 1))),
+            child: Container(width: 36, height: 36, decoration: BoxDecoration(color: Z.mint, shape: BoxShape.circle), alignment: Alignment.center, child: Text(text, style: Z.ui(size: 18, weight: FontWeight.w800, color: Z.pine, height: 1))),
           ),
         ),
       );
@@ -985,9 +969,9 @@ class _Chart extends StatelessWidget {
                   duration: const Duration(milliseconds: 350),
                   height: 30,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(color: x == k ? Z.pine : Colors.transparent, borderRadius: BorderRadius.circular(15), border: Border.all(color: x == k ? Z.pine : Z.leafSoft, width: 1.5)),
+                  decoration: BoxDecoration(color: x == k ? Z.lime : Colors.transparent, borderRadius: BorderRadius.circular(15), border: Border.all(color: x == k ? Z.lime : (Z.dark ? Z.line : Z.leafSoft), width: 1.5)),
                   alignment: Alignment.center,
-                  child: Text(ht[x]!.m, style: Z.ui(size: 12, weight: FontWeight.w700, color: x == k ? Colors.white : Z.pine)),
+                  child: Text(ht[x]!.m, style: Z.ui(size: 12, weight: FontWeight.w700, color: x == k ? Z.navy : Z.pine)),
                 ),
               ),
               const SizedBox(width: 6),
@@ -999,8 +983,8 @@ class _Chart extends StatelessWidget {
           height: 20,
           child: Text.rich(
             bar == null
-                ? TextSpan(children: [const TextSpan(text: 'Нийт: '), TextSpan(text: '${num0(total, 2)} $u', style: const TextStyle(color: Z.ink, fontWeight: FontWeight.w800)), const TextSpan(text: ' · баганыг дарж харна')])
-                : TextSpan(children: [TextSpan(text: '$when: '), TextSpan(text: '${num0(vals[bar!], 2)} $u', style: const TextStyle(color: Z.ink, fontWeight: FontWeight.w800))]),
+                ? TextSpan(children: [const TextSpan(text: 'Нийт: '), TextSpan(text: '${num0(total, 2)} $u', style: TextStyle(color: Z.ink, fontWeight: FontWeight.w800)), const TextSpan(text: ' · баганыг дарж харна')])
+                : TextSpan(children: [TextSpan(text: '$when: '), TextSpan(text: '${num0(vals[bar!], 2)} $u', style: TextStyle(color: Z.ink, fontWeight: FontWeight.w800))]),
             style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted),
           ),
         ),
@@ -1039,12 +1023,12 @@ class _Bars extends CustomPainter {
     const l = 30.0, r = 8.0, t = 10.0, b = 18.0, h = 132.0, w = 320.0;
     const ch = h - t - b;
     final n = vals.length, cw = (w - l - r) / n, bw = max(2.0, cw - 2);
-    final grid = Paint()..color = const Color(0xFFE2EEDF);
+    final grid = Paint()..color = Z.pine.withValues(alpha: .1);
     canvas.drawLine(const Offset(l, t), const Offset(w, t), grid);
     canvas.drawLine(const Offset(l, t + ch / 2), const Offset(w, t + ch / 2), grid);
-    canvas.drawLine(const Offset(l, t + ch), const Offset(w, t + ch), grid..color = const Color(0xFFC9DCC5));
+    canvas.drawLine(const Offset(l, t + ch), const Offset(w, t + ch), grid..color = Z.pine.withValues(alpha: .2));
     void label(String s, double x, double y, TextAlign a) {
-      final tp = TextPainter(text: TextSpan(text: s, style: Z.ui(size: 9, color: const Color(0xFF6B8A6E))), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: s, style: Z.ui(size: 9, color: Z.pine.withValues(alpha: .6))), textDirection: TextDirection.ltr)..layout();
       final dx = a == TextAlign.right ? x - tp.width : x - tp.width / 2;
       tp.paint(canvas, Offset(dx, y - tp.height + 2));
     }
@@ -1347,9 +1331,9 @@ class FoodSection extends StatelessWidget {
         scale: .97,
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
           child: Row(children: [
-            const IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0xFFFFE9DA), size: 46, radius: 15),
+            IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0x33899DFE), size: 46, radius: 15),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1369,10 +1353,10 @@ class FoodSection extends StatelessWidget {
       body = AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: low ? const Color(0xFFFFF4EC) : Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: low ? Z.orange.withValues(alpha: .45) : Colors.transparent, width: 1.5)),
+        decoration: BoxDecoration(color: low ? const Color(0x33899DFE) : Z.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: low ? Z.orange.withValues(alpha: .45) : Colors.transparent, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0xFFFFE9DA), size: 46, radius: 15),
+            IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0x33899DFE), size: 46, radius: 15),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1388,7 +1372,7 @@ class FoodSection extends StatelessWidget {
             child: SizedBox(
               height: 10,
               child: Stack(children: [
-                const Positioned.fill(child: ColoredBox(color: Z.mint)),
+                Positioned.fill(child: ColoredBox(color: Z.mint)),
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: (o['pct'] as num).toDouble().clamp(0, 1)),
                   duration: const Duration(milliseconds: 900),
@@ -1403,7 +1387,7 @@ class FoodSection extends StatelessWidget {
             TextSpan(children: [
               if (dl == null) const TextSpan(text: 'Хооллолтоо эрүүл мэндийн хөтлөлд бичвэл хэдэн хоног хүрэхийг тооцоолно.')
               else if (dl <= 0) const TextSpan(text: 'Хоол дууссан байна', style: TextStyle(fontWeight: FontWeight.w800))
-              else ...[const TextSpan(text: '≈ '), TextSpan(text: '$dl', style: const TextStyle(fontWeight: FontWeight.w800, color: Z.ink)), const TextSpan(text: ' хоногт хүрнэ')],
+              else ...[const TextSpan(text: '≈ '), TextSpan(text: '$dl', style: TextStyle(fontWeight: FontWeight.w800, color: Z.ink)), const TextSpan(text: ' хоногт хүрнэ')],
               if (perDay > 0) TextSpan(text: ' · өдөрт ~${perDay.round()} гр'),
             ]),
             style: Z.ui(size: 13, weight: FontWeight.w600, color: low ? Z.orangeDeep : Z.muted),
@@ -1470,7 +1454,7 @@ class _FoodSheetState extends State<_FoodSheet> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: pick == id ? Z.pine : Colors.transparent, width: 2)),
+              decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: pick == id ? Z.pine : Colors.transparent, width: 2)),
               child: Row(children: [
                 SizedBox(width: 46, height: 46, child: th),
                 const SizedBox(width: 12),
@@ -1480,7 +1464,7 @@ class _FoodSheetState extends State<_FoodSheet> {
                     Text(sub, style: Z.ui(size: 12, color: Z.muted)),
                   ]),
                 ),
-                AnimatedScale(scale: pick == id ? 1 : 0, duration: const Duration(milliseconds: 350), curve: Z.spring, child: Container(width: 24, height: 24, decoration: const BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('check', size: 13, color: Colors.white))),
+                AnimatedScale(scale: pick == id ? 1 : 0, duration: const Duration(milliseconds: 350), curve: Z.spring, child: Container(width: 24, height: 24, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('check', size: 13, color: Z.onPine))),
               ]),
             ),
           ),
@@ -1488,7 +1472,7 @@ class _FoodSheetState extends State<_FoodSheet> {
     return SheetBody(title: 'Хоолны нөөц', children: [
       Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('${p.name} ямар хоол иддэг вэ? Уут дуусахаас $foodLead хоногийн өмнө сануулна.', textAlign: TextAlign.center, style: Z.ui(size: 13.5, color: Z.muted, height: 1.5))),
       for (final x in foods) row(x.id, ProductPic(x), x.n, '${fmtG(x.pack)} · ${fmt(x.price)}'),
-      row('own', const IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0xFFFFE9DA), size: 46, radius: 14), 'Өөр хоол', 'Нэр, хэмжээг өөрөө оруулна'),
+      row('own', IconTile(icon: 'bowl', fg: Z.orangeDeep, bg: Color(0x33899DFE), size: 46, radius: 14), 'Өөр хоол', 'Нэр, хэмжээг өөрөө оруулна'),
       AnimatedSize(
         duration: const Duration(milliseconds: 300),
         child: pick != 'own'
@@ -1589,9 +1573,9 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
         SecHead('Тэмдэглэл',
             right: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '$open', style: const TextStyle(color: Z.pine, fontWeight: FontWeight.w800)),
+                TextSpan(text: '$open', style: TextStyle(color: Z.pine, fontWeight: FontWeight.w800)),
                 const TextSpan(text: ' хийх · '),
-                TextSpan(text: '$done', style: const TextStyle(color: Z.pine, fontWeight: FontWeight.w800)),
+                TextSpan(text: '$done', style: TextStyle(color: Z.pine, fontWeight: FontWeight.w800)),
                 const TextSpan(text: ' чагталсан'),
               ]),
               style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted),
@@ -1601,7 +1585,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
           builder: (_, child) => Transform.translate(offset: Offset(sin(shake.value * pi * 4) * 6 * (1 - shake.value), 0), child: child),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
             child: Row(children: [
               Expanded(
                 child: TextField(
@@ -1610,7 +1594,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
                   onSubmitted: (_) => add(),
                   textInputAction: TextInputAction.done,
                   style: Z.ui(size: 14),
-                  decoration: InputDecoration(isDense: true, counterText: '', border: InputBorder.none, hintText: 'Жишээ: Баасан гарагт малын эмчид үзүүлэх', hintStyle: Z.ui(size: 14, color: const Color(0xFF8EA88B))),
+                  decoration: InputDecoration(isDense: true, counterText: '', border: InputBorder.none, hintText: 'Жишээ: Баасан гарагт малын эмчид үзүүлэх', hintStyle: Z.ui(size: 14, color: Z.pine.withValues(alpha: .45))),
                 ),
               ),
               Semantics(
@@ -1619,7 +1603,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
                 child: Press(
                   onTap: add,
                   scale: .88,
-                  child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: const Ico('plus', size: 20, color: Colors.white)),
+                  child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Ico('plus', size: 20, color: Z.onPine)),
                 ),
               ),
             ]),
@@ -1628,20 +1612,11 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
         if (p.memos.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10, bottom: 8),
-            child: Wrap(spacing: 6, children: [
-              for (final (k, n, c) in [('all', 'Бүгд', p.memos.length), ('open', 'Хийх', open), ('done', 'Чагталсан', done)])
-                Press(
-                  onTap: () => setState(() => f = k),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 350),
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(color: f == k ? Z.pine : Colors.transparent, borderRadius: BorderRadius.circular(16), border: Border.all(color: f == k ? Z.pine : Z.leafSoft, width: 1.5)),
-                    alignment: Alignment.center,
-                    child: Text.rich(TextSpan(children: [TextSpan(text: '$n '), TextSpan(text: '$c', style: const TextStyle(fontWeight: FontWeight.w800))]), style: Z.ui(size: 12, weight: FontWeight.w700, color: f == k ? Colors.white : Z.pine)),
-                  ),
-                ),
-            ]),
+            child: Seg(
+              items: [('all', 'Бүгд · ${p.memos.length}'), ('open', 'Хийх · $open'), ('done', 'Чагталсан · $done')],
+              value: f,
+              onChanged: (k) => setState(() => f = k),
+            ),
           ),
         AnimatedSize(
           duration: const Duration(milliseconds: 420),
@@ -1667,7 +1642,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
-      decoration: BoxDecoration(color: x.done ? Colors.white.withValues(alpha: .6) : Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: x.done ? Z.card.withValues(alpha: .6) : Z.card, borderRadius: BorderRadius.circular(16)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Semantics(
           button: true,
@@ -1689,7 +1664,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
               width: 28, height: 28,
               decoration: BoxDecoration(color: x.done ? Z.pine : Colors.transparent, borderRadius: BorderRadius.circular(9), border: Border.all(color: x.done ? Z.pine : Z.leaf, width: 2)),
               alignment: Alignment.center,
-              child: AnimatedScale(scale: x.done ? 1 : 0, duration: const Duration(milliseconds: 400), curve: Z.spring, child: const Ico('check', size: 16, color: Colors.white)),
+              child: AnimatedScale(scale: x.done ? 1 : 0, duration: const Duration(milliseconds: 400), curve: Z.spring, child: Ico('check', size: 16, color: Z.onPine)),
             ),
           ),
         ),
@@ -1750,10 +1725,10 @@ class FriendsSection extends StatelessWidget {
           child: Container(
             width: size, height: size,
             decoration: BoxDecoration(
-              color: add ? Colors.transparent : Colors.white,
+              color: add ? Colors.transparent : Z.card,
               shape: BoxShape.circle,
-              border: Border.all(color: add ? Z.leaf : Colors.white, width: add ? 2 : 3),
-              boxShadow: add ? null : const [BoxShadow(color: Color(0x240F4C17), blurRadius: 16, offset: Offset(0, 8))],
+              border: Border.all(color: add ? Z.leaf : Z.card, width: add ? 2 : 3),
+              boxShadow: add ? null : const [BoxShadow(color: Color(0x24070F36), blurRadius: 16, offset: Offset(0, 8))],
             ),
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
@@ -1771,7 +1746,7 @@ class FriendsSection extends StatelessWidget {
                 av(pic, add: add, pending: pending),
                 const SizedBox(height: 4),
                 Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, weight: FontWeight.w700)),
-                if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, color: pending ? Z.orange : Z.muted)),
+                if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, color: pending ? Z.orangeDeep : Z.muted)),
               ]),
             ),
           ),
@@ -1786,9 +1761,9 @@ class FriendsSection extends StatelessWidget {
             scale: .97,
             child: Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
               child: Row(children: [
-                const IconTile(icon: 'heart', fg: Color(0xFFD6336C), bg: Color(0xFFFFE3EC), size: 46, radius: 15),
+                IconTile(icon: 'heart', fg: Z.pine, bg: Color(0x59899DFE), size: 46, radius: 15),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1796,7 +1771,7 @@ class FriendsSection extends StatelessWidget {
                     Text('${p.name}-ийн холбоосыг илгээгээд бусад амьтадтай найзлаарай', style: Z.ui(size: 12, color: Z.muted, height: 1.4)),
                   ]),
                 ),
-                const Ico('plus', size: 20, color: Z.pine),
+                Ico('plus', size: 20, color: Z.pine),
               ]),
             ),
           )
@@ -1810,7 +1785,7 @@ class FriendsSection extends StatelessWidget {
                   onTap: () => openRequest(req['id'].toString()),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFFFD0DE), width: 2)),
+                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x80899DFE), width: 2)),
                     child: Row(children: [
                       PetPic(photo: f.ph, k: f.k, size: 44),
                       const SizedBox(width: 10),
@@ -1820,9 +1795,9 @@ class FriendsSection extends StatelessWidget {
                           Text('${f.o} · найз болохыг хүсэж байна', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, color: Z.muted)),
                         ]),
                       ),
-                      Semantics(button: true, label: '${f.n}-ийн хүсэлтээс татгалзах', child: Press(onTap: () => st.respondReq(req['id'].toString(), false), child: Container(width: 40, height: 40, decoration: const BoxDecoration(color: Z.mint, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('close', size: 18, color: Z.muted)))),
+                      Semantics(button: true, label: '${f.n}-ийн хүсэлтээс татгалзах', child: Press(onTap: () => st.respondReq(req['id'].toString(), false), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Z.mint, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('close', size: 18, color: Z.muted)))),
                       const SizedBox(width: 6),
-                      Semantics(button: true, label: '${f.n}-ийн хүсэлтийг зөвшөөрөх', child: Press(onTap: () => st.respondReq(req['id'].toString(), true), child: Container(width: 40, height: 40, decoration: const BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('check', size: 18, color: Colors.white)))),
+                      Semantics(button: true, label: '${f.n}-ийн хүсэлтийг зөвшөөрөх', child: Press(onTap: () => st.respondReq(req['id'].toString(), true), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('check', size: 18, color: Z.onPine)))),
                     ]),
                   ),
                 ),
@@ -1831,7 +1806,7 @@ class FriendsSection extends StatelessWidget {
           SizedBox(
             height: 104,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(top: 4), children: [
-              fcard('Нэмэх', '', const Ico('plus', size: 22, color: Z.pine), () => openShare(p), add: true),
+              fcard('Нэмэх', '', Ico('plus', size: 22, color: Z.pine), () => openShare(p), add: true),
               for (final (i, (req, f)) in fr.friends.indexed) ...[const SizedBox(width: 10), fcard(f.n, f.o.isNotEmpty ? f.o : st.petBy(f.k).n, PetPic(photo: f.ph, k: f.k, size: 56), () => openFriendCloud(req['id'].toString()), i: i + 1)],
               for (final (i, (req, f)) in fr.outgoing.indexed) ...[const SizedBox(width: 10), fcard(f.n, 'Хүлээгдэж буй', PetPic(photo: f.ph, k: f.k, size: 56), () => openFriendCloud(req['id'].toString()), pending: true, i: fr.friends.length + i + 1)],
             ]),
@@ -1912,9 +1887,9 @@ class _PetEditState extends State<_PetEdit> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 height: 48,
-                decoration: BoxDecoration(color: sex == s ? Z.pine : Colors.white, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: sex == s ? Z.pine : Z.card, borderRadius: BorderRadius.circular(16)),
                 alignment: Alignment.center,
-                child: Text(s, style: Z.ui(size: 14, weight: FontWeight.w700, color: sex == s ? Colors.white : Z.pine)),
+                child: Text(s, style: Z.ui(size: 14, weight: FontWeight.w700, color: sex == s ? Z.onPine : Z.pine)),
               ),
             ),
           ),

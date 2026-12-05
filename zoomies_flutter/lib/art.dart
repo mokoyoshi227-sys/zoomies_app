@@ -9,52 +9,69 @@ String _paws(String fill, String line) =>
     '<g><ellipse cx="100" cy="206" rx="30" ry="18" fill="$fill"/><path d="M89 213v8M100 214v9M111 213v8" stroke="$line" stroke-width="3" stroke-linecap="round"/></g>'
     '<g><ellipse cx="200" cy="206" rx="30" ry="18" fill="$fill"/><path d="M189 213v8M200 214v9M211 213v8" stroke="$line" stroke-width="3" stroke-linecap="round"/></g>';
 
-/// The dog peeking over a ledge (y = 200). Split into head and paws so the head can rise on its own.
-String dogHeadSvg({bool sad = false}) {
+/// One peeking head split into layers (back to front) on the same 300x200 canvas, so the ears can
+/// wiggle, the eyes blink and a tear roll on their own. Ear pivots and the eye line are in canvas units.
+typedef HeadLayers = ({String back, String earL, String earR, String face, String eyes, String? tear, double eyeY, double earLx, double earRx, double earY});
+
+String _svg(String body) => '<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">$body</svg>';
+
+/// The dog peeking over a ledge (y = 200); the paws are drawn separately so the head can rise on its own.
+HeadLayers dogHead({bool sad = false}) {
   final brows = sad
       ? '<path d="M104 106 Q118 99 131 92 M169 92 Q182 99 196 106" stroke="#B7742C" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
       : '<path d="M104 98 Q117 89 131 96 M169 96 Q183 89 196 98" stroke="#B7742C" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
-  final face = sad
+  final eyes = sad
       ? '<ellipse cx="120" cy="124" rx="11" ry="11.5" fill="#2A1708"/><ellipse cx="180" cy="124" rx="11" ry="11.5" fill="#2A1708"/>'
           '<path d="M107 121 Q120 112 133 121 L133 110 L107 110Z M167 121 Q180 112 193 121 L193 110 L167 110Z" fill="#E8AE5E"/>'
           '<circle cx="117" cy="129" r="3.4" fill="#fff"/><circle cx="177" cy="129" r="3.4" fill="#fff"/>'
-          '<path d="M112 138 Q108 146 112 150 Q116 146 112 138Z" fill="#7CC4F0"/>'
-          '<path d="M135 146 Q150 137 165 146 Q165 159 150 163 Q135 159 135 146Z" fill="#2A1708"/>'
+      : '<ellipse cx="120" cy="120" rx="11.5" ry="12.5" fill="#2A1708"/><ellipse cx="180" cy="120" rx="11.5" ry="12.5" fill="#2A1708"/>'
+          '<circle cx="124.5" cy="115" r="4.2" fill="#fff"/><circle cx="184.5" cy="115" r="4.2" fill="#fff"/>';
+  final mouth = sad
+      ? '<path d="M135 146 Q150 137 165 146 Q165 159 150 163 Q135 159 135 146Z" fill="#2A1708"/>'
           '<ellipse cx="145" cy="146" rx="5" ry="2.4" fill="#fff" opacity=".45"/>'
           '<path d="M150 163 V170 M134 182 Q150 168 166 182" stroke="#2A1708" stroke-width="3" fill="none" stroke-linecap="round"/>'
-      : '<ellipse cx="120" cy="120" rx="11.5" ry="12.5" fill="#2A1708"/><ellipse cx="180" cy="120" rx="11.5" ry="12.5" fill="#2A1708"/>'
-          '<circle cx="124.5" cy="115" r="4.2" fill="#fff"/><circle cx="184.5" cy="115" r="4.2" fill="#fff"/>'
-          '<ellipse cx="101" cy="150" rx="11" ry="6.5" fill="#F28C6B" opacity=".35"/><ellipse cx="199" cy="150" rx="11" ry="6.5" fill="#F28C6B" opacity=".35"/>'
+      : '<ellipse cx="101" cy="150" rx="11" ry="6.5" fill="#F28C6B" opacity=".35"/><ellipse cx="199" cy="150" rx="11" ry="6.5" fill="#F28C6B" opacity=".35"/>'
           '<path d="M135 146 Q150 137 165 146 Q165 159 150 163 Q135 159 135 146Z" fill="#2A1708"/>'
           '<ellipse cx="145" cy="146" rx="5" ry="2.4" fill="#fff" opacity=".45"/>'
           '<path d="M143 174 Q150 194 157 174 Z" fill="#F07A8A"/>'
           '<path d="M150 163 V171 M150 171 Q140 181 130 173 M150 171 Q160 181 170 173" stroke="#2A1708" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  return '<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">'
-      '<ellipse cx="150" cy="240" rx="96" ry="72" fill="#DE9D4C"/>'
-      '<path d="M94 76 C60 78 46 128 56 174 C62 196 86 198 96 178 C104 150 110 108 110 86 Z" fill="#B7742C"/>'
-      '<path d="M206 76 C240 78 254 128 244 174 C238 196 214 198 204 178 C196 150 190 108 190 86 Z" fill="#B7742C"/>'
-      '<path d="M150 40 C202 40 222 82 220 124 C218 170 190 198 150 198 C110 198 82 170 80 124 C78 82 98 40 150 40 Z" fill="#E8AE5E"/>'
-      '<path d="M150 58 C138 58 134 92 140 124 L160 124 C166 92 162 58 150 58 Z" fill="#F4CC8E" opacity=".75"/>'
-      '<ellipse cx="150" cy="162" rx="44" ry="32" fill="#F7DBA9"/>'
-      '$brows$face</svg>';
+  return (
+    back: _svg('<ellipse cx="150" cy="240" rx="96" ry="72" fill="#DE9D4C"/>'),
+    earL: _svg('<path d="M94 76 C60 78 46 128 56 174 C62 196 86 198 96 178 C104 150 110 108 110 86 Z" fill="#B7742C"/>'),
+    earR: _svg('<path d="M206 76 C240 78 254 128 244 174 C238 196 214 198 204 178 C196 150 190 108 190 86 Z" fill="#B7742C"/>'),
+    face: _svg('<path d="M150 40 C202 40 222 82 220 124 C218 170 190 198 150 198 C110 198 82 170 80 124 C78 82 98 40 150 40 Z" fill="#E8AE5E"/>'
+        '<path d="M150 58 C138 58 134 92 140 124 L160 124 C166 92 162 58 150 58 Z" fill="#F4CC8E" opacity=".75"/>'
+        '<ellipse cx="150" cy="162" rx="44" ry="32" fill="#F7DBA9"/>$brows$mouth'),
+    eyes: _svg(eyes),
+    tear: sad ? _svg('<path d="M112 138 Q108 146 112 150 Q116 146 112 138Z" fill="#7CC4F0"/>') : null,
+    eyeY: sad ? 122.0 : 120.0,
+    earLx: 78.5,
+    earRx: 221.5,
+    earY: 85.6,
+  );
 }
 
 String dogPawsSvg() => '<svg viewBox="0 170 300 60" xmlns="http://www.w3.org/2000/svg">${_paws('#E8AE5E', '#B7742C')}</svg>';
 
-String catHeadSvg() => '<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">'
-    '<ellipse cx="150" cy="240" rx="92" ry="66" fill="#EE9A44"/>'
-    '<path d="M80 104 L90 26 L142 70 Z" fill="#EE9A44"/><path d="M92 92 L97 46 L128 72 Z" fill="#F7B8B0"/>'
-    '<path d="M220 104 L210 26 L158 70 Z" fill="#EE9A44"/><path d="M208 92 L203 46 L172 72 Z" fill="#F7B8B0"/>'
-    '<ellipse cx="150" cy="134" rx="84" ry="68" fill="#F2A651"/>'
-    '<path d="M150 70 V94 M134 73 L138 92 M166 73 L162 92 M70 124 H90 M72 140 H90 M230 124 H210 M228 140 H210" stroke="#CF7526" stroke-width="5" stroke-linecap="round"/>'
-    '<ellipse cx="137" cy="164" rx="17" ry="13" fill="#FFF1DE"/><ellipse cx="163" cy="164" rx="17" ry="13" fill="#FFF1DE"/>'
-    '<ellipse cx="114" cy="128" rx="19" ry="20" fill="#B7D44A"/><ellipse cx="186" cy="128" rx="19" ry="20" fill="#B7D44A"/>'
-    '<ellipse cx="114" cy="129" rx="6.5" ry="14" fill="#1C1C14"/><ellipse cx="186" cy="129" rx="6.5" ry="14" fill="#1C1C14"/>'
-    '<circle cx="120" cy="120" r="5" fill="#fff"/><circle cx="192" cy="120" r="5" fill="#fff"/>'
-    '<path d="M142 151 H158 L150 160 Z" fill="#F27C8D" stroke="#F27C8D" stroke-width="3" stroke-linejoin="round"/>'
-    '<path d="M150 160 V165 M150 165 Q143 173 136 167 M150 165 Q157 173 164 167" stroke="#3A2414" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
-    '<path d="M122 162 L80 154 M122 168 L82 172 M178 162 L220 154 M178 168 L218 172" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>'
-    '</svg>';
+HeadLayers catHead() => (
+      back: _svg('<ellipse cx="150" cy="240" rx="92" ry="66" fill="#EE9A44"/>'),
+      earL: _svg('<path d="M80 104 L90 26 L142 70 Z" fill="#EE9A44"/><path d="M92 92 L97 46 L128 72 Z" fill="#F7B8B0"/>'),
+      earR: _svg('<path d="M220 104 L210 26 L158 70 Z" fill="#EE9A44"/><path d="M208 92 L203 46 L172 72 Z" fill="#F7B8B0"/>'),
+      face: _svg('<ellipse cx="150" cy="134" rx="84" ry="68" fill="#F2A651"/>'
+          '<path d="M150 70 V94 M134 73 L138 92 M166 73 L162 92 M70 124 H90 M72 140 H90 M230 124 H210 M228 140 H210" stroke="#CF7526" stroke-width="5" stroke-linecap="round"/>'
+          '<ellipse cx="137" cy="164" rx="17" ry="13" fill="#FFF1DE"/><ellipse cx="163" cy="164" rx="17" ry="13" fill="#FFF1DE"/>'
+          '<path d="M142 151 H158 L150 160 Z" fill="#F27C8D" stroke="#F27C8D" stroke-width="3" stroke-linejoin="round"/>'
+          '<path d="M150 160 V165 M150 165 Q143 173 136 167 M150 165 Q157 173 164 167" stroke="#3A2414" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+          '<path d="M122 162 L80 154 M122 168 L82 172 M178 162 L220 154 M178 168 L218 172" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>'),
+      eyes: _svg('<ellipse cx="114" cy="128" rx="19" ry="20" fill="#B7D44A"/><ellipse cx="186" cy="128" rx="19" ry="20" fill="#B7D44A"/>'
+          '<ellipse cx="114" cy="129" rx="6.5" ry="14" fill="#1C1C14"/><ellipse cx="186" cy="129" rx="6.5" ry="14" fill="#1C1C14"/>'
+          '<circle cx="120" cy="120" r="5" fill="#fff"/><circle cx="192" cy="120" r="5" fill="#fff"/>'),
+      tear: null,
+      eyeY: 128.0,
+      earLx: 111.0,
+      earRx: 189.0,
+      earY: 32.2,
+    );
 
 String catPawsSvg() => '<svg viewBox="0 170 300 60" xmlns="http://www.w3.org/2000/svg">${_paws('#F6B567', '#CF7526')}</svg>';
 

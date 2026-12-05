@@ -89,7 +89,7 @@ class NavBar extends StatelessWidget {
       child: Center(
         child: Container(
           padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(color: Z.pine, borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x5906280A), blurRadius: 34, offset: Offset(0, 14))]),
+          decoration: BoxDecoration(color: Z.bar, borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x59070F36), blurRadius: 34, offset: Offset(0, 14))]),
           child: SizedBox(
             width: 296, height: 42,
             child: Stack(clipBehavior: Clip.none, children: [
@@ -120,7 +120,7 @@ class NavBar extends StatelessWidget {
                           width: 50, height: 42,
                           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                             TweenAnimationBuilder<Color?>(
-                              tween: ColorTween(end: i == k ? Z.pine : const Color(0xFFCFEAC9)),
+                              tween: ColorTween(end: i == k ? Z.navy : const Color(0xCCFFFFFF)),
                               duration: const Duration(milliseconds: 300),
                               builder: (_, c, _) => Ico(items[k].$2, size: 22, color: c),
                             ),
@@ -135,7 +135,7 @@ class NavBar extends StatelessWidget {
                                     constraints: const BoxConstraints(minWidth: 16), height: 16, padding: const EdgeInsets.symmetric(horizontal: 3),
                                     decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(8)),
                                     alignment: Alignment.center,
-                                    child: Text('$unseen', style: Z.ui(size: 10, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                                    child: Text('$unseen', style: Z.ui(size: 10, weight: FontWeight.w800, color: Z.navy, height: 1)),
                                   ),
                                 ),
                               ),
@@ -194,15 +194,15 @@ class _HomeBtnState extends State<_HomeBtn> with SingleTickerProviderStateMixin 
                   width: 68, height: 68,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(begin: Alignment(-.6, -1), end: Alignment(.6, 1), colors: [Color(0xFFFF8A3D), Z.orange, Color(0xFFD9570A)], stops: [0, .6, 1]),
+                    gradient: const LinearGradient(begin: Alignment(-.6, -1), end: Alignment(.6, 1), colors: [Z.orange, Z.orange, Z.orange], stops: [0, .6, 1]),
                     border: Border.all(color: widget.on ? Z.leaf : Colors.transparent, width: 3),
-                    boxShadow: const [BoxShadow(color: Z.pine, spreadRadius: 4), BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 8))],
+                    boxShadow: [BoxShadow(color: Z.bar, spreadRadius: 4), BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 8))],
                   ),
                   alignment: Alignment.center,
                   child: AnimatedBuilder(
                     animation: hop,
                     builder: (_, child) => Transform.translate(offset: Offset(0, -sin(hop.value * pi) * 6), child: child),
-                    child: const Ico('home', size: 33, color: Colors.white),
+                    child: Ico('home', size: 33, color: Z.navy),
                   ),
                 ),
               ),
@@ -212,23 +212,22 @@ class _HomeBtnState extends State<_HomeBtn> with SingleTickerProviderStateMixin 
       );
 }
 
-/// the light green block at the top of every tab
+/// the open header at the top of every tab: a small line, a big title, and buttons on the right
 class TabHeader extends StatelessWidget {
-  const TabHeader({super.key, this.hi = '', required this.title, this.trailing, this.bottom, this.padBottom = 24});
+  const TabHeader({super.key, this.hi = '', required this.title, this.trailing, this.bottom, this.padBottom = 6});
   final String hi, title;
   final Widget? trailing, bottom;
   final double padBottom;
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.vertical(bottom: Radius.circular(34))),
-        padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 14, 20, padBottom),
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 18, 20, padBottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (hi.isNotEmpty) Text(hi.toUpperCase(), style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine.withValues(alpha: .75), spacing: .5)),
-                if (hi.isNotEmpty) const SizedBox(height: 4),
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 25, weight: FontWeight.w700, color: Z.pine, spacing: -.5, height: 1.15)),
+                if (hi.isNotEmpty) Text(hi, style: Z.ui(size: 13.5, weight: FontWeight.w600, color: Z.muted)),
+                if (hi.isNotEmpty) const SizedBox(height: 2),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 30, weight: FontWeight.w800, color: Z.pine, spacing: -1, height: 1.12)),
               ]),
             ),
             ?trailing,
@@ -274,7 +273,7 @@ class _BellBtnState extends State<BellBtn> with SingleTickerProviderStateMixin {
         child: AnimatedBuilder(
           animation: ring,
           builder: (_, child) => Transform.rotate(angle: sin(ring.value * pi * 6) * .35 * (1 - ring.value), alignment: Alignment.topCenter, child: child),
-          child: const Ico('bell', size: 20, color: Z.pine),
+          child: Ico('bell', size: 20, color: Z.pine),
         ),
       );
 }

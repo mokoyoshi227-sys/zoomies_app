@@ -87,7 +87,7 @@ Widget osmCredit() => Align(
         child: Container(
           margin: const EdgeInsets.all(6),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .85), borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(color: Z.card.withValues(alpha: .85), borderRadius: BorderRadius.circular(6)),
           child: Text('© OpenStreetMap', style: Z.ui(size: 10, weight: FontWeight.w600, color: Z.muted)),
         ),
       ),
@@ -110,7 +110,7 @@ class _ZoomBtns extends StatelessWidget {
           for (final (i, d) in [('plus', 1.0), ('minus', -1.0)]) ...[
             Press(
               onTap: () => c.move(c.camera.center, (c.camera.zoom + d).clamp(3, 19)),
-              child: Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: Z.soft(.15)), alignment: Alignment.center, child: Ico(i, size: 18, color: Z.pine)),
+              child: Container(width: 38, height: 38, decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(12), boxShadow: Z.soft(.15)), alignment: Alignment.center, child: Ico(i, size: 18, color: Z.pine)),
             ),
             const SizedBox(height: 6),
           ],
@@ -205,8 +205,8 @@ class _LocSheetState extends State<_LocSheet> {
                 child: Container(
                   height: 38,
                   padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19), boxShadow: Z.soft(.15)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [const Ico('nav', size: 16, color: Z.pine), const SizedBox(width: 6), Text('Миний байршил', style: Z.ui(size: 12.5, weight: FontWeight.w700, color: Z.pine))]),
+                  decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(19), boxShadow: Z.soft(.15)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [Ico('nav', size: 16, color: Z.pine), const SizedBox(width: 6), Text('Миний байршил', style: Z.ui(size: 12.5, weight: FontWeight.w700, color: Z.pine))]),
                 ),
               ),
             ),
@@ -340,7 +340,7 @@ class _MapSheetState extends State<_MapSheet> {
         child: SizedBox(
           height: 300,
           child: loading
-              ? ColoredBox(color: Colors.white, child: Center(child: Text('Газрын зураг ачаалж байна…', style: Z.ui(size: 13, color: Z.muted))))
+              ? ColoredBox(color: Z.card, child: Center(child: Text('Газрын зураг ачаалж байна…', style: Z.ui(size: 13, color: Z.muted))))
               : Stack(children: [
                   FlutterMap(
                     mapController: map,
@@ -350,14 +350,14 @@ class _MapSheetState extends State<_MapSheet> {
                       if (line != null)
                         PolylineLayer(polylines: [
                           Polyline(points: line!, color: Colors.white.withValues(alpha: .9), strokeWidth: 9),
-                          Polyline(points: line!, color: const Color(0xFF2F7FD8), strokeWidth: 5, pattern: ro == null ? StrokePattern.dotted(spacingFactor: 2.5) : const StrokePattern.solid()),
+                          Polyline(points: line!, color: const Color(0xFF070F36), strokeWidth: 5, pattern: ro == null ? StrokePattern.dotted(spacingFactor: 2.5) : const StrokePattern.solid()),
                         ]),
                       MarkerLayer(markers: [
                         if (p != null) Marker(point: p!, width: 42, height: 42, alignment: Alignment.topCenter, child: const MapPin()),
                         if (me != null)
                           Marker(
                             point: me!, width: 22, height: 22,
-                            child: Tooltip(message: 'Та энд байна', child: Container(decoration: BoxDecoration(color: const Color(0xFF2F7FD8), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: Z.soft(.2)))),
+                            child: Tooltip(message: 'Та энд байна', child: Container(decoration: BoxDecoration(color: const Color(0xFF070F36), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: Z.soft(.2)))),
                           ),
                       ]),
                       osmCredit(),
@@ -379,7 +379,7 @@ class _MapSheetState extends State<_MapSheet> {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
               child: routing && line == null
                   ? Text('Зам тооцоолж байна…', style: Z.ui(size: 13, color: Z.muted))
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -398,7 +398,7 @@ class _MapSheetState extends State<_MapSheet> {
       if (widget.sub.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Ico('pin', size: 16, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(widget.sub, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted, height: 1.4)))]),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Ico('pin', size: 16, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(widget.sub, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted, height: 1.4)))]),
         ),
       if (hint.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 10, 4, 0), child: Text(hint, style: Z.ui(size: 12.5, weight: FontWeight.w600, color: Z.muted, height: 1.45))),
       const SizedBox(height: 14),

@@ -57,11 +57,11 @@ final Map<String, String> icons = {
   'check': _s('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3),
   'eye': _s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   'eyeOff': _s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/>'),
-  'star': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="#F26B12" stroke="#F26B12" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  'star': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="#899DFE" stroke="#899DFE" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   'starS': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   'pawF':
       '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="$pawPad"/>${pawToes.map((t) => '<ellipse cx="${t[0]}" cy="${t[1]}" rx="${t[2]}" ry="${t[3]}" transform="rotate(${t[4]} ${t[0]} ${t[1]})"/>').join()}</svg>',
-  'heartF': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#2E9E48"/></svg>',
+  'heartF': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>',
   'paw':
       '<svg viewBox="46.5 40.5 27 27" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><ellipse cx="60" cy="58" rx="7" ry="6"/><circle cx="51.5" cy="50.5" r="3"/><circle cx="57" cy="46" r="3"/><circle cx="63" cy="46" r="3"/><circle cx="68.5" cy="50.5" r="3"/></svg>',
   'dogwalk': _s(
@@ -69,6 +69,8 @@ final Map<String, String> icons = {
   'clock': _s('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   'map': _s('<path d="M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>'),
   'nav': _s('<path d="M3.5 11L20.5 3.5 13 20.5l-2-7.5z"/>'),
+  'sun': _s('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
+  'moon': _s('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   'car': _s('<path d="M3.5 16.5v-4l2.2-5.5h12.6l2.2 5.5v4z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>'),
   'alert': _s('<path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>'),
   'bank': _s('<path d="M3.5 9.5L12 4.5l8.5 5z"/><path d="M5.5 10v7.5M10 10v7.5M14 10v7.5M18.5 10v7.5M3.5 20h17"/>'),

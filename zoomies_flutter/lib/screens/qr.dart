@@ -50,9 +50,9 @@ class QrTab extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(21)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Ico('cart', size: 18, color: Colors.white),
+                    Ico('cart', size: 18, color: Z.navy),
                     const SizedBox(width: 6),
-                    Text('Захиалах', style: Z.ui(size: 14, weight: FontWeight.w700, color: Colors.white)),
+                    Text('Захиалах', style: Z.ui(size: 14, weight: FontWeight.w700, color: Z.navy)),
                   ]),
                 ),
               ),
@@ -211,7 +211,7 @@ class _TagCardState extends State<TagCard> {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Z.card,
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: lost ? const Color(0xFFE5484D) : Colors.transparent, width: 3),
           boxShadow: lost ? const [BoxShadow(color: Color(0x26E5484D), blurRadius: 24, offset: Offset(0, 8))] : Z.soft(),
@@ -231,7 +231,7 @@ class _Report extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-      decoration: BoxDecoration(color: r['seen'] == true ? Z.mint : const Color(0xFFFFF1E2), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: r['seen'] == true ? Z.mint : const Color(0x33899DFE), borderRadius: BorderRadius.circular(16)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -249,7 +249,7 @@ class _Report extends StatelessWidget {
                   if (hasSpot)
                     GestureDetector(
                       onTap: () => foundMap(r),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [const Ico('pin', size: 14, color: Z.orange), const SizedBox(width: 4), Text('Газрын зураг', style: link.copyWith(color: Z.orangeDeep))]),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [Ico('pin', size: 14, color: Z.orangeDeep), const SizedBox(width: 4), Text('Газрын зураг', style: link.copyWith(color: Z.orangeDeep))]),
                     ),
                 ]),
               ),
@@ -267,7 +267,7 @@ class _Report extends StatelessWidget {
                 await sb.from('found_reports').delete().eq('id', r['id']);
               } catch (_) {}
             },
-            child: const SizedBox(width: 34, height: 34, child: Center(child: Ico('close', size: 15, color: Z.muted))),
+            child: SizedBox(width: 34, height: 34, child: Center(child: Ico('close', size: 15, color: Z.muted))),
           ),
         ),
       ]),
@@ -309,18 +309,6 @@ Future<void> openFound(String id) async {
 /* ---------- a printable tag, 1080×1920: "found me?", the photo, the name, a big QR and the logo ---------- */
 RRect _rr(double x, double y, double w, double h, double r) => RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r));
 
-void _paw(Canvas g, double x, double y, double s, double a, Paint p) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
-  g.scale(s);
-  g.drawOval(Rect.fromCenter(center: const Offset(0, 6), width: 14, height: 12), p);
-  for (final o in const [Offset(-8.5, -1.5), Offset(-3, -6), Offset(3, -6), Offset(8.5, -1.5)]) {
-    g.drawCircle(o, 3, p);
-  }
-  g.restore();
-}
-
 Future<void> downloadTag(Pet p, void Function(bool) busy) async {
   busy(true);
   try {
@@ -335,102 +323,50 @@ Future<void> downloadTag(Pet p, void Function(bool) busy) async {
 }
 
 Future<Uint8List> tagImage(Pet p) async {
-  await GoogleFonts.pendingFonts([GoogleFonts.fredoka(fontWeight: FontWeight.w600), GoogleFonts.montserrat(fontWeight: FontWeight.w800), GoogleFonts.montserrat(fontWeight: FontWeight.w700)]);
+  await GoogleFonts.pendingFonts([GoogleFonts.manrope(fontWeight: FontWeight.w800), GoogleFonts.manrope(fontWeight: FontWeight.w700)]);
   const wd = 1080.0, ht = 1920.0;
   final rec = ui.PictureRecorder();
   final g = Canvas(rec);
-  // deep green, a glow behind the photo, faint paw prints in the margins
-  g.drawRect(const Rect.fromLTWH(0, 0, wd, ht), Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(500, ht), const [Color(0xFF17602A), Color(0xFF0F4C17), Color(0xFF0B3D12)], const [0, .55, 1]));
-  g.drawRect(const Rect.fromLTWH(0, 0, wd, ht), Paint()..shader = ui.Gradient.radial(const Offset(540, 360), 640, const [Color(0x4DA8E09E), Color(0x00A8E09E)]));
-  final pawP = Paint()..color = const Color(0x1AA8E09E);
-  for (final (x, y, a) in const [(78.0, 200.0, -.4), (1004.0, 170.0, .5), (70.0, 560.0, .3), (1010.0, 600.0, -.3), (96.0, 1150.0, -.2), (990.0, 1240.0, .4)]) {
-    _paw(g, x, y, 2.6, a, pawP);
-  }
+  paintPage(g, const Size(wd, ht), blue: const Offset(1020, 110), blueR: 300, lime: const Offset(30, 1560), limeR: 250);
 
-  // "Та намайг олчихлоо." in an orange pill
+  // "Та намайг олчихлоо." in a navy pill, a lime paw in front
   const pill = 'Та намайг олчихлоо.';
-  final pillStyle = GoogleFonts.montserrat(fontSize: 38, fontWeight: FontWeight.w800, color: Colors.white);
-  final pw = (TextPainter(text: TextSpan(text: pill, style: pillStyle), textDirection: TextDirection.ltr)..layout()).width + 76;
-  g.drawRRect(_rr(540 - pw / 2, 58, pw, 76, 38), Paint()
-    ..color = const Color(0x40000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
-  g.drawRRect(_rr(540 - pw / 2, 52, pw, 76, 38), Paint()..color = Z.orange);
-  drawText(g, pill, pillStyle, const Offset(540, 90));
+  final pillStyle = GoogleFonts.manrope(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white);
+  final pw = textW(pill, pillStyle) + 150;
+  g.drawRRect(_rr(540 - pw / 2, 58, pw, 92, 46), Paint()..color = Z.navy);
+  g.drawCircle(Offset(540 - pw / 2 + 50, 104), 32, Paint()..color = Z.lime);
+  await drawSvg(g, icons['pawF']!.replaceAll('currentColor', '#070F36'), Rect.fromCircle(center: Offset(540 - pw / 2 + 50, 104), radius: 18));
+  drawText(g, pill, pillStyle, Offset(540 + 38, 104));
 
-  // the photo in a tilted white frame, paw badge on the corner
-  const fw = 600.0, fh = 440.0, pad = 18.0;
-  g.save();
-  g.translate(540, 380);
-  g.rotate(-.035);
-  g.drawRRect(_rr(-fw / 2, -fh / 2 + 18, fw, fh, 40), Paint()
-    ..color = const Color(0x59000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
-  g.drawRRect(_rr(-fw / 2, -fh / 2, fw, fh, 40), Paint()..color = Colors.white);
-  const iw = fw - pad * 2, ih = fh - pad * 2, ix = -iw / 2, iy = -ih / 2;
-  g.save();
-  g.clipRRect(_rr(ix, iy, iw, ih, 26));
-  g.drawRect(const Rect.fromLTWH(ix, iy, iw, ih), Paint()..color = Z.leaf);
-  final img = await loadUiImage(p.photo.isNotEmpty ? p.photo : st.petBy(p.k).asset);
-  if (img != null) {
-    final w0 = img.width.toDouble(), h0 = img.height.toDouble();
-    final s = p.photo.isNotEmpty ? max(iw / w0, ih / h0) : min(iw * .7 / w0, ih * .8 / h0);
-    final w = w0 * s, h = h0 * s;
-    g.drawImageRect(img, Rect.fromLTWH(0, 0, w0, h0), Rect.fromLTWH(ix + (iw - w) / 2, iy + (ih - h) / 2, w, h), Paint()..filterQuality = FilterQuality.high);
-  }
-  g.restore();
-  const bx = fw / 2 - 14, by = fh / 2 - 14;
-  g.drawCircle(const Offset(bx, by + 6), 48, Paint()
-    ..color = const Color(0x40000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
-  g.drawCircle(const Offset(bx, by), 48, Paint()..color = Colors.white);
-  await drawSvg(g, icons['pawF']!.replaceAll('currentColor', '#F26B12'), Rect.fromCenter(center: const Offset(bx, by), width: 58, height: 58));
-  g.restore();
-
-  // name
-  drawText(g, p.name, GoogleFonts.fredoka(fontSize: 100, fontWeight: FontWeight.w600, color: Colors.white), const Offset(540, 690), maxWidth: 940, shadows: const [Shadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 4))]);
+  // the photo card with the name on it
+  paintCard(g, const Rect.fromLTWH(90, 196, 900, 640), 60);
+  const ph = Rect.fromLTWH(108, 214, 864, 604);
+  final onPhoto = await paintPhoto(g, p, ph, 46);
+  await paintPawBadge(g, Offset(ph.right - 56, ph.top + 56), 34, onPhoto);
+  drawText(g, p.name, GoogleFonts.manrope(fontSize: 104, fontWeight: FontWeight.w800, color: onPhoto ? Colors.white : Z.navy, letterSpacing: -3), Offset(ph.left + 44, ph.bottom - 84), maxWidth: 780, align: TextAlign.left);
 
   // the QR, as big as fits, on a white card
-  const box = 820.0, qx = (wd - box) / 2, qy = 770.0;
-  g.drawRRect(_rr(qx, qy + 14, box, box, 56), Paint()
-    ..color = const Color(0x4D000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
-  g.drawRRect(_rr(qx, qy, box, box, 56), Paint()..color = Colors.white);
+  const box = 780.0, qx = (wd - box) / 2, qy = 884.0;
+  paintCard(g, const Rect.fromLTWH(qx, qy, box, box), 56);
   drawQr(g, tagUrl(p.tag), const Rect.fromLTWH(qx, qy, box, box));
 
   // the note shrinks to fit on one line rather than being cut off
   const note = 'Та камераараа уншуулаад эзэнд минь мэдэгдээрэй.';
   var nf = 40.0;
-  while (nf > 28 && (TextPainter(text: TextSpan(text: note, style: GoogleFonts.montserrat(fontSize: nf, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout()).width > 980) {
+  while (nf > 28 && textW(note, GoogleFonts.manrope(fontSize: nf, fontWeight: FontWeight.w700)) > 960) {
     nf--;
   }
-  drawText(g, note, GoogleFonts.montserrat(fontSize: nf, fontWeight: FontWeight.w700, color: Colors.white), const Offset(540, 1655));
+  drawText(g, note, GoogleFonts.manrope(fontSize: nf, fontWeight: FontWeight.w700, color: Z.navy), const Offset(540, 1726));
 
-  // wavy green strip: the white logo on the left, the tag code on the right
-  const sy = 1740.0;
-  final wave = Path()
-    ..moveTo(0, ht)
-    ..lineTo(0, sy);
-  for (var x = 0.0; x < wd; x += 120) {
-    wave
-      ..quadraticBezierTo(x + 30, sy - 22, x + 60, sy)
-      ..quadraticBezierTo(x + 90, sy + 22, x + 120, sy);
-  }
-  wave
-    ..lineTo(wd, ht)
-    ..close();
-  g.drawPath(wave, Paint()..color = const Color(0xFF22722C));
-  const mid = (sy + ht) / 2 + 6;
-  final logo = await loadUiImage('assets/img/logo-white.png');
-  if (logo != null) {
-    const lw = 330.0;
-    final lh = lw * logo.height / logo.width;
-    g.drawImageRect(logo, Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()), Rect.fromLTWH(72, mid - lh / 2, lw, lh), Paint()..filterQuality = FilterQuality.high);
-  }
+  // a navy bar at the bottom: the logo on the left, the tag code on the right
+  const by = 1786.0, bh = 100.0, mid = by + bh / 2;
+  g.drawRRect(_rr(60, by, 960, bh, bh / 2), Paint()..color = Z.navy);
+  await paintLogo(g, 110, mid + 2, 250, Colors.white);
   final code = _tagPretty(p.tag);
-  final codeStyle = GoogleFonts.montserrat(fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white);
-  final cw = (TextPainter(text: TextSpan(text: code, style: codeStyle), textDirection: TextDirection.ltr)..layout()).width + 48;
-  g.drawRRect(_rr(wd - 72 - cw, mid - 32, cw, 64, 32), Paint()..color = const Color(0x24FFFFFF));
-  drawText(g, code, codeStyle, Offset(wd - 72 - cw / 2, mid + 1));
+  final codeStyle = GoogleFonts.manrope(fontSize: 32, fontWeight: FontWeight.w800, color: Z.lime, letterSpacing: 2);
+  final cw = textW(code, codeStyle) + 52;
+  g.drawRRect(_rr(1020 - 22 - cw, mid - 31, cw, 62, 31), Paint()..color = const Color(0x1FFFFFFF));
+  drawText(g, code, codeStyle, Offset(1020 - 22 - cw / 2, mid + 1));
 
   final pic = rec.endRecording();
   final out = await pic.toImage(wd.toInt(), ht.toInt());
@@ -536,7 +472,7 @@ class _TagPageState extends State<_TagPage> {
                     Center(
                       child: Container(
                         width: 180, height: 180,
-                        decoration: BoxDecoration(color: Z.leaf, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 6), boxShadow: Z.soft(.12)),
+                        decoration: BoxDecoration(color: Z.leaf, shape: BoxShape.circle, border: Border.all(color: Z.card, width: 6), boxShadow: Z.soft(.12)),
                         clipBehavior: Clip.antiAlias,
                         child: photo.isNotEmpty ? netOrData(photoUrl(photo)) : Padding(padding: const EdgeInsets.all(26), child: PetTypePic(type.k)),
                       ),
@@ -545,7 +481,7 @@ class _TagPageState extends State<_TagPage> {
                     Text(_s(d['name']), textAlign: TextAlign.center, style: GoogleFonts.fredoka(fontSize: 38, fontWeight: FontWeight.w600, color: Z.pine)),
                     const SizedBox(height: 8),
                     Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-                      for (final t in tags) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)), child: Text(t, style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine))),
+                      for (final t in tags) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(99)), child: Text(t, style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine))),
                     ]),
                     const SizedBox(height: 12),
                     Text('${_s(d['owner_name'])}-ийн тэжээвэр. Олсонд баярлалаа!', textAlign: TextAlign.center, style: Z.ui(size: 14.5, color: Z.muted)),
@@ -560,7 +496,7 @@ class _TagPageState extends State<_TagPage> {
                           ? Container(
                               key: const ValueKey('done'),
                               padding: const EdgeInsets.all(22),
-                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+                              decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
                               child: Column(children: [
                                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                                   Text('Баярлалаа! ', style: Z.h(size: 20)),
