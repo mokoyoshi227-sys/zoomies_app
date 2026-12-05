@@ -22,6 +22,8 @@ Future<void> main() async {
   if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
   if (hash.isNotEmpty) clearHash();
+  // a phone that used the old web app: its login and saved data move over before anything reads them
+  migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
   await Supabase.initialize(url: sbUrl, publishableKey: sbKey);
   await st.init();
   // dark mode: the saved choice (light until it is switched on)

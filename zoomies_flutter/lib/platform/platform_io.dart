@@ -16,3 +16,6 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 }
 
 const isWeb = false;
+
+/// only the web app took over data from the old web app
+void migrateOldStorage(String authKey) {}

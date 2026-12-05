@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
@@ -32,3 +33,24 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 }
 
 const isWeb = true;
+
+/// The old web app (before this one, at the same address) kept its data in localStorage under
+/// 'zoomies.…' and its login under 'zoomies.auth'. This app reads its data through shared_preferences
+/// ('flutter.' + key, the value JSON-encoded) and its login from [authKey]. Copied once, the first time
+/// this app opens on a phone, so moving over keeps the login, pets, notes, cart and food tracker.
+void migrateOldStorage(String authKey) {
+  try {
+    final s = web.window.localStorage;
+    final keys = [for (var i = 0; i < s.length; i++) s.key(i)].whereType<String>().toList();
+    for (final k in keys) {
+      if (!k.startsWith('zoomies.') || k.startsWith('zoomies.admin')) continue;
+      final v = s.getItem(k);
+      if (v == null) continue;
+      if (k == 'zoomies.auth') {
+        if (s.getItem(authKey) == null) s.setItem(authKey, v);
+      } else if (s.getItem('flutter.$k') == null) {
+        s.setItem('flutter.$k', jsonEncode(v));
+      }
+    }
+  } catch (_) {}
+}
