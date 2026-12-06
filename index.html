@@ -15,9 +15,25 @@
   <!-- the same manifest address as the old web app, so phones that added it to the home screen keep it -->
   <link rel="manifest" href="manifest.webmanifest">
   <title>Zoomies</title>
-  <style>html,body{margin:0;background:#F5F5F7}</style>
+  <style>
+    html,body{margin:0;height:100%;background:#F5F5F7}
+    html.dark,html.dark body{background:#0A0F26}
+    /* shown until the app draws its first frame: the same icon on the same colour as the phone's own
+       start screen, so the hand-over is seamless (and that start screen goes away as soon as this paints) */
+    #boot{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:inherit;transition:opacity .25s}
+    #boot img{width:112px;height:112px}
+    #boot.out{opacity:0;pointer-events:none}
+  </style>
+  <script>try { if (localStorage.getItem('flutter.zoomies.dark') === 'true') document.documentElement.className = 'dark'; } catch (_) {}</script>
 </head>
 <body>
+  <div id="boot"><img src="icons/icon-512.png" alt=""></div>
+  <script>
+    addEventListener('flutter-first-frame', () => {
+      const b = document.getElementById('boot');
+      if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 300); }
+    }, { once: true });
+  </script>
   <script>
     // push notifications, and the hand-over from the old web app's offline copy (see sw.js)
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

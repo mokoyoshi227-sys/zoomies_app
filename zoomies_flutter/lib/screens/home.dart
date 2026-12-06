@@ -906,6 +906,9 @@ class _RoundBtn extends StatelessWidget {
       );
 }
 
+/// the colour of a log type's marks (chart bars, the dot on its tile): navy disappears on a dark page, so lime there
+Color _mark(String k) => Z.dark ? Z.lime : Color(ht[k]!.c);
+
 class _StatTile extends StatelessWidget {
   const _StatTile({required this.k, required this.value, required this.unit, required this.sub});
   final String k, unit, sub;
@@ -916,7 +919,7 @@ class _StatTile extends StatelessWidget {
         decoration: BoxDecoration(color: Z.mint, borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: Color(ht[k]!.c), shape: BoxShape.circle)),
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: _mark(k), shape: BoxShape.circle)),
             const SizedBox(width: 6),
             Flexible(child: Text(ht[k]!.n.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Z.muted, spacing: .4))),
           ]),
@@ -1000,7 +1003,7 @@ class _Chart extends StatelessWidget {
               key: ValueKey('${hp.mode}${per.from}$k'),
               tween: Tween(begin: 0, end: 1),
               duration: Duration(milliseconds: 700 + n * (hp.mode == 'month' ? 12 : 30)),
-              builder: (_, g, _) => CustomPaint(size: Size(w, h), painter: _Bars(vals, top, Color(ht[k]!.c), bar, g, hp.mode == 'month' ? [1, 5, 10, 15, 20, 25, n] : List.generate(12, (i) => i + 1))),
+              builder: (_, g, _) => CustomPaint(size: Size(w, h), painter: _Bars(vals, top, _mark(k), bar, g, hp.mode == 'month' ? [1, 5, 10, 15, 20, 25, n] : List.generate(12, (i) => i + 1))),
             ),
           );
         }),

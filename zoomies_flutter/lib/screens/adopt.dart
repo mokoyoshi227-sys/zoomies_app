@@ -426,7 +426,7 @@ class _AdoptSheetState extends State<_AdoptSheet> {
     return SheetBody(title: _s(a['name']), children: [
       ClipRRect(borderRadius: BorderRadius.circular(26), child: AspectRatio(aspectRatio: 4 / 3, child: _AdPic(a))),
       const SizedBox(height: 12),
-      // the facts in one pastel strip: an icon in a white circle, the value, and what it is
+      // the facts in one pastel strip: an icon in a white circle, what it is, and the value
       Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         decoration: BoxDecoration(color: Z.limeSoft, borderRadius: BorderRadius.circular(24)),
@@ -441,8 +441,8 @@ class _AdoptSheetState extends State<_AdoptSheet> {
                   child: Ico(switch (k) { 'Төрөл' => 'paw', 'Хүйс' => 'heart', 'Нас' => 'cal', _ => 'tag' }, size: 19, color: Z.pine),
                 ),
                 const SizedBox(height: 6),
-                Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13.5, weight: FontWeight.w800, color: Z.pine)),
                 Text(k, style: Z.ui(size: 11, weight: FontWeight.w600, color: Z.muted)),
+                Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13.5, weight: FontWeight.w800, color: Z.pine)),
               ]),
             ),
         ]),
