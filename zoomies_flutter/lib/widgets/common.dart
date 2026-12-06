@@ -516,13 +516,15 @@ class _FieldBoxState extends State<FieldBox> with SingleTickerProviderStateMixin
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) {
+    final dense = DenseFields.of(context);
+    return AnimatedBuilder(
         animation: shake,
         builder: (_, child) => Transform.translate(offset: Offset(sin(shake.value * pi * 5) * 6 * (1 - shake.value), 0), child: child),
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: dense ? 8 : 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (widget.label.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6, left: 2), child: Text(widget.label, style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted))),
+            if (widget.label.isNotEmpty) Padding(padding: EdgeInsets.only(bottom: dense ? 4 : 6, left: 2), child: Text(widget.label, style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted))),
             widget.child,
             AnimatedSize(
               duration: const Duration(milliseconds: 300),
@@ -534,9 +536,19 @@ class _FieldBoxState extends State<FieldBox> with SingleTickerProviderStateMixin
           ]),
         ),
       );
+  }
 }
 
-InputDecoration zInput({String hint = '', bool bad = false, Color? fill, Widget? suffix}) => InputDecoration(
+/// Makes the fields below it a little shorter, for screens that have to fit in a small phone.
+class DenseFields extends InheritedWidget {
+  const DenseFields({super.key, required this.dense, required super.child});
+  final bool dense;
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<DenseFields>()?.dense ?? false;
+  @override
+  bool updateShouldNotify(DenseFields old) => old.dense != dense;
+}
+
+InputDecoration zInput({String hint = '', bool bad = false, Color? fill, Widget? suffix, bool dense = false}) => InputDecoration(
       hintText: hint,
       hintStyle: Z.ui(size: 15, weight: FontWeight.w500, color: Z.pine.withValues(alpha: .45)),
       filled: true,
@@ -544,7 +556,7 @@ InputDecoration zInput({String hint = '', bool bad = false, Color? fill, Widget?
       isDense: true,
       counterText: '',
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 12 : 15),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: bad ? Z.danger : Colors.transparent, width: 2)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: bad ? Z.danger : Z.pine, width: 2)),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -585,7 +597,7 @@ class ZField extends StatelessWidget {
           textInputAction: action,
           onSubmitted: onSubmit,
           style: Z.ui(size: 15, weight: FontWeight.w500),
-          decoration: zInput(hint: hint, bad: bad, fill: fill, suffix: suffix),
+          decoration: zInput(hint: hint, bad: bad, fill: fill, suffix: suffix, dense: DenseFields.of(context)),
         ),
       );
 }

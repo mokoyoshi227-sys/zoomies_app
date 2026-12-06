@@ -12,6 +12,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/pup.dart';
 import 'map.dart';
 import 'shell.dart';
 
@@ -876,7 +877,8 @@ class _CartState extends State<_Cart> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(children: [
-            const SizedBox(width: 180, child: _SadDog()),
+            // the puppy from the app icon, sad over the empty basket
+            const PeekPup(width: 210, sad: true),
             const SizedBox(height: 10),
             Text('Сагс хоосон байна', style: Z.h()),
             const SizedBox(height: 6),
@@ -1050,22 +1052,6 @@ class _CartState extends State<_Cart> {
       ZButton('Захиалах · ${fmt(t.total)}', icon: 'arrow', busy: busy, onTap: submit),
     ]);
   }
-}
-
-class _SadDog extends StatelessWidget {
-  const _SadDog();
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 300 / 230,
-        child: LayoutBuilder(builder: (_, c) {
-          final w = c.maxWidth;
-          // the head sighs behind the ledge, the paws rest on it
-          return Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: 0, right: 0, top: 0, child: PetHead(cat: false, sad: true, width: w)),
-            Positioned(left: 0, right: 0, top: w * 170 / 300, child: SvgArt(dogPawsSvg(), width: w)),
-          ]);
-        }),
-      );
 }
 
 /// − n + in a white pill

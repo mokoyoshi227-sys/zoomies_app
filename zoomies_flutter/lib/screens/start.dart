@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../art.dart';
 import '../icons.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/pup.dart';
 import 'sheets.dart' show openPrivacy, showIncoming;
 
 /* ---------- opening animation ---------- */
@@ -44,19 +45,148 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
 }
 
 /* ---------- welcome ---------- */
+/// a rectangle whose top edge bows upward: the middle is at the top, the sides [bulge] lower
+class _Dome extends CustomClipper<Path> {
+  const _Dome(this.bulge);
+  final double bulge;
+  @override
+  Path getClip(Size s) => Path()
+    ..moveTo(0, bulge)
+    ..quadraticBezierTo(s.width / 2, -bulge, s.width, bulge)
+    ..lineTo(s.width, s.height)
+    ..lineTo(0, s.height)
+    ..close();
+  @override
+  bool shouldReclip(_Dome old) => old.bulge != bulge;
+}
+
+/// The app's strong points, one at a time: they slide on by themselves every few seconds, and can be
+/// swiped by hand (which restarts the timer). It goes round endlessly.
+class _Perks extends StatefulWidget {
+  const _Perks();
+  static const items = [
+    ('heart', 'Эрүүл мэндийн тэмдэглэл', 'Хооллолт, алхалт, эм, вакциныг нэг дор бүртгэж, цагт нь сануулна.'),
+    ('bowl', 'Хоол дуусахаас өмнө', 'Уут дуусахаас хэдэн хоногийн өмнө сануулж, нэг товчоор дахин захиална.'),
+    ('truck', 'Гэрт нь хүргэнэ', 'Хоол, тоглоом, хэрэгслээ захиалж, од цуглуулан хөнгөлөлт аваарай.'),
+    ('clinic', 'Ойрын мал эмнэлэг', 'Газрын зургаас эмнэлгээ олоод, цагаа шууд захиална.'),
+    ('adopt', 'Үрчлэлт', 'Шинэ гэр хайж буй амьтадтай танилцаж, гэр бүлдээ аваарай.'),
+    ('qr', 'QR хүзүүвч', 'Алдагдвал олсон хүн уншуулахад танд шууд мэдэгдэл ирнэ.'),
+  ];
+  @override
+  State<_Perks> createState() => _PerksState();
+}
+
+class _PerksState extends State<_Perks> {
+  static const n = 6; // _Perks.items.length
+  final pages = PageController(initialPage: n * 500);
+  int at = 0;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+  }
+
+  void _restart() {
+    timer?.cancel();
+    timer = Timer.periodic(const Duration(milliseconds: 3600), (_) {
+      if (pages.hasClients && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) pages.nextPage(duration: const Duration(milliseconds: 650), curve: Z.ease);
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget slide(int i) {
+      final (icon, title, text) = _Perks.items[i];
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Row(children: [
+          IconTile(icon: icon, fg: Z.navy, bg: i.isEven ? Z.lime : const Color(0xFF899DFE), size: 70, radius: 22),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // a long title shrinks a little rather than being cut off
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, maxLines: 1, style: Z.ui(size: 19, weight: FontWeight.w800, color: Z.ink, spacing: -.3))),
+              const SizedBox(height: 5),
+              Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15, color: Z.muted, height: 1.4)),
+            ]),
+          ),
+        ]),
+      );
+    }
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: min(480.0, MediaQuery.sizeOf(context).width),
+        height: 138,
+        child: Column(children: [
+          Expanded(
+            child: NotificationListener<ScrollStartNotification>(
+              // a swipe by hand: wait a full interval before sliding on again
+              onNotification: (e) {
+                if (e.dragDetails != null) _restart();
+                return false;
+              },
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}),
+                child: PageView.builder(
+                  controller: pages,
+                  onPageChanged: (p) => setState(() => at = p % n),
+                  itemBuilder: (_, p) => slide(p % n),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // which one is showing
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < n; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                curve: Z.ease,
+                width: i == at ? 22 : 8, height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(color: i == at ? Z.pine : Z.pine.withValues(alpha: .18), borderRadius: BorderRadius.circular(4)),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
 class Welcome extends StatelessWidget {
   const Welcome({super.key});
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.of(context).padding;
+    final h = MediaQuery.sizeOf(context).height;
+    // the white dome: its middle is a little above 57% of the screen (higher on a short screen, so the
+    // perks above the buttons get at least 150 px), its sides [bulge] lower
+    final top = min(h * .57, h - pad.bottom - 34 - 108 - 10 - 150 - 22);
+    const bulge = 40.0;
     return ColoredBox(
       color: Z.welcome,
       child: Stack(fit: StackFit.expand, children: [
-        Rise(ms: 1600, dy: 30, child: Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter)),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.66, .8, 1], colors: [Color(0x00070F36), Color(0x4D070F36), Color(0x9E070F36)]),
-          ),
+        // the photo fills the part above the dome, so the dog stays in view
+        Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: Rise(ms: 1600, dy: 30, child: Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter))),
+        Positioned(
+          left: 0, right: 0, bottom: 0, height: h - top,
+          child: Rise(delay: 500, ms: 900, dy: 40, child: ClipPath(clipper: const _Dome(bulge), child: ColoredBox(color: Z.card))),
+        ),
+        // what the app does, on the white dome above the buttons (the buttons take about 108 px)
+        Positioned(
+          left: 0, right: 0, top: top + bulge * .55, bottom: pad.bottom + 34 + 108 + 10,
+          child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: const Rise(delay: 900, ms: 800, dy: 20, child: _Perks()))),
         ),
         Center(
           child: ConstrainedBox(
@@ -79,70 +209,13 @@ class Welcome extends StatelessWidget {
                   delay: 1200,
                   ms: 800,
                   child: Column(children: [
-                    TextLink('Бүртгэлтэй юу? ', bold: 'Нэвтрэх', color: Colors.white, onTap: () => st.go('login')),
+                    TextLink('Бүртгэлтэй юу? ', bold: 'Нэвтрэх', onTap: () => st.go('login')),
                     const SizedBox(height: 14),
                     SwipeButton('Бүртгэл үүсгэх', onConfirm: () => st.go('signup')),
                   ]),
                 ),
               ]),
             ),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-/* ---------- peeking pets ---------- */
-class Peek extends StatefulWidget {
-  const Peek({super.key, required this.cat, this.delay = 150, this.width = 170, this.sad = false});
-  final bool cat, sad;
-  final int delay;
-  final double width;
-  @override
-  State<Peek> createState() => _PeekState();
-}
-
-class _PeekState extends State<Peek> with TickerProviderStateMixin {
-  late final up = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
-  late final paws = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(Duration(milliseconds: widget.delay), () => mounted ? up.forward() : null);
-    Future.delayed(Duration(milliseconds: widget.delay + 400), () => mounted ? paws.forward() : null);
-  }
-
-  @override
-  void dispose() {
-    up.dispose();
-    paws.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = widget.width, h = w * 230 / 300;
-    return SizedBox(
-      width: w, height: h,
-      child: Stack(clipBehavior: Clip.none, children: [
-        // the head rises from behind the ledge; once up it blinks, tilts and wiggles its ears
-        Positioned(
-          left: 0, right: 0, top: 0, height: w * 200 / 300,
-          child: ClipRect(
-            child: AnimatedBuilder(
-              animation: up,
-              builder: (_, child) => Transform.translate(offset: Offset(0, (1 - Z.spring.transform(up.value)) * w * .7), child: child),
-              child: PetHead(cat: widget.cat, sad: widget.sad, width: w, moveDelay: Duration(milliseconds: widget.delay + 1450)),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0, right: 0, top: w * 170 / 300,
-          child: AnimatedBuilder(
-            animation: paws,
-            builder: (_, child) => Opacity(opacity: paws.value.clamp(0, 1), child: Transform.translate(offset: Offset(0, (1 - Z.spring.transform(paws.value)) * -14), child: child)),
-            child: SvgArt(widget.cat ? catPawsSvg() : dogPawsSvg(), width: w),
           ),
         ),
       ]),
@@ -162,7 +235,11 @@ class _Steps extends StatelessWidget {
       ]);
 }
 
-/// header + peeking pets + white form card: shared by sign up and log in
+/// header + peeking puppy + white form card: shared by sign up and log in.
+///
+/// It always fits the screen, so the page never scrolls: the card sits at the bottom at its own height,
+/// and the puppy takes whatever room is left above it (hiding when there is too little). On short
+/// screens the fields and the header get tighter, and if even that is not enough the form shrinks.
 class _AuthFrame extends StatelessWidget {
   const _AuthFrame({required this.title, required this.text, required this.form, this.steps});
   final String title, text;
@@ -170,58 +247,78 @@ class _AuthFrame extends StatelessWidget {
   final int? steps;
   @override
   Widget build(BuildContext context) {
-    final pad = MediaQuery.of(context).padding;
+    final pad = MediaQuery.paddingOf(context);
+    final kb = MediaQuery.viewInsetsOf(context).bottom; // the on-screen keyboard
     return ColoredBox(
       color: Z.mint,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height),
-              child: IntrinsicHeight(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(20, pad.top + 12, 20, 0),
-                    child: Row(children: [
-                      CircleBtn(icon: 'back', label: 'Буцах', onTap: () => st.go('welcome', back: true)),
-                      const Spacer(),
-                      if (steps != null) _Steps(steps!),
-                    ]),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, style: Z.ui(size: 28, weight: FontWeight.w600, color: Z.ink, spacing: -.5)),
-                      const SizedBox(height: 8),
-                      Text(text, style: Z.ui(size: 14, color: Z.muted, height: 1.5)),
-                    ]),
-                  ),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: SizedBox(
-                      height: 130,
-                      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Transform.translate(offset: const Offset(9, 17), child: const Peek(cat: false, width: 170)),
-                        Transform.translate(offset: const Offset(-9, 17), child: const Peek(cat: true, width: 170, delay: 450)),
-                      ]),
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .06), blurRadius: 30, offset: const Offset(0, -10))]),
-                      padding: EdgeInsets.fromLTRB(22, 38, 22, 28 + pad.bottom),
-                      child: form,
-                    ),
-                  ),
+          child: LayoutBuilder(builder: (context, box) {
+            final w = box.maxWidth, h = box.maxHeight - kb;
+            final dense = h < 760, tight = h < 620;
+            final head = Padding(
+              padding: EdgeInsets.fromLTRB(20, pad.top + (dense ? 8 : 12), 20, 0),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  CircleBtn(icon: 'back', label: 'Буцах', onTap: () => st.go('welcome', back: true)),
+                  const Spacer(),
+                  if (steps != null) _Steps(steps!),
                 ]),
-              ),
-            ),
-          ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(4, dense ? 8 : 14, 4, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: Z.ui(size: dense ? 24 : 28, weight: FontWeight.w600, color: Z.ink, spacing: -.5)),
+                    if (!tight) ...[
+                      SizedBox(height: dense ? 4 : 8),
+                      Text(text, style: Z.ui(size: dense ? 13 : 14, color: Z.muted, height: 1.45)),
+                    ],
+                  ]),
+                ),
+              ]),
+            );
+            final card = Container(
+              decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .06), blurRadius: 30, offset: const Offset(0, -10))]),
+              padding: EdgeInsets.fromLTRB(20, dense ? 28 : 34, 20, (dense ? 14 : 20) + (kb > 0 ? 0 : pad.bottom)),
+              // the last resort on a very small screen: the form shrinks rather than scroll
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: w - 40, child: DenseFields(dense: dense, child: form))),
+            );
+            return CustomMultiChildLayout(
+              delegate: _AuthLayout(kb: kb, maxPup: min(300.0, w * .76)),
+              children: [
+                LayoutId(id: 'head', child: head),
+                LayoutId(id: 'card', child: card),
+                // last, so it is drawn over the card and its paws hang over the card's edge
+                LayoutId(id: 'pup', child: const IgnorePointer(child: PeekPup())),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
+}
+
+/// header at the top, card at the bottom (above the keyboard), the puppy as big as fits in between
+class _AuthLayout extends MultiChildLayoutDelegate {
+  _AuthLayout({required this.kb, required this.maxPup});
+  final double kb, maxPup;
+  @override
+  void performLayout(Size size) {
+    final w = size.width, h = size.height - kb;
+    final head = layoutChild('head', BoxConstraints.tightFor(width: w));
+    final card = layoutChild('card', BoxConstraints(minWidth: w, maxWidth: w, maxHeight: max(0.0, h - head.height)));
+    final top = h - card.height;
+    positionChild('head', Offset.zero);
+    positionChild('card', Offset(0, top));
+    var pw = min(maxPup, (top - head.height - 6) / PeekPup.edge);
+    if (pw < 96) pw = 0; // too small to be cute: leave it out
+    layoutChild('pup', BoxConstraints.tight(Size(pw, pw * PeekPup.aspect)));
+    positionChild('pup', Offset((w - pw) / 2, top - pw * PeekPup.edge));
+  }
+
+  @override
+  bool shouldRelayout(_AuthLayout old) => old.kb != kb || old.maxPup != maxPup;
 }
 
 String _authMsg(Object e) => e is AuthException ? '${e.code ?? ''} ${e.message}' : e.toString();
@@ -329,9 +426,13 @@ class _SignUpState extends State<SignUp> {
       steps: 1,
       form: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          ZField(key: ValueKey('n$tries'), label: 'Таны нэр', controller: name, hint: 'Жишээ: Болормаа', fill: Z.mint, bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false)),
+          // name and phone share a row, so the form fits a small phone without scrolling
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: ZField(key: ValueKey('n$tries'), label: 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false))),
+            const SizedBox(width: 10),
+            Expanded(child: ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: bad['phone'] == true, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => bad['phone'] = false))),
+          ]),
           ZField(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', fill: Z.mint, keyboard: TextInputType.emailAddress, bad: bad['email'] == true, error: err['email'] ?? 'Имэйл хаяг буруу байна. Жишээ: bolor@mail.mn', autofill: const [AutofillHints.email], onChanged: (_) => setState(() => bad['email'] = false)),
-          ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: bad['phone'] == true, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => bad['phone'] = false)),
           ZField(
             key: ValueKey('w$tries'), label: 'Нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', fill: Z.mint, obscure: !show, bad: bad['pass'] == true, error: err['pass'] ?? 'Нууц үг хамгийн багадаа 6 тэмдэгттэй байна.',
             autofill: const [AutofillHints.newPassword], onChanged: (_) => setState(() => bad['pass'] = false), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
