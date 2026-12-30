@@ -62,12 +62,15 @@ class _ShellState extends State<Shell> {
   }
 }
 
-/// the dark green bottom bar with the big orange Home button in the middle
+/// the bottom bar: the full width of the screen, round at the top, with a dip in the middle where the violet Home button sits
 class NavBar extends StatelessWidget {
   const NavBar({super.key});
-  static const items = [('shop', 'shop', 'Дэлгүүр'), ('qr', 'qr', 'QR хүзүүвч'), ('home', 'home', 'Нүүр'), ('vets', 'clinic', 'Малын эмнэлэг, эмч'), ('adopt', 'adopt', 'Үрчлэлт')];
+  static const items = [('shop', 'shop', 'Дэлгүүр', 'Дэлгүүр'), ('qr', 'qr', 'QR', 'QR хүзүүвч'), ('vets', 'clinic', 'Эмнэлэг', 'Малын эмнэлэг, эмч'), ('adopt', 'adopt', 'Үрчлэлт', 'Үрчлэлт')];
 
-  void tap(String k) {
+  /// the bar without the phone's own strip below it, and how far the button stands out above it
+  static const height = 64.0, rise = 30.0, button = 62.0;
+
+  static void tap(String k) {
     closeSheet();
     if (st.tab == k) {
       final c = tabScroll[k]!;
@@ -79,78 +82,139 @@ class NavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pad = MediaQuery.of(context).padding.bottom;
+    final low = MediaQuery.of(context).padding.bottom * .75; // the home line of a phone without buttons may sit close to the names
     final unseen = st.found.where((r) => r['seen'] != true).length;
-    final i = Store.tabs.indexOf(st.tab);
-    // positions: 50 + 4 + 50 + 4 + (6 + 68 + 6) + 4 + 50 + 4 + 50, inside 5px padding
-    const xs = [0.0, 54.0, 0.0, 192.0, 246.0];
-    return Padding(
-      padding: EdgeInsets.only(bottom: 30 + pad),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(color: Z.bar, borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x59070F36), blurRadius: 34, offset: Offset(0, 14))]),
-          child: SizedBox(
-            width: 296, height: 42,
-            child: Stack(clipBehavior: Clip.none, children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 500),
-                curve: Z.spring,
-                left: i == 2 ? 123.0 : xs[i], top: 0,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 300),
-                  opacity: i == 2 ? 0 : 1,
-                  child: Container(width: 50, height: 42, decoration: BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.circular(21))),
-                ),
+    Widget item(int k) => Expanded(child: _NavItem(icon: items[k].$2, text: items[k].$3, label: items[k].$4, on: st.tab == items[k].$1, badge: k == 1 ? unseen : 0, onTap: () => tap(items[k].$1)));
+    return SizedBox(
+      height: rise + height + low,
+      child: CustomPaint(
+        painter: _BarShape(Z.bar, Z.line, Z.shade(.10)),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Stack(alignment: Alignment.topCenter, children: [
+              Positioned(
+                left: 4, right: 4, top: rise, height: height,
+                child: Row(children: [item(0), item(1), const SizedBox(width: 86), item(2), item(3)]),
               ),
-              Row(children: [
-                for (var k = 0; k < items.length; k++) ...[
-                  if (k > 0) const SizedBox(width: 4),
-                  if (k == 2)
-                    _HomeBtn(on: i == 2, onTap: () => tap('home'))
-                  else
-                    Semantics(
-                      button: true,
-                      selected: i == k,
-                      label: items[k].$3,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => tap(items[k].$1),
-                        child: SizedBox(
-                          width: 50, height: 42,
-                          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                            TweenAnimationBuilder<Color?>(
-                              tween: ColorTween(end: i == k ? Z.navy : const Color(0xCCFFFFFF)),
-                              duration: const Duration(milliseconds: 300),
-                              builder: (_, c, _) => Ico(items[k].$2, size: 22, color: c),
-                            ),
-                            if (k == 1)
-                              Positioned(
-                                top: 3, right: 7,
-                                child: AnimatedScale(
-                                  scale: unseen > 0 ? 1 : 0,
-                                  duration: const Duration(milliseconds: 400),
-                                  curve: Z.spring,
-                                  child: Container(
-                                    constraints: const BoxConstraints(minWidth: 16), height: 16, padding: const EdgeInsets.symmetric(horizontal: 3),
-                                    decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(8)),
-                                    alignment: Alignment.center,
-                                    child: Text('$unseen', style: Z.ui(size: 10, weight: FontWeight.w800, color: Z.navy, height: 1)),
-                                  ),
-                                ),
-                              ),
-                          ]),
-                        ),
-                      ),
-                    ),
-                ],
-              ]),
+              Positioned(top: 0, child: _HomeBtn(on: st.tab == 'home', onTap: () => tap('home'))),
             ]),
           ),
         ),
       ),
     );
   }
+}
+
+class _BarShape extends CustomPainter {
+  const _BarShape(this.fill, this.line, this.shadow);
+  final Color fill, line, shadow;
+
+  Path shape(Size s) {
+    const top = NavBar.rise, r = 26.0; // r: the bar's own corners
+    const n = NavBar.button / 2 + 7, e = 14.0; // the dip follows the button at 7 px; e: how round its two edges are
+    const cy = NavBar.button / 2 - top; // the button's middle, below the bar's upper edge
+    final cx = s.width / 2, dx = sqrt((n + e) * (n + e) - (e - cy) * (e - cy));
+    final tx = n * dx / (n + e), ty = top + cy + n * (e - cy) / (n + e);
+    return Path()
+      ..moveTo(0, s.height)
+      ..lineTo(0, top + r)
+      ..arcToPoint(const Offset(r, top), radius: const Radius.circular(r))
+      ..lineTo(cx - dx, top)
+      ..arcToPoint(Offset(cx - tx, ty), radius: const Radius.circular(e))
+      ..arcToPoint(Offset(cx + tx, ty), radius: const Radius.circular(n), clockwise: false)
+      ..arcToPoint(Offset(cx + dx, top), radius: const Radius.circular(e))
+      ..lineTo(s.width - r, top)
+      ..arcToPoint(Offset(s.width, top + r), radius: const Radius.circular(r))
+      ..lineTo(s.width, s.height)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = shape(s);
+    c.drawPath(p.shift(const Offset(0, -3)), Paint()..color = shadow..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
+    c.drawPath(p, Paint()..color = fill);
+    c.drawPath(p, Paint()..color = line..style = PaintingStyle.stroke..strokeWidth = 1);
+  }
+
+  /// only the bar itself takes touches: beside the button, above the bar, the page is still there
+  @override
+  bool hitTest(Offset position) => position.dy > NavBar.rise;
+
+  @override
+  bool shouldRepaint(_BarShape o) => o.fill != fill || o.line != line || o.shadow != shadow;
+}
+
+/// the icons of the open tab are filled; `BG` is the bar's colour, for the marks inside them
+const _filled = {
+  'shop': '<g fill="currentColor" stroke="currentColor"><path d="M4 9l1.5-5h13L20 9a2.7 2.7 0 0 1-1.5 2.4V20h-13v-8.6A2.7 2.7 0 0 1 4 9z"/></g><path d="M5.6 12.1a3 3 0 0 0 3.7-1.5 3 3 0 0 0 5.4 0 3 3 0 0 0 3.7 1.5" fill="none" stroke="BG" stroke-width="1.5"/><path d="M10 21v-4.8h4V21z" fill="BG"/>',
+  'qr': '<g fill="currentColor" stroke="currentColor"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z"/><path d="M14 20h1M20 14v1"/></g><path d="M7 6.99v.02M17 6.99v.02M7 16.99v.02" stroke="BG" stroke-width="2.4" stroke-linecap="round"/>',
+  'clinic': '<path d="M4 20.5V9.5L12 4l8 5.5v11z" fill="currentColor" stroke="currentColor"/><path d="M12 10v6.5M8.75 13.25h6.5" stroke="BG"/>',
+  'adopt': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor" stroke="currentColor"/><path d="M9.2 11.9l2 2 3.7-3.9" fill="none" stroke="BG"/>',
+  'home': '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="currentColor" stroke="currentColor"/>',
+};
+
+class _NavIcon extends StatelessWidget {
+  const _NavIcon(this.name, {required this.on, required this.size, required this.color, required this.back});
+  final String name;
+  final bool on;
+  final double size;
+  final Color color, back;
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 320),
+        switchInCurve: Z.spring,
+        transitionBuilder: (c, a) => FadeTransition(opacity: a.drive(CurveTween(curve: const Interval(0, .6))), child: ScaleTransition(scale: Tween(begin: .7, end: 1.0).animate(a), child: c)),
+        child: on
+            ? SvgArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_filled[name]!.replaceAll('currentColor', colorHex(color)).replaceAll('BG', colorHex(back))}</svg>', key: ValueKey('on$color'), width: size, height: size)
+            : Ico(name, key: ValueKey('off$color'), size: size, color: color),
+      );
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.icon, required this.text, required this.label, required this.on, required this.onTap, this.badge = 0});
+  final String icon, text, label;
+  final bool on;
+  final int badge;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Press(
+          onTap: onTap,
+          scale: .92,
+          child: ColoredBox(
+            color: Colors.transparent, // the whole cell takes the touch
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Stack(clipBehavior: Clip.none, children: [
+                _NavIcon(icon, on: on, size: 24, color: Z.pine, back: Z.bar),
+                Positioned(
+                  top: -6, right: -12,
+                  child: AnimatedScale(
+                    scale: badge > 0 ? 1 : 0,
+                    duration: const Duration(milliseconds: 400),
+                    curve: Z.spring,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 17), height: 17, padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(color: Z.chatFill, borderRadius: BorderRadius.circular(9)),
+                      alignment: Alignment.center,
+                      child: Text('$badge', style: Z.ui(size: 10, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: Z.ui(size: 11, weight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Z.pine : Z.muted, height: 1.2)))),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _HomeBtn extends StatefulWidget {
@@ -180,32 +244,17 @@ class _HomeBtnState extends State<_HomeBtn> with SingleTickerProviderStateMixin 
         button: true,
         selected: widget.on,
         label: 'Нүүр: миний тэжээвэр амьтад',
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: SizedBox(
-            width: 68, height: 42,
-            child: OverflowBox(
-              maxHeight: 68,
-              child: Press(
-                onTap: widget.onTap,
-                scale: .9,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 400),
-                  width: 68, height: 68,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(begin: Alignment(-.6, -1), end: Alignment(.6, 1), colors: [Z.orange, Z.orange, Z.orange], stops: [0, .6, 1]),
-                    border: Border.all(color: widget.on ? Z.leaf : Colors.transparent, width: 3),
-                    boxShadow: [BoxShadow(color: Z.bar, spreadRadius: 4), BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 8))],
-                  ),
-                  alignment: Alignment.center,
-                  child: AnimatedBuilder(
-                    animation: hop,
-                    builder: (_, child) => Transform.translate(offset: Offset(0, -sin(hop.value * pi) * 6), child: child),
-                    child: Ico('home', size: 33, color: Z.navy),
-                  ),
-                ),
-              ),
+        child: Press(
+          onTap: widget.onTap,
+          scale: .9,
+          child: Container(
+            width: NavBar.button, height: NavBar.button,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Z.chatFill, boxShadow: [BoxShadow(color: Color(0x33564CD6), blurRadius: 9, offset: Offset(0, 4))]),
+            alignment: Alignment.center,
+            child: AnimatedBuilder(
+              animation: hop,
+              builder: (_, child) => Transform.translate(offset: Offset(0, -sin(hop.value * pi) * 6), child: child),
+              child: _NavIcon('home', on: widget.on, size: 29, color: Colors.white, back: Z.chatFill),
             ),
           ),
         ),

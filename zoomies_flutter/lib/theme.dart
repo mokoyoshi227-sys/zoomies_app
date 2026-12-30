@@ -31,8 +31,8 @@ class Z {
   static Color get limeSoft => dark ? const Color(0xFF282D47) : const Color(0xFFDDF7FF); // pastel tiles
   static Color get blueSoft => dark ? const Color(0xFF1F2752) : const Color(0xFFE5E9FF);
 
-  /// the bottom bar: navy, a little lighter than the page in dark mode so it still stands out
-  static Color get bar => dark ? const Color(0xFF232B57) : navy;
+  /// the bottom bar: white, or in dark mode a little lighter than the page and its boxes, so it still stands out
+  static Color get bar => dark ? const Color(0xFF1D2549) : Colors.white;
 
   /// chats and calls: the violet of their design, one step lighter for the other side's bubbles, and as an ink on the page
   static Color get chat => dark ? const Color(0xFF29245F) : const Color(0xFF564CD6);
