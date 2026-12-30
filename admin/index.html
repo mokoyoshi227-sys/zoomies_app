@@ -228,7 +228,7 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .tools[hidden]{display:none}
 .wp{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:28px; background:#fff; border-radius:24px; padding:24px; box-shadow:var(--shadow); align-items:flex-start}
 .wp-ph{position:relative; flex:none; width:270px; height:584px; border-radius:34px; overflow:hidden; background:var(--navy); box-shadow:0 0 0 7px var(--navy), 0 18px 40px rgba(7,15,54,.22); margin:7px; user-select:none}
-.wp-pic{position:absolute; left:0; top:0; width:270px; height:360px; overflow:hidden; touch-action:none}
+.wp-pic{position:absolute; left:0; top:0; width:270px; height:360px; overflow:hidden; touch-action:none; background:linear-gradient(#3B4FE6,#8293FF)}
 .wp-pic.drag{cursor:grab; background:#fff}
 .wp-pic.drag:active{cursor:grabbing}
 .wp-pic img{position:absolute; max-width:none; pointer-events:none}
@@ -1051,9 +1051,8 @@ const setOrderStatus = async (o, status, btn) => {
 };
 /* ═══════════ the app's start screen photo ═══════════
    One file in the public "catalog" bucket at a fixed address, so no table is needed: the app shows it on its
-   first screen when it is there, and the photo that ships with the app when it is not. Only admins can write it. */
+   first screen when it is there, and a plain blue when it is not. Only admins can write it. */
 const WP = { path:'start/welcome.jpg', w:270, h:360, at:null, loaded:false, img:null, src:'', z:1, x:0, y:0 };
-const WP_DEFAULT = APP + 'assets/assets/img/welcome-dog.jpg';
 const loadWelcomePic = async () => {
   const { data, error } = await sb.storage.from('catalog').list('start', { search:'welcome.jpg' });
   if (error) { toast('Зургийг шалгаж чадсангүй: ' + error.message, true); return; }
@@ -1073,7 +1072,7 @@ const wpZoom = z => {   // keeps the middle of the frame where it is
   WP.z = z; const b = wpScale(); WP.x = WP.w / 2 - cx * b; WP.y = WP.h / 2 - cy * b; wpPlace();
 };
 const drawStart = () => {
-  const now = WP.at ? `<img src="${esc(CAT_URL(WP.path) + '?v=' + encodeURIComponent(WP.at))}" alt="" class="def">` : `<img src="${esc(WP_DEFAULT)}" alt="" class="def">`;
+  const now = WP.at ? `<img src="${esc(CAT_URL(WP.path) + '?v=' + encodeURIComponent(WP.at))}" alt="" class="def">` : '';
   $('#grid').innerHTML = `<div class="wp" id="wp">
     <div class="wp-ph" aria-label="Апп дээр харагдах байдал">
       <div class="wp-pic${WP.img ? ' drag' : ''}" id="wpPic">${WP.img ? `<img src="${WP.src}" alt="" id="wpImg">` : now}</div>
@@ -1085,10 +1084,10 @@ const drawStart = () => {
       <p>Утасны зураг дээр чирж байрлуулна. Амьтны нүүр «Zoomies» бичгийн доор, цагаан хэсгийн дээр байвал хамгийн гоё харагдана.</p>
       <label>Томруулах<input type="range" id="wpZ" min="1" max="3" step="0.01" value="${WP.z}"></label>
       <div class="wp-b"><button type="button" class="btn btn-main" id="wpSave">Хадгалах</button><button type="button" class="btn btn-ghost" id="wpPick">Өөр зураг сонгох</button><button type="button" class="btn btn-ghost" id="wpCancel">Болих</button></div>` : `
-      <h2>${WP.at ? 'Таны оруулсан зураг харагдаж байна' : 'Анхны зураг харагдаж байна'}</h2>
-      <p>Бүртгэлгүй хүн апп-ыг нээхэд хамгийн түрүүнд энэ зургийг харна.</p>
+      <h2>${WP.at ? 'Таны оруулсан зураг харагдаж байна' : 'Зураг оруулаагүй байна'}</h2>
+      <p>Бүртгэлгүй хүн апп-ыг нээхэд хамгийн түрүүнд энэ зургийг харна.${WP.at ? '' : ' Зураг оруулах хүртэл хөх дэвсгэр харагдана.'}</p>
       <ul><li>Босоо зураг тохиромжтой, дор хаяж 1080 × 1440 цэг.</li><li>Дээд хэсэг нь «Zoomies» цагаан бичигт зориулж хоосон, бараандуу байвал сайн.</li><li>Зөвхөн өөрийн авсан эсвэл ашиглах эрхтэй зургаа оруулна уу.</li></ul>
-      <div class="wp-b"><button type="button" class="btn btn-main" id="wpPick">Зураг солих</button>${WP.at ? '<button type="button" class="btn btn-danger" id="wpReset">Анхны зураг руу буцаах</button>' : ''}</div>`}
+      <div class="wp-b"><button type="button" class="btn btn-main" id="wpPick">Зураг солих</button>${WP.at ? '<button type="button" class="btn btn-danger" id="wpReset">Зургийг устгах</button>' : ''}</div>`}
       <input type="file" id="wpFile" accept="image/*" hidden>
     </div></div>`;
   $('#wpPick').onclick = () => $('#wpFile').click();
@@ -1140,11 +1139,11 @@ const wpSave = async () => {
 };
 const wpReset = async () => {
   const b = $('#wpReset');
-  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Дахин дарж буцаана'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Анхны зураг руу буцаах'; }, 3000); return; }
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Дахин дарж устгана'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Зургийг устгах'; }, 3000); return; }
   b.disabled = true;
   const { error } = await sb.storage.from('catalog').remove([WP.path]);
-  if (error) { b.disabled = false; return toast('Буцааж чадсангүй: ' + error.message, true); }
-  WP.at = null; if (st.tab === 'start') drawStart(); toast('Анхны зураг буцаж орлоо.');
+  if (error) { b.disabled = false; return toast('Устгаж чадсангүй: ' + error.message, true); }
+  WP.at = null; if (st.tab === 'start') drawStart(); toast('Зураг устлаа. Одоо хөх дэвсгэр харагдана.');
 };
 
 const render = () => {

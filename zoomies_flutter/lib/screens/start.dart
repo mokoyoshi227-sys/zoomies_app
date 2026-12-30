@@ -175,9 +175,9 @@ class _WelcomePhoto extends StatelessWidget {
     Widget soft(BuildContext _, Widget child, int? frame, bool atOnce) => atOnce ? child : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 500), child: child);
     return ValueListenableBuilder(
       valueListenable: welcomePic,
-      // the app's own photo stays underneath, so nothing shows through while the other one comes in
+      // the icon's blue is underneath: it is all there is when no photo is set or the phone is offline
       builder: (_, pic, _) => Stack(fit: StackFit.expand, children: [
-        Image(image: _ownPhoto, fit: BoxFit.cover, alignment: Alignment.bottomCenter, frameBuilder: soft),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B4FE6), Color(0xFF8293FF)]))),
         if (pic != null)
           Image.memory(
             pic, fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true,
@@ -200,15 +200,11 @@ class _WelcomePhoto extends StatelessWidget {
   }
 }
 
-const _ownPhoto = AssetImage('assets/img/welcome-dog.jpg');
-
 /// Loads and decodes the first screen's photo while the splash is up, so the screen opens with it in place.
 Future<void> readyWelcomePhoto() async {
-  final own = _decode(_ownPhoto); // at the same time: a slow network still has this one to show
   await loadWelcomePic();
   final pic = welcomePic.value;
   if (pic != null) await _decode(MemoryImage(pic));
-  await own;
 }
 
 /// into the image cache; a picture that cannot be read is skipped
@@ -241,7 +237,7 @@ class _Settle extends StatelessWidget {
       );
 }
 
-/// the first screen's photo, when the admin panel has set one (else the one that ships with the app is shown)
+/// the first screen's photo, when the admin panel has set one (else a plain blue is shown)
 final welcomePic = ValueNotifier<Uint8List?>(null);
 Future<void>? _welcomeLoad;
 
@@ -277,7 +273,7 @@ class _WelcomeState extends State<Welcome> {
     return ColoredBox(
       color: Z.card,
       child: Stack(fit: StackFit.expand, children: [
-        // the photo fills the part above the dome, so the dog stays in view
+        // the photo fills the part above the dome, so the pet stays in view
         Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: const _Settle(child: _WelcomePhoto())),
         Positioned(
           left: 0, right: 0, bottom: 0, height: h - top,
