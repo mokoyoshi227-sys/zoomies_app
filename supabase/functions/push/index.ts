@@ -21,10 +21,13 @@ Deno.serve(async (req) => {
   if (error) return new Response(error.message, { status: 500 });
 
   const payload = JSON.stringify({ title: String(msg.title).slice(0, 120), body: String(msg.body ?? '').slice(0, 300), url: msg.url || './', tag: msg.tag || undefined });
+  // a ringing call is only worth hearing about right away; anything else waits for the phone for a day
+  const ringing = String(msg.url ?? '').includes('#call=');
+  const options = ringing ? { TTL: 45, urgency: 'high' as const } : { TTL: 60 * 60 * 24 };
   let sent = 0;
   await Promise.all((subs ?? []).map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, options);
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

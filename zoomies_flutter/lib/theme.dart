@@ -34,6 +34,13 @@ class Z {
   /// the bottom bar: navy, a little lighter than the page in dark mode so it still stands out
   static Color get bar => dark ? const Color(0xFF232B57) : navy;
 
+  /// chats and calls: the violet of their design, one step lighter for the other side's bubbles, and as an ink on the page
+  static Color get chat => dark ? const Color(0xFF29245F) : const Color(0xFF564CD6);
+  static Color get chatSoft => dark ? const Color(0xFF3E3889) : const Color(0xFF6E64E8);
+  static Color get chatInk => dark ? const Color(0xFFA9A2FF) : const Color(0xFF564CD6);
+  static const chatFill = Color(0xFF564CD6);
+  static const online = Color(0xFF3DDC5B);
+
   static const leaf = lime;
   static const leafSoft = Color(0xB3BEF0FF);
 

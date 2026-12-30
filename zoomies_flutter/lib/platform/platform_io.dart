@@ -1,6 +1,9 @@
-import 'dart:typed_data';
+import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:video_player/video_player.dart';
 
 String initialHash() => '';
 void clearHash() {}
@@ -22,3 +25,86 @@ void onNotificationTap(void Function(String url) f) {}
 
 /// only the web app took over data from the old web app
 void migrateOldStorage(String authKey) {}
+
+/* ---------- notifications while the app is closed ---------- */
+// the installed Android app needs Google's service for this (not set up); the web app does it through the browser
+String pushState(String user) => '';
+String pushOwner() => '';
+void pushMark(String user) {}
+Future<({String endpoint, String p256dh, String auth})?> pushOn(String key, {bool ask = true}) async => null;
+Future<String> pushOff() async => '';
+
+/* ---------- sound and video ---------- */
+
+/// plays one sound; [onTick] gets the second it is at and whether it is playing
+class SoundBox {
+  SoundBox({this.loop = false});
+  final bool loop;
+  void Function(double at, bool playing)? onTick;
+  void Function()? onEnd;
+  VideoPlayerController? _c;
+  String _src = '';
+  bool _ended = false;
+
+  Future<bool> play(String url, {double from = 0, double rate = 1}) => _play(url, () => VideoPlayerController.networkUrl(Uri.parse(url)), from, rate);
+  Future<bool> playAsset(String asset) => _play(asset, () => VideoPlayerController.asset(asset, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true)), 0, 1);
+
+  Future<bool> _play(String src, VideoPlayerController Function() make, double from, double rate) async {
+    try {
+      if (_src != src || _c == null) {
+        await _c?.dispose();
+        _src = src;
+        final c = _c = make();
+        await c.initialize();
+        if (_c != c) return false;
+        await c.setLooping(loop);
+        c.addListener(() => _tick(c));
+      }
+      final c = _c!;
+      _ended = false;
+      await c.setPlaybackSpeed(rate);
+      await c.seekTo(Duration(milliseconds: (from * 1000).round()));
+      await c.play();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _tick(VideoPlayerController c) {
+    final v = c.value;
+    onTick?.call(v.position.inMilliseconds / 1000, v.isPlaying);
+    if (!loop && v.isCompleted && !_ended) {
+      _ended = true;
+      onEnd?.call();
+    }
+  }
+
+  void rate(double r) => _c?.setPlaybackSpeed(r);
+  void seek(double s) => _c?.seekTo(Duration(milliseconds: (s * 1000).round()));
+  void pause() => _c?.pause();
+  void dispose() {
+    _c?.dispose();
+    _c = null;
+    _src = '';
+  }
+}
+
+/// how long and how big a video is (w, h, dur); empty when the phone cannot read it
+Future<Map<String, dynamic>> videoInfo(String path, Uint8List bytes, String mime) async {
+  final c = VideoPlayerController.file(File(path));
+  try {
+    await c.initialize().timeout(const Duration(seconds: 9));
+    final v = c.value;
+    return {'w': v.size.width, 'h': v.size.height, 'dur': v.duration.inMilliseconds / 1000};
+  } catch (_) {
+    return {};
+  } finally {
+    unawaited(c.dispose());
+  }
+}
+
+/// where a voice recording is written
+String recordPath() => '${Directory.systemTemp.path}/zoomies-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+void buzz(List<int> pattern) => HapticFeedback.vibrate();

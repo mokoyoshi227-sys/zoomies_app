@@ -1,6 +1,10 @@
-import 'dart:js_interop';
+import 'dart:async';
 import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui_web' as ui_web;
 
 import 'package:web/web.dart' as web;
 
@@ -64,5 +68,175 @@ void migrateOldStorage(String authKey) {
         s.setItem('flutter.$k', jsonEncode(v));
       }
     }
+  } catch (_) {}
+}
+
+/* ---------- notifications while the app is closed (Web Push) ---------- */
+const _pushItem = 'zoomies_push'; // whose notifications this browser gets; without a dot, so migrateOldStorage leaves it alone
+
+/// who turned notifications on here ('' = nobody)
+String pushOwner() {
+  try {
+    return web.window.localStorage.getItem(_pushItem) ?? '';
+  } catch (_) {
+    return '';
+  }
+}
+
+void pushMark(String user) {
+  try {
+    user.isEmpty ? web.window.localStorage.removeItem(_pushItem) : web.window.localStorage.setItem(_pushItem, user);
+  } catch (_) {}
+}
+
+/// 'on' or 'off' for [user]; 'denied' (blocked in the phone's settings); 'install' (an iPhone allows it only from
+/// the Home Screen); '' where it is not possible at all
+String pushState(String user) {
+  final nav = web.window.navigator, js = nav as JSObject;
+  if (!js.has('serviceWorker') || !globalContext.has('PushManager') || !globalContext.has('Notification')) {
+    final ios = RegExp('iP(hone|ad|od)').hasMatch(nav.userAgent) || (nav.userAgent.contains('Macintosh') && nav.maxTouchPoints > 1);
+    return ios && !web.window.matchMedia('(display-mode: standalone)').matches ? 'install' : '';
+  }
+  final p = web.Notification.permission;
+  if (p == 'denied') return 'denied';
+  return p == 'granted' && user.isNotEmpty && pushOwner() == user ? 'on' : 'off';
+}
+
+/// signs this browser up and returns where to send; null if it was not allowed. The question must come first:
+/// an iPhone only shows it straight from a tap
+Future<({String endpoint, String p256dh, String auth})?> pushOn(String key, {bool ask = true}) async {
+  final p = ask ? (await web.Notification.requestPermission().toDart).toDart : web.Notification.permission;
+  if (p != 'granted') return null;
+  final want = base64Url.decode(base64Url.normalize(key));
+  final reg = await web.window.navigator.serviceWorker.ready.toDart.timeout(const Duration(seconds: 12));
+  var sub = await reg.pushManager.getSubscription().toDart;
+  final have = sub?.options.applicationServerKey?.toDart.asUint8List();
+  if (sub != null && (have == null || base64Url.encode(have) != base64Url.encode(want))) {
+    await sub.unsubscribe().toDart; // made with an older key: nothing sent now would reach it
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe(web.PushSubscriptionOptionsInit(userVisibleOnly: true, applicationServerKey: want.toJS)).toDart;
+  String part(String name) => base64Url.encode(sub!.getKey(name)!.toDart.asUint8List()).replaceAll('=', '');
+  return (endpoint: sub.endpoint, p256dh: part('p256dh'), auth: part('auth'));
+}
+
+/// stops them on this browser and returns the address that was used, so the server can forget it too
+Future<String> pushOff() async {
+  final reg = await web.window.navigator.serviceWorker.ready.toDart.timeout(const Duration(seconds: 4));
+  final sub = await reg.pushManager.getSubscription().toDart;
+  if (sub == null) return '';
+  final e = sub.endpoint;
+  await sub.unsubscribe().toDart;
+  return e;
+}
+
+/* ---------- sound and video ---------- */
+
+
+/// plays one sound; [onTick] gets the second it is at and whether it is playing
+class SoundBox {
+  SoundBox({this.loop = false});
+  final bool loop;
+  void Function(double at, bool playing)? onTick;
+  void Function()? onEnd;
+  web.HTMLAudioElement? _a;
+  final _subs = <StreamSubscription<web.Event>>[];
+
+  /// false when the browser did not allow it (nobody has touched the page yet) or the file cannot be played here
+  Future<bool> play(String url, {double from = 0, double rate = 1}) async {
+    final a = _a ??= _make();
+    if (a.src != url) {
+      a.src = url;
+      a.load();
+    }
+    a
+      ..loop = loop
+      ..playbackRate = rate;
+    try {
+      if ((a.currentTime - from).abs() > .3) a.currentTime = from;
+    } catch (_) {}
+    try {
+      await a.play().toDart;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> playAsset(String asset) => play(Uri.base.resolve(ui_web.assetManager.getAssetUrl(asset)).toString());
+
+  web.HTMLAudioElement _make() {
+    final a = web.HTMLAudioElement();
+    void tick(web.Event _) => onTick?.call(a.currentTime, !a.paused);
+    _subs.addAll([
+      const web.EventStreamProvider<web.Event>('timeupdate').forTarget(a).listen(tick),
+      const web.EventStreamProvider<web.Event>('play').forTarget(a).listen(tick),
+      const web.EventStreamProvider<web.Event>('pause').forTarget(a).listen(tick),
+      const web.EventStreamProvider<web.Event>('ended').forTarget(a).listen((_) => onEnd?.call()),
+    ]);
+    return a;
+  }
+
+  void rate(double r) => _a?.playbackRate = r;
+  void seek(double s) => _a?.currentTime = s;
+  void pause() => _a?.pause();
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _a?.pause();
+    _a?.removeAttribute('src');
+    _a = null;
+  }
+}
+
+/// how long and how big a video is, with a small picture from it (w, h, dur, thumb); empty when the browser cannot read it
+Future<Map<String, dynamic>> videoInfo(String path, Uint8List bytes, String mime) async {
+  final url = web.URL.createObjectURL(web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime)));
+  final v = web.HTMLVideoElement()
+    ..muted = true
+    ..preload = 'auto'
+    ..setAttribute('playsinline', '');
+  Future<void> on(String e) => web.EventStreamProvider<web.Event>(e).forTarget(v).first;
+  final out = <String, dynamic>{};
+  try {
+    await Future(() async {
+      final ready = on('loadeddata');
+      v.src = url;
+      v.load();
+      v.play().toDart.then((_) => v.pause(), onError: (_) {}); // iPhones read the first frame only once it plays
+      await ready;
+      final d = v.duration;
+      out.addAll({'w': v.videoWidth, 'h': v.videoHeight, if (d.isFinite && d > 0) 'dur': d});
+      if (d.isFinite && d > .4) {
+        final there = on('seeked');
+        v.currentTime = min(1, d / 3);
+        await there;
+      }
+      for (final (side, q) in [(320, .6), (240, .5), (160, .4)]) {
+        final k = min(1.0, side / max(v.videoWidth, v.videoHeight));
+        final c = web.HTMLCanvasElement()
+          ..width = max(1, (v.videoWidth * k).round())
+          ..height = max(1, (v.videoHeight * k).round());
+        (c.getContext('2d') as web.CanvasRenderingContext2D).drawImage(v, 0, 0, c.width, c.height);
+        final t = c.toDataURL('image/jpeg', q.toJS).split(',').last;
+        if (t.length <= 30000) {
+          out['thumb'] = t;
+          break;
+        }
+      }
+    }).timeout(const Duration(seconds: 9));
+  } catch (_) {}
+  v.removeAttribute('src');
+  web.URL.revokeObjectURL(url);
+  return out;
+}
+
+/// where a voice recording is written (the browser keeps it in memory)
+String recordPath() => '';
+
+void buzz(List<int> pattern) {
+  try {
+    web.window.navigator.vibrate(pattern.map((x) => x.toJS).toList().toJS);
   } catch (_) {}
 }

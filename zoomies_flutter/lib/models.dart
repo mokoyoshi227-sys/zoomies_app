@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'config.dart';
 import 'util.dart';
 
@@ -106,15 +108,82 @@ class PetCard {
   factory PetCard.ofPet(Pet p, String owner) => PetCard(id: p.id, n: p.name, k: p.k, s: p.sex, b: p.birth, br: p.breed, w: p.weight, o: owner, ph: p.photo);
 }
 
-/// One message in a chat between two friends' pets. [at] is the server's time as text (exact, for loading
-/// older ones); [state] tells how a message written on this phone is doing: ok, sending or failed.
+/// One message in a chat. [thread] is the chat it is in: a friendship's id or a group's. [at] is the server's
+/// time as text (exact, for loading older ones); [state] tells how a message written on this phone is doing:
+/// ok, sending or failed. [kind]: text, sticker, image, video, voice, file, call or note (a line about the group).
 class ChatMsg {
-  ChatMsg({required this.id, required this.thread, required this.pet, required this.text, required this.at, this.deleted = false, this.read = false, this.state = 'ok'});
-  final String id, thread, pet;
+  ChatMsg({required this.id, required this.thread, required this.pet, required this.text, required this.at, this.deleted = false, this.read = false, this.state = 'ok', this.kind = 'text', this.media, this.bytes, this.mime = '', this.ext = ''});
+  final String id, thread, pet, kind;
   String text, at, state;
   bool deleted, read;
+
+  /// about its file: path, name, size, mime, dur, w, h, wave, thumb; about a call: video, out, dur
+  Map<String, dynamic>? media;
+
+  /// the file itself, on the phone that sends it
+  Uint8List? bytes;
+  final String mime, ext;
+
   int get time => parseTime(at);
-  factory ChatMsg.fromRow(Map r) => ChatMsg(id: _s(r['id']), thread: _s(r['thread']), pet: _s(r['from_pet']), text: _s(r['body']), at: _s(r['created_at']), deleted: _b(r['deleted']), read: r['read_at'] != null);
+  String get path => _s(media?['path']);
+  String get name => _s(media?['name']);
+  double get dur => (media?['dur'] as num?)?.toDouble() ?? 0;
+  factory ChatMsg.fromRow(Map r) => ChatMsg(
+      id: _s(r['id']), thread: _s(r['thread'] ?? r['grp']), pet: _s(r['from_pet']), text: _s(r['body']), at: _s(r['created_at']), deleted: _b(r['deleted']), read: r['read_at'] != null,
+      kind: r['kind'] == null ? 'text' : _s(r['kind']), media: r['media'] is Map ? Map<String, dynamic>.from(r['media'] as Map) : null);
+
+  /// one line for the chat list, the bell and notifications
+  String get line => deleted ? 'Устгасан мессеж' : lineOf(kind, text, media);
+  static String lineOf(String kind, String text, Map? media) => switch (kind) {
+        'image' => text.isEmpty ? 'Зураг' : text,
+        'video' => text.isEmpty ? 'Бичлэг' : text,
+        'voice' => 'Дуут мессеж',
+        'file' => _s(media?['name']).isEmpty ? 'Файл' : _s(media?['name']),
+        'call' => callLine(media),
+        _ => text,
+      };
+  static String callLine(Map? m) {
+    final what = m?['video'] == true ? 'Видео дуудлага' : 'Дуудлага';
+    return switch (m?['out']) {
+      'done' => '$what · ${durText((m?['dur'] as num?)?.toDouble() ?? 0)}',
+      'declined' => '$what · Аваагүй',
+      'busy' => '$what · Завгүй байсан',
+      _ => 'Аваагүй ${what.toLowerCase()}',
+    };
+  }
+}
+
+/// "0:07", "12:30", "1:02:05"
+String durText(double s) {
+  final t = s.round(), h = t ~/ 3600, m = t % 3600 ~/ 60;
+  return '${h > 0 ? '$h:' : ''}${h > 0 ? pad2(m) : m}:${pad2(t % 60)}';
+}
+
+/// a group I am in; [people] also holds pets that wrote here and have left ("gone")
+class ChatGroup {
+  ChatGroup({required this.id, required this.name, required this.myPet, required this.admin, required this.people});
+  final String id, name, myPet;
+  final bool admin;
+  final List<({PetCard card, bool admin, bool gone, bool me})> people;
+  List<({PetCard card, bool admin, bool gone, bool me})> get now => people.where((p) => !p.gone).toList();
+  factory ChatGroup.fromRow(Map r) => ChatGroup(id: _s(r['id']), name: _s(r['name']), myPet: _s(r['my_pet']), admin: _b(r['admin']), people: [
+        for (final p in (r['people'] as List? ?? []).whereType<Map>()) (card: PetCard.fromServer(p), admin: _b(p['admin']), gone: _b(p['gone']), me: _b(p['me'])),
+      ]);
+}
+
+/// what somebody shares with their friends for 24 hours
+class ChatStatus {
+  ChatStatus(Map r)
+      : id = _s(r['id']), mine = _b(r['mine']), who = _s(r['who']), kind = _s(r['kind']), text = _s(r['body']), time = parseTime(_s(r['created_at'])),
+        media = r['media'] is Map ? Map<String, dynamic>.from(r['media'] as Map) : null, seen = _b(r['seen']), views = [for (final v in (r['views'] as List? ?? [])) _s(v)],
+        card = PetCard.fromServer({'id': r['pet'], 'name': r['pet_name'], 'kind': r['pet_kind'], 'photo_path': r['photo_path'], 'owner_name': r['owner_name']});
+  final String id, who, kind, text;
+  final bool mine;
+  final int time;
+  final Map<String, dynamic>? media;
+  final List<String> views;
+  final PetCard card;
+  bool seen;
 }
 
 class Product {

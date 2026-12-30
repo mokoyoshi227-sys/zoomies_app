@@ -5,10 +5,12 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'call.dart';
 import 'config.dart';
 import 'platform/platform.dart';
 import 'screens/shell.dart';
 import 'screens/org.dart';
+import 'screens/call_screen.dart';
 import 'screens/sheets.dart';
 import 'screens/start.dart';
 import 'store.dart';
@@ -22,7 +24,7 @@ Future<void> main() async {
   final p = RegExp(r'^#p=([A-Za-z0-9-]{10,11})$').firstMatch(hash), t = RegExp(r'^#t=([A-Za-z0-9]{10})$').firstMatch(hash);
   if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
-  st.pendingChat = chatLink(hash);
+  st.pendingChat = chatLink(hash); // a call's link needs nothing here: a call that is ringing is found once the chats are loaded
   if (hash.isNotEmpty) clearHash();
   // a phone that used the old web app: its login and saved data move over before anything reads them
   migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
@@ -34,7 +36,10 @@ Future<void> main() async {
   onNotificationTap((url) {
     final c = chatLink(url);
     if (c != null && st.cloudOn) showChat(c);
+    if (url.contains('#call=')) calls.look();
   });
+  calls.show = showCall;
+  st.addListener(() => st.hasPlus && st.cloudOn ? calls.listen() : calls.deaf());
   runApp(const ZoomiesApp());
   unawaited(boot());
 }
@@ -109,7 +114,10 @@ class _RootState extends State<Root> {
   @override
   void initState() {
     super.initState();
-    life = AppLifecycleListener(onResume: st.onResume);
+    life = AppLifecycleListener(onResume: () {
+      st.onResume();
+      calls.look();
+    }, onHide: () => st.chatHere(false));
   }
 
   @override

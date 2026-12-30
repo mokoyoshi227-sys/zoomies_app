@@ -14,6 +14,9 @@ const welcomePicUrl = '$sbUrl/storage/v1/object/public/catalog/start/welcome.jpg
 String tagUrl(String code) => '$publicApp#t=$code';
 String friendUrl(String code) => '$publicApp#p=$code';
 
+/// the public half of the keys that sign notifications; the private half is only in Supabase (supabase/README.md, "Push")
+const pushKey = 'BIrbUj-AdredeQqO79AXIgKo3eN0SAS0tz67uhKsnCQvzFRX4JYPwg6ZFaJNTndzSz434IwVnuypHpj2rGbuwGo';
+
 // where bank transfers go. "copy" is what a banking app wants pasted: no MN, no spaces
 const bankAccount = 'MN22 0005 00 5419091432';
 const bankCopy = '220005005419091432';

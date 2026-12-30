@@ -25,13 +25,15 @@ const isApp = c => c.url.startsWith(self.registration.scope) && !c.url.includes(
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title:'Zoomies', body:e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    // a chat message while the app is on the screen: the app shows it itself. (Safari must always show one.)
-    if (String(d.tag || '').startsWith('chat-') && /Chrome|Chromium|Firefox/.test(navigator.userAgent)) {
+    // a chat message or a call while the app is on the screen: the app shows it itself. (Safari must always show one.)
+    if (/^(chat|call)-/.test(d.tag || '') && /Chrome|Chromium|Firefox/.test(navigator.userAgent)) {
       const tabs = await self.clients.matchAll({ type:'window', includeUncontrolled:true });
       if (tabs.some(c => isApp(c) && c.focused)) return;
     }
+    const ringing = String(d.url || '').includes('#call=');       // somebody is calling: it stays until it is answered or missed
     await self.registration.showNotification(d.title || 'Zoomies', {
-      body:d.body || '', tag:d.tag || undefined, renotify:!!d.tag, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{ url:d.url || './' }
+      body:d.body || '', tag:d.tag || undefined, renotify:!!d.tag, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{ url:d.url || './' },
+      ...(ringing ? { requireInteraction:true, vibrate:[600,400,600,400,600,400,600] } : {})
     });
   })());
 });

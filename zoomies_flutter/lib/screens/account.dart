@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SearchOptions;
 
 import '../icons.dart';
 import '../models.dart';
@@ -194,6 +195,7 @@ class _Profile extends StatelessWidget {
         ),
       ]),
       if (st.hasOrgs) ...[const SizedBox(height: 14), const _OrgRow()],
+      if (st.push.isNotEmpty) ...[const SizedBox(height: 8), const _PushRow()],
       if (st.profiles.isNotEmpty) const Lbl('МИНИЙ ТЭЖЭЭВЭР АМЬТАД'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final p in st.profiles)
@@ -249,6 +251,44 @@ class _Profile extends StatelessWidget {
       ),
       if (st.hasChat) Padding(padding: const EdgeInsets.only(top: 12), child: Align(alignment: Alignment.centerLeft, child: TextLink('', bold: 'Блоклосон хүмүүс', color: Z.muted, onTap: openBlocks))),
     ]);
+  }
+}
+
+/// messages, calls, orders and reminders while the app is closed
+class _PushRow extends StatefulWidget {
+  const _PushRow();
+  @override
+  State<_PushRow> createState() => _PushRowState();
+}
+
+class _PushRowState extends State<_PushRow> {
+  bool busy = false;
+
+  Future<void> flip(bool on) async {
+    setState(() => busy = true);
+    final said = await st.setPush(on);
+    if (mounted) setState(() => busy = false);
+    toast(said);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = st.push;
+    return SwitchRow(
+      icon: const Ico('bell', size: 20),
+      iconColor: Z.pine,
+      title: 'Утасны мэдэгдэл',
+      sub: busy
+          ? 'Түр хүлээнэ үү…'
+          : switch (s) {
+              'on' => 'Апп хаалттай үед ч мессеж, дуудлага, захиалга, сануулга ирнэ',
+              'denied' => 'Утас, хөтчийнхөө тохиргооноос Zoomies-ийн мэдэгдлийг зөвшөөрнө үү',
+              'install' => 'iPhone дээр Safari-ийн Share → «Add to Home Screen»-ээр суулгаад, тэндээс нээж асаана',
+              _ => 'Апп хаалттай үед мессеж, дуудлага ирснийг мэдэх',
+            },
+      value: s == 'on',
+      onChanged: busy || s == 'denied' || s == 'install' ? null : flip,
+    );
   }
 }
 
@@ -445,6 +485,13 @@ class _DeleteState extends State<_Delete> {
       try {
         final ls = await sb.storage.from('catalog').list(path: 'orgs/${u.id}'); // my organisation's photos
         if (ls.isNotEmpty) await sb.storage.from('catalog').remove([for (final f in ls) 'orgs/${u.id}/${f.name}']);
+      } catch (_) {}
+      // files I sent in chats, by chat; those in a report stay until it is decided
+      try {
+        for (final d in await sb.storage.from(chatBucket).list(path: u.id)) {
+          final ls = await sb.storage.from(chatBucket).list(path: '${u.id}/${d.name}', searchOptions: const SearchOptions(limit: 1000));
+          if (ls.isNotEmpty) await sb.storage.from(chatBucket).remove([for (final f in ls) '${u.id}/${d.name}/${f.name}']);
+        }
       } catch (_) {}
       try {
         await sb.rpc('delete_my_account');

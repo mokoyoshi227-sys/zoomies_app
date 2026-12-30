@@ -12,7 +12,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'art.dart' show artKinds;
 import 'config.dart';
 import 'models.dart';
+import 'platform/platform.dart';
 import 'util.dart';
+
+part 'store_chat.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 
@@ -71,12 +74,21 @@ class Store extends ChangeNotifier {
   Map<String, dynamic>? org, orgPlace;
   List<Map<String, dynamic>> orgVets = [], orgAppts = [], orgPets = [], orgReqs = [];
 
-  // chats between friends (supabase/chat.sql), by friendship id; the newest message comes first
-  bool hasChat = false;
+  // chats (store_chat.dart), by chat id: a friendship's or a group's; the newest message comes first.
+  // [hasChat]: chat.sql is in place (text between friends); [hasPlus]: chat_plus.sql too (files, groups, calls, statuses)
+  bool hasChat = false, hasPlus = false;
   Map<String, int> chatUnread = {};
   Map<String, List<ChatMsg>> chatMsgs = {};
   final Set<String> chatDone = {}; // read back to the first message
   String? chatOpen;
+  bool chatList = false; // the list of chats is on the screen
+  Map<String, Map<String, dynamic>> convos = {};
+  List<ChatGroup> groups = [];
+  List<ChatStatus> statuses = [];
+  final Map<String, ({String pet, int until})> typing = {};
+  final Map<String, ({String url, int until})> _urls = {};
+  Timer? _pingT;
+  int _typedAt = 0;
 
   // links: a friend code (#p=) waiting until the person is signed in, a chat opened from a notification (#chat=)
   String? pendingCode;
@@ -91,7 +103,7 @@ class Store extends ChangeNotifier {
   void toast(String m) => onToast?.call(m);
 
   final Map<String, double> _featRank = {};
-  RealtimeChannel? _catChan, _frChan, _ordChan, _svcChan, _orgChan, _chatChan;
+  RealtimeChannel? _catChan, _frChan, _ordChan, _svcChan, _orgChan, _chatChan, _inbox;
   Timer? _catT, _frT, _orgT;
   Future<dynamic> _queue = Future.value(), _chatQueue = Future.value();
   int lastLoad = 0, lastCat = 0;
@@ -312,6 +324,7 @@ class Store extends ChangeNotifier {
   /// pull the server copy and merge it with the phone's copy
   Future<bool> cloudLoad() async {
     if (!cloudOn) return false;
+    unawaited(_checkPush());
     lastLoad = DateTime.now().millisecondsSinceEpoch;
     final uid = user!.id;
     for (final id in delQ.toList()) {
@@ -508,6 +521,7 @@ class Store extends ChangeNotifier {
     } else {
       loadChats(); // messages that came while the phone slept
     }
+    chatHere(true);
     if (chatOpen != null) {
       markChatRead(chatOpen!); // what is on the screen is being looked at again
       loadChat(chatOpen!);
@@ -535,11 +549,19 @@ class Store extends ChangeNotifier {
   }
 
   void stopLive() {
-    for (final c in [_frChan, _ordChan, _svcChan, _chatChan]) {
+    _pushSeen = false;
+    for (final c in [_frChan, _ordChan, _svcChan, _chatChan, _inbox]) {
       if (c != null) sb.removeChannel(c);
     }
-    _frChan = _ordChan = _svcChan = _chatChan = null;
-    hasChat = false;
+    _frChan = _ordChan = _svcChan = _chatChan = _inbox = null;
+    _pingT?.cancel();
+    _pingT = null;
+    hasChat = hasPlus = false;
+    convos = {};
+    groups = [];
+    statuses = [];
+    typing.clear();
+    _urls.clear();
     chatUnread = {};
     chatMsgs = {};
     chatDone.clear();
@@ -576,10 +598,65 @@ class Store extends ChangeNotifier {
   }
 
   /// keep the account on this device so the user can log back in; only end the session
+  /* ---------- notifications while the app is closed ---------- */
+  /// 'on', 'off', 'denied', 'install' or '' (see platform_web.dart)
+  String get push => cloudOn ? pushState(user!.id) : '';
+  bool _pushSeen = false;
+
+  /// turns them on or off on this phone; returns what to tell the person
+  Future<String> setPush(bool on) async {
+    if (!on) {
+      await _dropPush();
+      changed();
+      return 'Утасны мэдэгдэл унтраалаа.';
+    }
+    try {
+      final me = user!.id, s = await pushOn(pushKey);
+      if (s == null) {
+        changed();
+        return 'Мэдэгдлийг зөвшөөрөөгүй байна.';
+      }
+      await _savePush(s);
+      if (user?.id == me) pushMark(me);
+      changed();
+      return 'Утасны мэдэгдэл асаалаа.';
+    } catch (e) {
+      debugPrint('push $e');
+      return 'Мэдэгдэл асааж чадсангүй. Дахин оролдоно уу.';
+    }
+  }
+
+  Future<void> _savePush(({String endpoint, String p256dh, String auth}) s) => sb.rpc('save_push', params: {'p_endpoint': s.endpoint, 'p_p256dh': s.p256dh, 'p_auth': s.auth}).timeout(const Duration(seconds: 15));
+
+  /// nothing more for this person on this phone. Once the browser has let go of the address it is dead, even if the server is not told
+  Future<void> _dropPush() async {
+    if (pushOwner().isEmpty) return;
+    pushMark('');
+    try {
+      final e = await pushOff();
+      if (e.isNotEmpty) await sb.from('push_subscriptions').delete().eq('endpoint', e).timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
+  /// once after the app opens: browsers change the address now and then; and it must belong to whoever is signed in
+  Future<void> _checkPush() async {
+    if (_pushSeen || !cloudOn) return;
+    _pushSeen = true;
+    if (pushOwner().isNotEmpty && pushOwner() != user!.id) return _dropPush();
+    if (push != 'on') return;
+    try {
+      final s = await pushOn(pushKey, ask: false);
+      if (s != null) await _savePush(s);
+    } catch (e) {
+      debugPrint('push $e');
+    }
+  }
+
   Future<void> logout() async {
     signedIn = false;
     save();
     stopLive();
+    await _dropPush(); // the next person on this phone must not get my notifications
     try {
       await sb.auth.signOut();
     } catch (_) {}
@@ -590,6 +667,7 @@ class Store extends ChangeNotifier {
   /// the account was deleted on the server: forget everything on this phone too
   Future<void> forgetAccount() async {
     stopLive();
+    await _dropPush();
     try {
       await sb.auth.signOut();
     } catch (_) {}
@@ -753,7 +831,7 @@ class Store extends ChangeNotifier {
     final pendingIds = data.where((r) => r['status'] == 'pending').map((r) => 'fr-${r['id']}').toSet();
     notes.removeWhere((n) => n.id.startsWith('fr-') && !pendingIds.contains(n.id));
     // a friendship that ended takes its chat with it
-    final friendIds = data.where((r) => r['status'] == 'accepted').map((r) => r['id'].toString()).toSet();
+    final friendIds = {...data.where((r) => r['status'] == 'accepted').map((r) => r['id'].toString()), ...groups.map((g) => g.id)};
     notes.removeWhere((n) => n.id.startsWith('chat-') && !friendIds.contains(n.id.substring(5)));
     chatMsgs.removeWhere((t, _) => !friendIds.contains(t));
     chatUnread.removeWhere((t, _) => !friendIds.contains(t));
@@ -838,237 +916,6 @@ class Store extends ChangeNotifier {
     }
     await loadFriends().catchError((_) => false);
     return true;
-  }
-
-  /* ---------- chats between friends (supabase/chat.sql) ---------- */
-  static const _chatCols = 'id, thread, from_pet, body, deleted, created_at, read_at';
-
-  /// both sides of a friendship; null once it has ended
-  ({Pet my, PetCard other, Map<String, dynamic> req})? chatPair(String thread) {
-    final r = frReqs.where((x) => x['id'].toString() == thread && x['status'] == 'accepted').firstOrNull;
-    if (r == null) return null;
-    final my = profiles.where((p) => p.id == r['from_pet'] || p.id == r['to_pet']).firstOrNull;
-    if (my == null) return null;
-    final card = frCards[(r['from_pet'] == my.id ? r['to_pet'] : r['from_pet']).toString()];
-    return card == null ? null : (my: my, other: PetCard.fromServer(card), req: r);
-  }
-
-  bool _minePet(String id) => profiles.any((p) => p.id == id);
-
-  /// unread counts; also tells whether chat.sql is in place (until then the app shows nothing about chats)
-  Future<void> loadChats() async {
-    if (!cloudOn) return;
-    final me = user!.id;
-    try {
-      final rows = _maps(await sb.rpc('my_chats'));
-      if (user?.id != me) return;
-      hasChat = true;
-      chatUnread = {for (final r in rows) if ((r['unread'] as num? ?? 0) > 0) r['thread'].toString(): (r['unread'] as num).toInt()};
-      notes.removeWhere((n) => n.id.startsWith('chat-') && !chatUnread.containsKey(n.id.substring(5))); // read on another phone
-      for (final r in rows) {
-        final t = r['thread'].toString();
-        if (!chatUnread.containsKey(t) || r['last_deleted'] == true || _minePet(r['last_pet'].toString())) continue;
-        if (!notes.any((n) => n.id == 'chat-$t' && n.b == r['last_body'])) _chatNote(t, (r['last_body'] ?? '').toString(), ring: false);
-      }
-      save();
-    } on PostgrestException catch (e) {
-      if (const ['PGRST202', '42883'].contains(e.code)) hasChat = false;
-    } catch (_) {} // offline: keep what is known
-    if (hasChat) _startChatLive();
-    changed();
-  }
-
-  /// one line in the bell per chat, with its latest message
-  void _chatNote(String thread, String text, {bool ring = true}) {
-    final p = chatPair(thread);
-    if (p == null) return;
-    notes.removeWhere((n) => n.id == 'chat-$thread');
-    addNote('chat', '${p.other.n} → ${p.my.name}', text, action: 'chat:$thread', id: 'chat-$thread', ring: ring);
-  }
-
-  void _startChatLive() {
-    if (!cloudOn || _chatChan != null) return;
-    _chatChan = sb
-        .channel('pet-messages')
-        .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'pet_messages', callback: (p) => chatIn(ChatMsg.fromRow(p.newRecord), fresh: true))
-        .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'pet_messages', callback: (p) => chatIn(ChatMsg.fromRow(p.newRecord)))
-      ..subscribe();
-  }
-
-  /// a message arrived ([fresh]), or one of them was read or taken back
-  Future<void> chatIn(ChatMsg m, {bool fresh = false}) async {
-    if (chatPair(m.thread) == null) await loadFriends().catchError((_) => false); // friends since a moment ago
-    final p = chatPair(m.thread);
-    if (p == null) return;
-    final list = chatMsgs[m.thread];
-    if (list != null && (fresh || list.any((x) => x.id == m.id))) _chatMerge(m.thread, [m]);
-    if (fresh && !_minePet(m.pet)) {
-      if (chatOpen == m.thread && _awake) {
-        markChatRead(m.thread);
-      } else {
-        chatUnread[m.thread] = (chatUnread[m.thread] ?? 0) + 1;
-        _chatNote(m.thread, m.text);
-        toast('${p.other.n}: ${m.text.length > 80 ? '${m.text.substring(0, 80)}…' : m.text}');
-      }
-    }
-    changed();
-  }
-
-  bool get _awake {
-    final s = WidgetsBinding.instance.lifecycleState;
-    return s == null || s == AppLifecycleState.resumed;
-  }
-
-  void _chatMerge(String thread, List<ChatMsg> rows) {
-    final by = {for (final m in chatMsgs[thread] ?? <ChatMsg>[]) m.id: m};
-    for (final m in rows) {
-      by[m.id] = m;
-    }
-    chatMsgs[thread] = by.values.toList()..sort((a, b) => b.at.compareTo(a.at));
-  }
-
-  /// the latest messages of one chat, or with [older] the ones before those already here; false when it could not be read
-  Future<bool> loadChat(String thread, {bool older = false}) async {
-    const page = 40;
-    final have = (chatMsgs[thread] ?? []).where((m) => m.state == 'ok');
-    if (older && (chatDone.contains(thread) || have.isEmpty)) return true;
-    try {
-      var q = sb.from('pet_messages').select(_chatCols).eq('thread', thread);
-      if (older) q = q.lt('created_at', have.last.at);
-      final rows = _maps(await q.order('created_at', ascending: false).limit(page)).map(ChatMsg.fromRow).toList();
-      if (rows.length < page && (older || have.isEmpty)) chatDone.add(thread);
-      _chatMerge(thread, rows);
-      if (!older && chatOpen == thread && _awake) markChatRead(thread);
-      changed();
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  void markChatRead(String thread) {
-    final had = (chatUnread.remove(thread) ?? 0) > 0 || (chatMsgs[thread] ?? []).any((m) => !m.read && !_minePet(m.pet));
-    final n = notes.length;
-    notes.removeWhere((x) => x.id == 'chat-$thread');
-    if (n != notes.length) save();
-    changed();
-    if (!had) return;
-    for (final m in chatMsgs[thread] ?? <ChatMsg>[]) {
-      if (!_minePet(m.pet)) m.read = true;
-    }
-    sb.rpc('read_pet_messages', params: {'p_thread': thread}).then((_) {}, onError: (_) {});
-  }
-
-  /// shows the message at once and sends it; one that could not go stays in the chat and can be sent [again]
-  Future<void> sendChat(String thread, String text, {ChatMsg? again}) async {
-    final p = chatPair(thread), body = text.trim();
-    if (p == null || body.isEmpty) return;
-    final m = again ?? ChatMsg(id: uuid(), thread: thread, pet: p.my.id, text: body, at: '');
-    m
-      ..at = DateTime.now().toUtc().toIso8601String()
-      ..state = 'sending';
-    _chatMerge(thread, [m]);
-    changed();
-    final job = _chatQueue.then((_) async {
-      // one after another, so two quick messages keep their order
-      String r;
-      try {
-        r = (await sb.rpc('send_pet_message', params: {'p_id': m.id, 'p_thread': thread, 'p_pet': m.pet, 'p_body': m.text}).timeout(const Duration(seconds: 20))).toString();
-      } catch (_) {
-        r = 'offline';
-      }
-      if (r == 'sent') {
-        m.state = 'ok'; // the live copy may already have taken its place
-      } else {
-        m.state = 'failed';
-        toast(switch (r) {
-          'closed' => 'Та хоёр найз биш болсон тул чат хаагдсан.',
-          'banned' => 'Таны чатлах эрхийг хаасан байна. Асуух зүйл байвал zoomiesapp55@gmail.com хаягаар бичээрэй.',
-          'slow' => 'Хэт олон мессеж илгээлээ. Түр хүлээгээд дахин оролдоно уу.',
-          _ => 'Илгээж чадсангүй. Мессеж дээрээ дарж дахин илгээнэ үү.',
-        });
-        if (r == 'closed') loadFriends().catchError((_) => false);
-      }
-      changed();
-    });
-    _chatQueue = job;
-    await job;
-  }
-
-  /// takes my message back: its text is erased for both
-  Future<void> dropChatMsg(ChatMsg m) async {
-    if (m.state != 'ok') {
-      chatMsgs[m.thread]?.remove(m);
-      changed();
-      return;
-    }
-    dynamic ok;
-    try {
-      ok = await sb.rpc('delete_pet_message', params: {'p_id': m.id});
-    } catch (_) {}
-    if (ok != true) return toast('Устгаж чадсангүй. Дахин оролдоно уу.');
-    for (final x in (chatMsgs[m.thread] ?? <ChatMsg>[]).where((x) => x.id == m.id)) {
-      x
-        ..deleted = true
-        ..text = '';
-    }
-    changed();
-  }
-
-  void _chatGone(String thread) {
-    chatMsgs.remove(thread);
-    chatUnread.remove(thread);
-    chatDone.remove(thread);
-    notes.removeWhere((n) => n.id == 'chat-$thread');
-    save();
-  }
-
-  /// ends every friendship with this pet's owner and stops new requests from them
-  Future<bool> blockFriend(String thread) async {
-    dynamic ok;
-    try {
-      ok = await sb.rpc('block_friend', params: {'p_thread': thread});
-    } catch (_) {}
-    if (ok != true) {
-      toast('Блоклож чадсангүй. Дахин оролдоно уу.');
-      return false;
-    }
-    _chatGone(thread);
-    await loadFriends().catchError((_) => false);
-    return true;
-  }
-
-  Future<bool> reportFriend(String thread, String reason, String note, bool block) async {
-    dynamic r;
-    try {
-      r = await sb.rpc('report_friend', params: {'p_thread': thread, 'p_reason': reason, 'p_note': note, 'p_block': block});
-    } catch (_) {}
-    if (r != 'sent') {
-      toast(r == 'busy' ? 'Өнөөдөр олон гомдол илгээсэн байна. Маргааш дахин оролдоно уу.' : 'Илгээж чадсангүй. Дахин оролдоно уу.');
-      return false;
-    }
-    if (block) {
-      _chatGone(thread);
-      await loadFriends().catchError((_) => false);
-    }
-    return true;
-  }
-
-  /// people I blocked; null when the list could not be read
-  Future<List<Map<String, dynamic>>?> loadBlocks() async {
-    try {
-      return _maps(await sb.rpc('my_blocks'));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<bool> unblock(String id) async {
-    try {
-      return await sb.rpc('unblock_friend', params: {'p_id': id}) == true;
-    } catch (_) {
-      return false;
-    }
   }
 
   /* ---------- notifications ---------- */

@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
 import 'chat.dart';
+import 'chats.dart' show openChats;
 import 'share.dart';
 import 'shell.dart';
 import 'shop.dart';
@@ -69,24 +70,25 @@ class HomeTab extends StatelessWidget {
 class _HomeHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final p = st.curPet;
+    final p = st.curPet, slim = MediaQuery.sizeOf(context).width < 360; // the smallest phones: the name keeps its place next to three buttons
     return Padding(
       padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
-            MeBtn(size: 48),
-            const SizedBox(width: 12),
+            MeBtn(size: slim ? 42 : 48),
+            SizedBox(width: slim ? 8 : 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Сайн байна уу', style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted)),
-                Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
+                Text(slim ? 'Сайн уу,' : 'Сайн байна уу', maxLines: 1, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted)),
+                Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
               ]),
             ),
-            const DarkBtn(),
-            const SizedBox(width: 8),
-            BellBtn(size: 46),
+            if (st.hasChat && st.cloudOn) ...[CircleBtn(icon: 'chat', size: slim ? 42 : 46, label: 'Чат', badge: st.chatNew, onTap: openChats), SizedBox(width: slim ? 5 : 8)],
+            DarkBtn(size: slim ? 42 : 46),
+            SizedBox(width: slim ? 5 : 8),
+            BellBtn(size: slim ? 42 : 46),
           ]),
         ),
         const SizedBox(height: 18),

@@ -1,6 +1,6 @@
 -- Zoomies: pets that are friends can write to each other; blocking and reporting for people's safety.
 -- Run AFTER schema.sql, admin.sql and features.sql: Supabase → SQL Editor → paste this whole file → Run.
--- Safe to run more than once. Nothing already stored is changed.
+-- Safe to run more than once. Nothing already stored is changed. (After running it again, run chat_plus.sql again too.)
 --
 -- How it works
 --   * A chat belongs to a friendship (one accepted row of friend_requests). Only the two owners can read it.
