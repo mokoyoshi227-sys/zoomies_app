@@ -329,7 +329,7 @@ Future<Uint8List> tagImage(Pet p) async {
   final g = Canvas(rec);
   paintPage(g, const Size(wd, ht), blue: const Offset(1020, 110), blueR: 300, lime: const Offset(30, 1560), limeR: 250);
 
-  // "Та намайг олчихлоо." in a navy pill, a lime paw in front
+  // "Та намайг олчихлоо." in a navy pill, a sky blue paw in front
   const pill = 'Та намайг олчихлоо.';
   final pillStyle = GoogleFonts.manrope(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white);
   final pw = textW(pill, pillStyle) + 150;

@@ -102,7 +102,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
                       padding: const EdgeInsets.fromLTRB(10, 5, 8, 5),
-                      decoration: BoxDecoration(color: copied ? Z.tint(const Color(0x59B2EB06)) : Z.mint, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: copied ? Z.tint(const Color(0xA6BEF0FF)) : Z.mint, borderRadius: BorderRadius.circular(10)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(prettyCode(p.code), style: Z.ui(size: 16, weight: FontWeight.w800, spacing: 1.3)),
                         const SizedBox(width: 8),
@@ -459,7 +459,7 @@ Future<void> drawSvg(Canvas g, String svg, Rect at) async {
 }
 
 // the exported pictures are always light, whatever mode the app is in
-const _pg = Color(0xFFF5F5F7), _blueSoft = Color(0xFFE5E9FF), _limeSoft = Color(0xFFEEFAC6), _muted = Color(0xA6070F36);
+const _pg = Color(0xFFF5F5F7), _blueSoft = Color(0xFFE5E9FF), _limeSoft = Color(0xFFDDF7FF), _muted = Color(0xA6070F36);
 
 /* ---------- shared bits of the two pictures (the share card and the collar tag) ---------- */
 void pawAt(Canvas g, double x, double y, double s, double a, Paint p) {
@@ -474,7 +474,7 @@ void pawAt(Canvas g, double x, double y, double s, double a, Paint p) {
   g.restore();
 }
 
-/// the light page: off-white with a periwinkle and a lime circle peeking in from the corners
+/// the light page: off-white with a periwinkle and a sky blue circle peeking in from the corners
 void paintPage(Canvas g, Size s, {required Offset blue, required double blueR, required Offset lime, required double limeR}) {
   g.drawRect(Offset.zero & s, Paint()..color = _pg);
   g.drawCircle(blue, blueR, Paint()..color = _blueSoft);
@@ -489,7 +489,7 @@ void paintCard(Canvas g, Rect r, double radius) {
   g.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(radius)), Paint()..color = Colors.white);
 }
 
-/// the pet's photo filling the box, darkened at the bottom so a name on it reads; with no photo, its kind's picture on lime.
+/// the pet's photo filling the box, darkened at the bottom so a name on it reads; with no photo, its kind's picture on sky blue.
 /// Says whether a photo was drawn (white text on it) or not (navy text).
 Future<bool> paintPhoto(Canvas g, Pet p, Rect r, double radius) async {
   final has = p.photo.isNotEmpty;
@@ -517,7 +517,7 @@ Future<bool> paintPhoto(Canvas g, Pet p, Rect r, double radius) async {
   return photo;
 }
 
-/// a pill: glass on a photo, white with a hairline on the lime panel
+/// a pill: glass on a photo, white with a hairline on the sky blue panel
 void paintPill(Canvas g, RRect r, bool onPhoto) {
   g.drawRRect(r, Paint()..color = onPhoto ? const Color(0x33FFFFFF) : Colors.white);
   g.drawRRect(r, Paint()

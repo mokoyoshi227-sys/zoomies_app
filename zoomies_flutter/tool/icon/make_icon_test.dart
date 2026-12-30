@@ -39,6 +39,9 @@ Path _head() {
   return p;
 }
 
+/// the puppy's outline in the 1024 design space, for pictures that draw more waves around it
+Path puppyHead() => _head();
+
 Path _innerEar(Offset tip, Offset base, double w) {
   final d = (tip - base), n = Offset(-d.dy, d.dx) / d.distance * w;
   return Path()
@@ -73,13 +76,14 @@ void _eye(Canvas g, Offset c, double r, double look) {
 }
 
 /// paints the icon; [round] cuts the tile's corners, [zoom] < 1 shows more around the middle (for masks)
-void paintIcon(Canvas g, double size, {bool round = true, double zoom = 1}) {
+/// [tile]: false draws just the puppy and its waves, for a picture that has its own background
+void paintIcon(Canvas g, double size, {bool round = true, double zoom = 1, bool tile = true}) {
   final s = size / 1024;
   g.save();
   g.scale(s);
   const full = Rect.fromLTWH(0, 0, 1024, 1024);
-  if (round) g.clipRRect(RRect.fromRectAndRadius(full, const Radius.circular(230)));
-  g.drawRect(full, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_bgTop, _bgBottom]).createShader(full));
+  if (tile && round) g.clipRRect(RRect.fromRectAndRadius(full, const Radius.circular(230)));
+  if (tile) g.drawRect(full, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_bgTop, _bgBottom]).createShader(full));
   // everything else zooms around the middle; the background always fills the tile
   g.translate(512, 512);
   g.scale(zoom);

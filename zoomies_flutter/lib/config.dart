@@ -8,6 +8,9 @@ const publicApp = 'https://mokoyoshi227-sys.github.io/zoomies_app/';
 String photoUrl(String path) => '$sbUrl/storage/v1/object/public/pet-photos/$path';
 String avatarUrl(String path) => '$sbUrl/storage/v1/object/public/avatars/$path';
 
+/// the start screen photo set in the admin panel ("Эхлэл дэлгэц"); nothing is there until one is saved
+const welcomePicUrl = '$sbUrl/storage/v1/object/public/catalog/start/welcome.jpg';
+
 String tagUrl(String code) => '$publicApp#t=$code';
 String friendUrl(String code) => '$publicApp#p=$code';
 

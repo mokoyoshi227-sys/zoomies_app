@@ -56,15 +56,18 @@ class ShopTab extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Хүргүүлэх хаяг', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted)),
-                      Text(addr.isNotEmpty ? addr : 'Хаягаа оруулна уу', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
+                      Text(addr.isNotEmpty ? addr : 'Хаяг оруулах', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
                     ]),
                   ),
                 ]),
               ),
             ),
             const SizedBox(width: 8),
+            // bonus stars: tucked away as a button, the count shows on a tap
+            CircleBtn(icon: 'starS', size: 46, label: 'Бонус од', onTap: () => toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.')),
+            const SizedBox(width: 6),
             CartBtn(key: cartBtnKey, count: t.count),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             BellBtn(size: 46),
           ]),
           const SizedBox(height: 20),
@@ -105,43 +108,6 @@ class ShopTab extends StatelessWidget {
           ),
         ]),
       ),
-      // bonus stars: a dark banner with a lime call to action
-      Container(
-        margin: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-        padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
-        decoration: BoxDecoration(color: Z.bar, borderRadius: BorderRadius.circular(28)),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(right: -40, top: -50, child: Container(width: 150, height: 150, decoration: BoxDecoration(color: Z.blue.withValues(alpha: .22), shape: BoxShape.circle))),
-          Positioned(right: 40, bottom: -70, child: Container(width: 110, height: 110, decoration: BoxDecoration(color: (Z.dark ? Z.blue : Z.lime).withValues(alpha: .14), shape: BoxShape.circle))),
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Бонус од', style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.lime)),
-                const SizedBox(height: 2),
-                Text('Танд ${st.points} од байна', style: Z.ui(size: 22, weight: FontWeight.w800, color: Colors.white, spacing: -.6)),
-                const SizedBox(height: 2),
-                Text('10 од = 10,000₮ хөнгөлөлт', style: Z.ui(size: 12.5, color: Colors.white.withValues(alpha: .7))),
-                const SizedBox(height: 12),
-                Press(
-                  onTap: () => toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.'),
-                  child: Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(color: Z.lime, borderRadius: BorderRadius.circular(19)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Үзэх', style: Z.ui(size: 13, weight: FontWeight.w800, color: Z.navy)),
-                      const SizedBox(width: 6),
-                      RotatedBox(quarterTurns: 2, child: Ico('back', size: 16, color: Z.navy)),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-            Container(width: 74, height: 74, decoration: const BoxDecoration(color: Z.lime, shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('star', size: 38)),
-          ]),
-        ]),
-      ),
       _SecRow('Ангилал', link: 'Бүгдийг үзэх', onLink: openCats),
       // categories as round buttons with a name under each
       SizedBox(
@@ -151,7 +117,7 @@ class ShopTab extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           children: [
-            _CatCircle(label: 'Бүгд', on: st.filter == 'all', onTap: () => _filter('all'), child: Ico('pawF', size: 26, color: Z.pine)),
+            _CatCircle(label: 'Бүгд', on: st.filter == 'all', onTap: () => _filter('all'), child: Ico('pawF', size: 26, color: (st.filter == 'all' ? Z.navy : Z.pine))),
             for (final p in [...mine, ...rest]) _CatCircle(label: p.n, on: st.filter == p.k, dim: !st.pets.contains(p.k), onTap: () => _filter(p.k), child: Padding(padding: const EdgeInsets.all(9), child: PetTypePic(p.k))),
           ],
         ),
@@ -294,7 +260,7 @@ class _CartBtnState extends State<CartBtn> with SingleTickerProviderStateMixin {
       );
 }
 
-/// a category as a round button with its name under it; the chosen one is lime with a dark ring
+/// a category as a round button with its name under it; the chosen one is sky blue with a dark ring
 class _CatCircle extends StatelessWidget {
   const _CatCircle({required this.label, required this.on, required this.onTap, required this.child, this.dim = false});
   final String label;
@@ -351,7 +317,7 @@ class ProductCard extends StatelessWidget {
         child: Press(
           onTap: () => openProduct(p.id),
           scale: .97,
-          // white card; the picture sits on a pastel panel (lime and periwinkle in a checker)
+          // white card; the picture sits on a pastel panel (sky blue and periwinkle in a checker)
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26), border: feat ? Border.all(color: Z.orange.withValues(alpha: .55), width: 2) : null),
@@ -689,7 +655,7 @@ class _SearchState extends State<_Search> {
     if (s.isEmpty || i < 0) return Text(name, style: base);
     return Text.rich(TextSpan(style: base, children: [
       TextSpan(text: name.substring(0, i)),
-      TextSpan(text: name.substring(i, i + s.length), style: TextStyle(backgroundColor: Z.dark ? const Color(0x66899DFE) : const Color(0x66B2EB06), fontWeight: FontWeight.w800)),
+      TextSpan(text: name.substring(i, i + s.length), style: TextStyle(backgroundColor: Z.dark ? const Color(0x66899DFE) : const Color(0xB3BEF0FF), fontWeight: FontWeight.w800)),
       TextSpan(text: name.substring(i + s.length)),
     ]));
   }
@@ -1037,7 +1003,7 @@ class _CartState extends State<_Cart> {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   width: 22, height: 22,
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: st.coPay == k ? Z.orange : Z.leaf, width: st.coPay == k ? 7 : 2)),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: st.coPay == k ? Z.orange : Z.blue, width: st.coPay == k ? 7 : 2)),
                 ),
               ]),
             ),
@@ -1105,7 +1071,7 @@ class BankBox extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: Z.leaf, width: 1.5)),
+      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: Z.blue, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [Ico('bank', size: 18, color: Z.pine), const SizedBox(width: 8), Text('Дансаар шилжүүлэх', style: Z.ui(size: 14, weight: FontWeight.w800, color: Z.pine))]),
         row('Дансны дугаар', bankAccount, bankCopy),

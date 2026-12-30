@@ -391,7 +391,7 @@ Widget _vetSheet(Map<String, dynamic> v) {
   return SheetBody(title: 'Малын эмч', children: [
     Container(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Z.leaf, Color(0xFFDCF68F)]), borderRadius: BorderRadius.circular(26)),
+      decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Z.leaf, Color(0xFFDDF7FF)]), borderRadius: BorderRadius.circular(26)),
       child: Column(children: [
         Container(
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Z.card, width: 4)),

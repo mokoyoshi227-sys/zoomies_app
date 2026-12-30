@@ -190,7 +190,8 @@ class _Profile extends StatelessWidget {
           ]),
         ),
       ]),
-      const Lbl('МИНИЙ ТЭЖЭЭВЭР АМЬТАД'),
+      if (st.hasOrgs) ...[const SizedBox(height: 14), const _OrgRow()],
+      if (st.profiles.isNotEmpty) const Lbl('МИНИЙ ТЭЖЭЭВЭР АМЬТАД'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final p in st.profiles)
           Container(
@@ -225,7 +226,7 @@ class _Profile extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(top: 4), child: Text('Сүүлийн 3 долоо хоногийн захиалгууд харагдана.', style: Z.ui(size: 12, color: Z.muted))),
       ],
       const SizedBox(height: 18),
-      ZButton('Тэжээвэр амьтан өөрчлөх', icon: 'arrow', kind: BtnKind.book, onTap: () {
+      ZButton(st.profiles.isEmpty ? 'Тэжээвэр амьтан нэмэх' : 'Тэжээвэр амьтан өөрчлөх', icon: 'arrow', kind: BtnKind.book, onTap: () {
         closeSheet();
         st.editPets = true;
         Future.delayed(const Duration(milliseconds: 200), st.openPets);
@@ -244,6 +245,39 @@ class _Profile extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+/// to my organisation's page, or to signing one up
+class _OrgRow extends StatelessWidget {
+  const _OrgRow();
+  @override
+  Widget build(BuildContext context) {
+    final has = st.org != null || st.orgAccount;
+    return Press(
+      onTap: () {
+        closeSheet();
+        Future.delayed(const Duration(milliseconds: 200), () => st.go('org'));
+      },
+      scale: .98,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          IconTile(icon: 'clinic', fg: Z.pine, bg: Z.leafSoft, size: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(has ? 'Миний байгууллага' : 'Байгууллагаа бүртгүүлэх', style: Z.ui(size: 14.5, weight: FontWeight.w700, color: Z.pine)),
+              Text(has ? (st.orgPlace?['name'] ?? st.org?['name'] ?? 'Мэдээллээ оруулах').toString() : 'Малын эмнэлэг, асрамжийн газар', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12.5, color: Z.muted)),
+            ]),
+          ),
+          if (st.orgWaiting > 0) StatusPill('${st.orgWaiting} шинэ', 0xFF899DFE),
+          const SizedBox(width: 6),
+          RotatedBox(quarterTurns: 2, child: Ico('back', size: 16, color: Z.muted)),
+        ]),
+      ),
+    );
   }
 }
 
@@ -325,7 +359,7 @@ class _Privacy extends StatelessWidget {
                 'box' => Container(
                     margin: const EdgeInsets.only(top: 10),
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: Z.leaf, width: 4))),
+                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: Z.blue, width: 4))),
                     child: _Linked(b['x'].toString(), body),
                   ),
                 _ => Padding(padding: const EdgeInsets.only(top: 8), child: _Linked(b['x'].toString(), body)),
@@ -404,6 +438,10 @@ class _DeleteState extends State<_Delete> {
           if (ls.isNotEmpty) await sb.storage.from(bucket).remove([for (final f in ls) '${u.id}/${f.name}']);
         } catch (_) {}
       }
+      try {
+        final ls = await sb.storage.from('catalog').list(path: 'orgs/${u.id}'); // my organisation's photos
+        if (ls.isNotEmpty) await sb.storage.from('catalog').remove([for (final f in ls) 'orgs/${u.id}/${f.name}']);
+      } catch (_) {}
       try {
         await sb.rpc('delete_my_account');
       } catch (_) {

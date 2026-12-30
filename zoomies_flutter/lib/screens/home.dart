@@ -177,7 +177,7 @@ class _PetHeroState extends State<PetHero> {
     ];
     final missing = p.breed.isEmpty || p.birth.isEmpty || p.sex.isEmpty || p.weight.isEmpty;
     final any = p.breed.isNotEmpty || p.birth.isNotEmpty || p.sex.isNotEmpty || p.weight.isNotEmpty;
-    final photo = d.ph, lit = photo.isEmpty; // no photo: the drawing on lime, so dark text and solid buttons
+    final photo = d.ph, lit = photo.isEmpty; // no photo: the drawing on sky blue, so dark text and solid buttons
     final fg = lit ? Z.navy : Colors.white;
     Widget glass(String icon, String label, VoidCallback onTap, {bool hot = false}) => Semantics(
           button: true,
@@ -721,7 +721,7 @@ class _HealthSectionState extends State<HealthSection> {
                 AnimatedRotation(turns: hp.open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: Ico('chev', size: 16, color: Z.pine)),
               ]),
             )),
-        // a 2×2 bento of pastel tiles, lime and periwinkle in a checker
+        // a 2×2 bento of pastel tiles, sky blue and periwinkle in a checker
         for (var r = 0; r < 2; r++) ...[
           if (r > 0) const SizedBox(height: 10),
           Row(children: [
@@ -906,7 +906,7 @@ class _RoundBtn extends StatelessWidget {
       );
 }
 
-/// the colour of a log type's marks (chart bars, the dot on its tile): navy disappears on a dark page, so lime there
+/// the colour of a log type's marks (chart bars, the dot on its tile): navy disappears on a dark page, so sky blue there
 Color _mark(String k) => Z.dark ? Z.lime : Color(ht[k]!.c);
 
 class _StatTile extends StatelessWidget {
@@ -972,7 +972,7 @@ class _Chart extends StatelessWidget {
                   duration: const Duration(milliseconds: 350),
                   height: 30,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(color: x == k ? Z.lime : Colors.transparent, borderRadius: BorderRadius.circular(15), border: Border.all(color: x == k ? Z.lime : (Z.dark ? Z.line : Z.leafSoft), width: 1.5)),
+                  decoration: BoxDecoration(color: x == k ? Z.lime : Colors.transparent, borderRadius: BorderRadius.circular(15), border: Border.all(color: x == k ? Z.lime : Z.line, width: 1.5)),
                   alignment: Alignment.center,
                   child: Text(ht[x]!.m, style: Z.ui(size: 12, weight: FontWeight.w700, color: x == k ? Z.navy : Z.pine)),
                 ),
@@ -1665,7 +1665,7 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               width: 28, height: 28,
-              decoration: BoxDecoration(color: x.done ? Z.pine : Colors.transparent, borderRadius: BorderRadius.circular(9), border: Border.all(color: x.done ? Z.pine : Z.leaf, width: 2)),
+              decoration: BoxDecoration(color: x.done ? Z.pine : Colors.transparent, borderRadius: BorderRadius.circular(9), border: Border.all(color: x.done ? Z.pine : Z.blue, width: 2)),
               alignment: Alignment.center,
               child: AnimatedScale(scale: x.done ? 1 : 0, duration: const Duration(milliseconds: 400), curve: Z.spring, child: Ico('check', size: 16, color: Z.onPine)),
             ),
@@ -1730,7 +1730,7 @@ class FriendsSection extends StatelessWidget {
             decoration: BoxDecoration(
               color: add ? Colors.transparent : Z.card,
               shape: BoxShape.circle,
-              border: Border.all(color: add ? Z.leaf : Z.card, width: add ? 2 : 3),
+              border: Border.all(color: add ? Z.blue : Z.card, width: add ? 2 : 3),
               boxShadow: add ? null : const [BoxShadow(color: Color(0x24070F36), blurRadius: 16, offset: Offset(0, 8))],
             ),
             clipBehavior: Clip.antiAlias,

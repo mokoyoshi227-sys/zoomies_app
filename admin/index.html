@@ -156,6 +156,7 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .ord{background:#fff; border-radius:24px; padding:16px 18px; display:grid; gap:8px; align-content:start; box-shadow:var(--shadow); border-top:4px solid var(--c); animation:rise .45s var(--ease) both; animation-delay:calc(var(--i) * 25ms)}
 .oh{display:flex; align-items:center; gap:8px}
 .oh b{font-size:18px; font-variant-numeric:tabular-nums}
+.ost,.oh time{white-space:nowrap}
 .ost{font-size:11.5px; font-weight:800; border-radius:99px; padding:3px 10px}
 .oh time{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
 .ow{font-size:13.5px; line-height:1.45; overflow-wrap:anywhere}
@@ -166,6 +167,14 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .ot{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:12px; color:var(--muted); padding-top:4px; border-top:1px dashed var(--line)}
 .ot b{font-size:20px; color:var(--ink); font-variant-numeric:tabular-nums}
 .oa{display:flex; gap:8px; margin-top:4px}
+.edby{display:block; margin-top:6px; font-size:11.5px !important}
+.eye[hidden]{display:none}
+.og{display:flex; gap:12px; align-items:center}
+.og img{width:56px; height:56px; border-radius:16px; object-fit:cover; flex:none; background:var(--page)}
+.og-place{display:grid; gap:6px; font-size:12.5px; font-weight:700; color:var(--muted)}
+.og-place select,.og-note{width:100%; border:2px solid transparent; border-radius:14px; background:var(--page); padding:10px 12px; font-size:14px; font-weight:500; color:var(--navy)}
+.og-note{min-height:74px; resize:vertical}
+.og-place select:focus,.og-note:focus{outline:none; border-color:var(--navy); background:#fff}
 .oa .btn{flex:1; height:40px; font-size:13px; padding:0 12px}
 .tq{display:flex; gap:14px; align-items:center}
 .tq-qr{flex:none; width:96px; height:96px; background:#fff; border-radius:14px; box-shadow:inset 0 0 0 1.5px var(--line); padding:5px}
@@ -215,6 +224,27 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .ll-mark{color:var(--navy); filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
 .ll-mark svg{width:100%; height:100%}
 
+/* the app's start screen photo */
+.tools[hidden]{display:none}
+.wp{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:28px; background:#fff; border-radius:24px; padding:24px; box-shadow:var(--shadow); align-items:flex-start}
+.wp-ph{position:relative; flex:none; width:270px; height:584px; border-radius:34px; overflow:hidden; background:var(--navy); box-shadow:0 0 0 7px var(--navy), 0 18px 40px rgba(7,15,54,.22); margin:7px; user-select:none}
+.wp-pic{position:absolute; left:0; top:0; width:270px; height:360px; overflow:hidden; touch-action:none}
+.wp-pic.drag{cursor:grab; background:#fff}
+.wp-pic.drag:active{cursor:grabbing}
+.wp-pic img{position:absolute; max-width:none; pointer-events:none}
+.wp-pic img.def{left:0; bottom:0; width:100%}
+.wp-sh{position:absolute; left:0; top:0; right:0; height:150px; background:linear-gradient(rgba(7,15,54,.38), rgba(7,15,54,0)); pointer-events:none}
+.wp-ph .wm{position:absolute; top:40px; left:0; right:0; text-align:center; font-size:46px; color:#fff; text-shadow:0 2px 12px rgba(7,15,54,.3); pointer-events:none}
+.wp-dome{position:absolute; left:0; right:0; top:333px; bottom:0; background:#fff; border-radius:50% 50% 0 0/28px 28px 0 0; pointer-events:none}
+.wp-dome i{position:absolute; border-radius:20px; background:var(--page)}
+.wp-dome b{position:absolute; left:16px; right:16px; bottom:24px; height:40px; border-radius:20px; background:#BEF0FF; color:var(--navy); font-size:12px; display:grid; place-items:center}
+.wp-in{flex:1 1 280px; display:grid; gap:16px; max-width:460px}
+.wp-in h2{margin:0; font-size:19px; font-weight:800; color:var(--navy)}
+.wp-in p{margin:0; font-size:13.5px; line-height:1.55; color:var(--muted)}
+.wp-in ul{margin:0; padding-left:18px; font-size:13.5px; line-height:1.6; color:var(--muted)}
+.wp-in label{display:grid; gap:8px; font-weight:700; font-size:13px; color:var(--navy)}
+.wp-in input[type=range]{width:100%; accent-color:var(--navy)}
+.wp-b{display:flex; flex-wrap:wrap; gap:10px}
 /* phones and small windows: the side menu slides in from the left */
 @media (max-width:900px){
   .side{transform:translateX(-102%); transition:transform .45s cubic-bezier(.32,.72,0,1); width:min(290px, 86vw); box-shadow:20px 0 50px rgba(7,15,54,.25)}
@@ -389,13 +419,14 @@ const S = {
     text:r => `${r.name} ${r.specialty} ${r.phone} ${clinicName(r.clinic_id)}`
   }
 };
-const st = { tab:'orders', rows:{ orders:[], tag_orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[] }, flt:{ appointments:'open', adoption_requests:'open', tag_orders:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
+const st = { tab:'orders', rows:{ orders:[], tag_orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[], organizations:[] }, orgAsk:null, orgPlace:{}, flt:{ organizations:'pending', appointments:'open', adoption_requests:'open', tag_orders:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
 // orders come first: the tab the shop works from every day
 const OS = { new:['Шинэ', '#4A5FD9'], paid:['Төлөгдсөн', '#2E7D32'], delivering:['Хүргэлтэд', '#6B4FB8'], done:['Хүргэгдсэн', '#070F36'], cancelled:['Цуцалсан', '#C7361B'] };
 const PAY = { cod:'Хүргэлтээр төлөх', transfer:'Дансаар шилжүүлэх', qpay:'QPay' };
 const NEXT = { new:[['paid', '💰 Төлөгдсөн'], ['cancelled', 'Цуцлах']], paid:[['delivering', '🚚 Хүргэлтэд гаргах'], ['cancelled', 'Цуцлах']], delivering:[['done', '✅ Хүргэгдсэн']], done:[], cancelled:[] };
-const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports'] : ['adoptions', 'adoption_requests', 'shelters'];
-const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'] };/* the side menu: sections grouped by the job they are for, each with one line saying what it holds */
+const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'organizations', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports', 'start'] : ['adoptions', 'adoption_requests', 'shelters'];
+const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'], organizations:['org', 'Байгууллагын хүсэлт'], start:['photo', 'Эхлэл дэлгэц'] };
+/* the side menu: sections grouped by the job they are for, each with one line saying what it holds */
 const ICONS = {
   receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -405,19 +436,22 @@ const ICONS = {
   bag:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   paw:'<circle cx="5.5" cy="10" r="2"/><circle cx="9" cy="5.5" r="2"/><circle cx="15" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 12c-3 0-6 4-6 6.5 0 2 2 2.5 3 2.5s2-.6 3-.6 2 .6 3 .6 3-.5 3-2.5C18 16 15 12 12 12z"/>',
   clinic:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
+  org:'<path d="M4 21V5l9-2v18M13 9h7v12M2 21h20"/><path d="M7.5 8h2M7.5 12h2M7.5 16h2M16 13h1.5M16 17h1.5"/>',
   steth:'<path d="M5 3v5a5 5 0 0 0 10 0V3"/><path d="M10 13v3a4 4 0 0 0 8 0v-3"/><circle cx="18" cy="11" r="2"/>',
   home:'<path d="M3 11l9-7 9 7v10H3z"/><path d="M9 21v-6h6v6"/>',
   heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-4 3 2 4-5 4 5"/>',
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>'
 };
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.paw}</svg>`;
 const GROUPS = [
-  ['Ирсэн хүсэлтүүд', ['orders', 'tag_orders', 'appointments', 'adoption_requests', 'found_reports']],
+  ['Ирсэн хүсэлтүүд', ['orders', 'tag_orders', 'appointments', 'adoption_requests', 'found_reports', 'organizations']],
   ['Дэлгүүр', ['products', 'pet_types']],
   ['Эмнэлэг', ['clinics', 'vets']],
-  ['Үрчлэлт', ['shelters', 'adoptions']]
+  ['Үрчлэлт', ['shelters', 'adoptions']],
+  ['Апп', ['start']]
 ];
 const DESC = {
   orders:'Дэлгүүрээс ирсэн захиалгууд. Доорх товчоор захиалгыг дараагийн шат руу шилжүүлнэ. Худалдан авагчид шууд мэдэгдэнэ.',
@@ -425,19 +459,22 @@ const DESC = {
   appointments:'Хэрэглэгчдийн эмнэлэгт захиалсан үзлэгийн цагууд. Баталгаажуулах эсвэл цуцална.',
   adoption_requests:'Амьтан үрчлэх хүсэлтүүд. Холбогдсоны дараа зөвшөөрөх эсвэл татгалзана.',
   found_reports:'Төөрсөн амьтад болон QR хүзүүвч уншуулж эзэнд илгээсэн мэдээнүүд.',
+  organizations:'Апп-аас бүртгүүлэх хүсэлт илгээсэн эмнэлэг, асрамжийн газрууд. Баталгаажуулсны дараа апп дээр гарч, өөрсдөө мэдээллээ засна.',
   products:'Дэлгүүрт зарагдах бараа. Картан дээр дарж засна, нүдэн товчоор апп дээрээс нууна.',
   pet_types:'Апп дээр сонгох амьтны төрлүүд. Бараа бүр аль амьтанд зориулсныг эндээс сонгоно.',
   clinics:'Малын эмнэлгүүд: хаяг, утас, байршил, цаг захиалгын хуваарь.',
   vets:'Эмнэлгүүдэд ажилладаг эмч нар.',
   shelters:'Асрамжийн газрууд болон тэдний ажилтнууд.',
-  adoptions:'Үрчлүүлэх амьтад. Төлөвийг нь «Үрчлүүлэхэд бэлэн», «Захиалгатай», «Үрчлэгдсэн» гэж солино.'
+  adoptions:'Үрчлүүлэх амьтад. Төлөвийг нь «Үрчлүүлэхэд бэлэн», «Захиалгатай», «Үрчлэгдсэн» гэж солино.',
+  start:'Апп нээхэд хамгийн түрүүнд гардаг том зураг. Эндээс хүссэн үедээ солино.'
 };
 const tabCount = t => t === 'orders' ? st.rows.orders.filter(o => o.status === 'new' || o.status === 'paid').length
   : t === 'tag_orders' ? st.rows.tag_orders.filter(r => !r.done && tagOrderLive(r)).length
   : t === 'appointments' ? st.rows.appointments.filter(a => a.status === 'requested').length
   : t === 'adoption_requests' ? st.rows.adoption_requests.filter(r => r.status === 'new').length
+  : t === 'organizations' ? st.rows.organizations.filter(o => o.status === 'pending').length
   : t === 'found_reports' ? st.rows.found_reports.filter(r => !r.seen).length : visibleRows(t).length;
-const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || (t === 'tag_orders' ? HAS_TAGS : HAS_SVC)) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
+const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || t === 'start' || (t === 'tag_orders' ? HAS_TAGS : t === 'organizations' ? HAS_ORGS : HAS_SVC)) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
 const vetsOf = cid => st.rows.vets.filter(v => v.clinic_id === cid).length;
 const clinicName = id => (st.rows.clinics.find(c => c.id === id) || {}).name || 'Эмнэлэггүй';
 
@@ -772,6 +809,73 @@ const liveSvc = ch => {
   ch.on('postgres_changes', { event:'UPDATE', schema:'public', table:'adoption_requests' }, ({ new:r }) => upd('adoption_requests', r));
 };
 
+/* ═══════════ organisations (supabase/orgs.sql): a clinic or a shelter applies in the app, is approved here, then runs its own page ═══════════ */
+let HAS_ORGS = false;
+const OG = { pending:['Хүлээгдэж буй', '#B86A00'], approved:['Баталгаажсан', '#2E7D32'], declined:['Буцаасан', '#C7361B'], blocked:['Хаасан', '#C7361B'] };
+const OGK = { clinic:['🏥', 'Малын эмнэлэг', 'clinics', 'clinic_id'], shelter:['🏠', 'Асрамжийн газар', 'shelters', 'shelter_id'] };
+const loadOrgs = async () => {
+  if (!HAS_ORGS || !ROLE.admin) return;
+  const { data, error } = await sb.from('organizations').select('*').order('created_at', { ascending:false }).limit(500);
+  if (!error) st.rows.organizations = data;
+};
+// who saved a clinic, vet, shelter or animal last
+const editedTag = r => r.edited_at ? `<span class="meta edby">✎ ${r.edited_by === 'org' ? 'Байгууллага' : 'Админ'} засав · ${when(r.edited_at)}</span>` : '';
+const renderOrgs = () => {
+  $('#title').textContent = 'Байгууллагын хүсэлт';
+  const F = [['pending', 'Хүлээгдэж буй', o => o.status === 'pending'], ['approved', 'Баталгаажсан', o => o.status === 'approved'], ['closed', 'Буцаасан, хаасан', o => ['declined', 'blocked'].includes(o.status)], ['all', 'Бүгд', () => true]];
+  const rows = filterBar(st.rows.organizations, F).filter(o => !st.q || `${o.name} ${o.reg_no || ''} ${o.phone} ${o.contact} ${o.district || ''} ${o.address}`.toLowerCase().includes(st.q));
+  $('#grid').innerHTML = rows.length ? rows.map((o, i) => {
+    const [lab, col] = OG[o.status] || OG.pending, [em, kind, table, key] = OGK[o.kind];
+    const page = st.rows[table].find(x => x.id === o[key]), pic = page ? page.photo : o.photo;
+    const free = st.rows[table].filter(p => !st.rows.organizations.some(x => x[key] === p.id));
+    const ask = st.orgAsk && st.orgAsk.id === o.id ? st.orgAsk : null;
+    const btn = (act, text, cls = 'btn-dark') => `<button class="btn ${cls}" data-act="${act}" data-id="${o.id}">${text}</button>`;
+    const acts = ask ? `<textarea class="og-note" id="ogNote" maxlength="300" aria-label="Шалтгаан" placeholder="${ask.act === 'decline' ? 'Шалтгаан: юуг засах вэ? Байгууллагад харагдана.' : 'Хаах шалтгаан. Байгууллагад харагдана.'}">${esc(ask.note)}</textarea>
+        <div class="oa">${btn('org-send', ask.act === 'decline' ? 'Буцаах' : 'Хаах', 'btn-danger')}${btn('org-stop', 'Болих', 'btn-ghost')}</div>`
+      : o.status === 'pending' ? `<label class="og-place">Аль хуудсыг удирдах вэ?<select id="og_${o.id}"><option value="">Шинэ хуудас үүсгэх</option>${free.map(p => `<option value="${p.id}"${st.orgPlace[o.id] === p.id ? ' selected' : ''}>Байгаа хуудас: ${esc(p.name)}</option>`).join('')}</select></label>
+        <div class="oa">${btn('org-approve', '✅ Баталгаажуулах')}${btn('org-decline', 'Буцаах', 'btn-danger')}</div>`
+      : o.status === 'approved' ? `<div class="oa">${page ? btn('org-open', 'Мэдээллийг засах') : btn('org-approve', 'Шинэ хуудас үүсгэх')}${btn('org-block', 'Хаах', 'btn-danger')}</div>`
+      : o.status === 'blocked' ? `<div class="oa">${btn('org-approve', 'Дахин нээх')}</div>` : '';
+    return `<div class="ord" style="--i:${i}; --c:${col}">
+      <div class="oh"><b>${em} ${esc(page ? page.name : o.name)}</b><span class="ost" style="color:${col}; background:${col}1A">${lab}</span><time>${when(o.updated_at || o.created_at)}</time></div>
+      <div class="og">${pic ? `<img src="${esc(imgSrc(pic))}" alt="">` : ''}<div><div class="ow">${kind}${o.reg_no ? ` · Регистр <b>${esc(o.reg_no)}</b>` : ' · Регистргүй'}</div>
+        <div class="ow">👤 ${esc(o.contact)} · <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g, ''))}">📞 ${esc(o.phone)}</a></div></div></div>
+      <div class="ow">📍 ${esc([o.district, o.address].filter(Boolean).join(', '))}${o.lat != null && o.lng != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${+o.lat}&amp;mlon=${+o.lng}#map=18/${+o.lat}/${+o.lng}" target="_blank" rel="noopener">Газрын зураг</a>` : ''}</div>
+      ${o.description ? `<div class="ow">💬 ${esc(o.description)}</div>` : ''}
+      ${o.note ? `<div class="ow">Шалтгаан: <b>${esc(o.note)}</b></div>` : ''}
+      ${o.status === 'approved' && !page ? '<div class="ow">⚠️ Хуудас нь устгагдсан байна.</div>' : ''}${acts}</div>`;
+  }).join('') : emptyList('Байгууллагын хүсэлт алга', 'Эмнэлэг, асрамжийн газар апп-аас бүртгүүлэх хүсэлт илгээхэд энд дуугаран гарч ирнэ.');
+  if ($('#ogNote')) $('#ogNote').oninput = e => { st.orgAsk.note = e.target.value; };
+};
+const ORG_ERR = m => /place taken/.test(m) ? 'Энэ хуудсыг өөр байгууллага удирдаж байна.' : /already staff/.test(m) ? 'Энэ хэрэглэгч өөр газрын ажилтнаар бүртгэлтэй байна. Эхлээд тэндээс нь хасна уу.' : /already decided/.test(m) ? 'Энэ хүсэлтийн төлөв аль хэдийн өөрчлөгдсөн байна.' : 'Болсонгүй: ' + m;
+const orgAction = async b => {
+  const { act, id } = b.dataset, o = st.rows.organizations.find(x => x.id === id); if (!o) return;
+  if (act === 'org-decline' || act === 'org-block') { st.orgAsk = { id, act:act.slice(4), note:'' }; render(); $('#ogNote').focus(); return; }
+  if (act === 'org-stop') { st.orgAsk = null; render(); return; }
+  if (act === 'org-open') {
+    const [, , table, key] = OGK[o.kind], r = st.rows[table].find(x => x.id === o[key]);
+    if (r) { goTab(table); openEditor(r); }
+    return;
+  }
+  const send = act === 'org-send', sel = $('#og_' + id);
+  if (send && st.orgAsk.act === 'decline' && !st.orgAsk.note.trim()) { $('#ogNote').focus(); return toast('Шалтгаанаа бичнэ үү. Байгууллага юугаа засахаа мэднэ.', true); }
+  b.disabled = true;
+  const { error } = await sb.rpc('admin_org_decide', { p_id:id, p_action:send ? st.orgAsk.act : 'approve', p_note:send ? st.orgAsk.note.trim() : null, p_place:sel && sel.value ? sel.value : null });
+  if (error) { b.disabled = false; toast(ORG_ERR(error.message), true); if (/already decided/.test(error.message)) { await loadOrgs(); renderTabs(); render(); } return; }
+  const was = send ? st.orgAsk.act : 'approve';
+  st.orgAsk = null; delete st.orgPlace[id];
+  await loadAll(); renderTabs(); render();
+  toast(was === 'approve' ? 'Баталгаажууллаа. Хуудас нь апп дээр гарлаа.' : was === 'decline' ? 'Буцаалаа. Шалтгаан нь байгууллагад харагдана.' : 'Хаалаа. Хуудас нь апп дээрээс нуугдлаа.');
+};
+$('#grid').addEventListener('change', e => { if (e.target.id.startsWith('og_')) st.orgPlace[e.target.id.slice(3)] = e.target.value; });
+const liveOrgs = ch => {
+  ch.on('postgres_changes', { event:'*', schema:'public', table:'organizations' }, async ({ eventType, new:o, old }) => {
+    const was = st.rows.organizations.find(x => x.id === (o.id || old.id)), before = was && was.status;
+    await loadOrgs(); renderTabs(); if (st.tab === 'organizations') render();
+    if (eventType !== 'DELETE' && o.status === 'pending' && before !== 'pending') alertOrder('🏢 Байгууллагын хүсэлт', `${o.name} · ${OGK[o.kind][1]}`, 'organizations');
+  });
+};
+
 /* ---------- sign in: admins, and (with features.sql) shelter staff ---------- */
 const showLogin = msg => { $('#shell').hidden = true; $('#login').hidden = false; $('#lerr').textContent = msg || ''; };
 const enter = async session => {
@@ -792,6 +896,9 @@ const enter = async session => {
   if (HAS_SVC && S.shelters && !S.shelters.fields.some(f => f.k === 'latlng') && !(await sb.from('shelters').select('lat').limit(1)).error)
     S.shelters.fields.splice(S.shelters.fields.findIndex(f => f.k === 'photo'), 0, { k:'latlng', label:'Байршил (өргөрөг, уртраг)', type:'latlng',
       hint:'«Газрын зураг дээрээс сонгох»-ыг дараад асрамжийн газрын хаалган дээр дарна (тэмдэглэгээг чирж бас болно). Сонгоогүй бол апп хаягаар нь ойролцоо байршлыг харуулна.' });
+  // orgs.sql adds organisations; with it a page's place in the list and its hiding stay with the admin
+  HAS_ORGS = HAS_SVC && !(await sb.from('organizations').select('id').limit(1)).error;
+  if (HAS_ORGS && !ROLE.admin) S.shelters.fields = S.shelters.fields.filter(f => f.k !== 'active' && f.k !== 'sort');
   st.tab = ROLE.admin ? 'orders' : 'adoptions';
   $('#who').textContent = session.user.email + (ROLE.admin ? '' : ' · ' + ROLE.shelterName);
   $('#login').hidden = true; $('#shell').hidden = false;
@@ -826,6 +933,7 @@ const loadAll = async () => {
   });
   await loadOrders(); await loadTags();
   if (HAS_SVC) await loadSvcLists();
+  await loadOrgs();
 };
 
 /* ---------- alerts for orders: sound + message + desktop notification + count in the tab title ---------- */
@@ -887,6 +995,7 @@ const live = () => {
     });
   }
   if (HAS_SVC) liveSvc(chan);
+  if (HAS_ORGS && ROLE.admin) liveOrgs(chan);
   chan.subscribe();
 };
 
@@ -940,26 +1049,125 @@ const setOrderStatus = async (o, status, btn) => {
   Object.assign(o, data); renderTabs(); render();
   toast(`#${o.number}: ${OS[status][0]}. Худалдан авагчид шууд мэдэгдлээ.`);
 };
+/* ═══════════ the app's start screen photo ═══════════
+   One file in the public "catalog" bucket at a fixed address, so no table is needed: the app shows it on its
+   first screen when it is there, and the photo that ships with the app when it is not. Only admins can write it. */
+const WP = { path:'start/welcome.jpg', w:270, h:360, at:null, loaded:false, img:null, src:'', z:1, x:0, y:0 };
+const WP_DEFAULT = APP + 'assets/assets/img/welcome-dog.jpg';
+const loadWelcomePic = async () => {
+  const { data, error } = await sb.storage.from('catalog').list('start', { search:'welcome.jpg' });
+  if (error) { toast('Зургийг шалгаж чадсангүй: ' + error.message, true); return; }
+  const f = (data || []).find(x => x.name === 'welcome.jpg');
+  WP.at = f ? (f.updated_at || f.created_at || '1') : null; WP.loaded = true;
+};
+const wpDrop = () => { if (WP.src) URL.revokeObjectURL(WP.src); WP.img = null; WP.src = ''; WP.z = 1; };
+// the picture always fills the frame: zoom starts at "just covers", and dragging stops at its edges
+const wpScale = () => Math.max(WP.w / WP.img.naturalWidth, WP.h / WP.img.naturalHeight) * WP.z;
+const wpPlace = () => {
+  const s = wpScale(), w = WP.img.naturalWidth * s, h = WP.img.naturalHeight * s, el = $('#wpImg');
+  WP.x = Math.min(0, Math.max(WP.w - w, WP.x)); WP.y = Math.min(0, Math.max(WP.h - h, WP.y));
+  if (el) el.style.cssText = `left:${WP.x}px; top:${WP.y}px; width:${w}px; height:${h}px`;
+};
+const wpZoom = z => {   // keeps the middle of the frame where it is
+  const a = wpScale(), cx = (WP.w / 2 - WP.x) / a, cy = (WP.h / 2 - WP.y) / a;
+  WP.z = z; const b = wpScale(); WP.x = WP.w / 2 - cx * b; WP.y = WP.h / 2 - cy * b; wpPlace();
+};
+const drawStart = () => {
+  const now = WP.at ? `<img src="${esc(CAT_URL(WP.path) + '?v=' + encodeURIComponent(WP.at))}" alt="" class="def">` : `<img src="${esc(WP_DEFAULT)}" alt="" class="def">`;
+  $('#grid').innerHTML = `<div class="wp" id="wp">
+    <div class="wp-ph" aria-label="Апп дээр харагдах байдал">
+      <div class="wp-pic${WP.img ? ' drag' : ''}" id="wpPic">${WP.img ? `<img src="${WP.src}" alt="" id="wpImg">` : now}</div>
+      ${WP.img || WP.at ? '<div class="wp-sh"></div>' : ''}<span class="wm">Zoomies</span>
+      <div class="wp-dome"><i style="left:16px; top:42px; width:48px; height:48px; border-radius:15px; background:#BEF0FF"></i><i style="left:76px; top:48px; width:120px; height:11px"></i><i style="left:76px; top:68px; width:165px; height:9px"></i><b>Бүртгэл үүсгэх</b></div>
+    </div>
+    <div class="wp-in">${WP.img ? `
+      <h2>Байрлалыг тааруулах</h2>
+      <p>Утасны зураг дээр чирж байрлуулна. Амьтны нүүр «Zoomies» бичгийн доор, цагаан хэсгийн дээр байвал хамгийн гоё харагдана.</p>
+      <label>Томруулах<input type="range" id="wpZ" min="1" max="3" step="0.01" value="${WP.z}"></label>
+      <div class="wp-b"><button type="button" class="btn btn-main" id="wpSave">Хадгалах</button><button type="button" class="btn btn-ghost" id="wpPick">Өөр зураг сонгох</button><button type="button" class="btn btn-ghost" id="wpCancel">Болих</button></div>` : `
+      <h2>${WP.at ? 'Таны оруулсан зураг харагдаж байна' : 'Анхны зураг харагдаж байна'}</h2>
+      <p>Бүртгэлгүй хүн апп-ыг нээхэд хамгийн түрүүнд энэ зургийг харна.</p>
+      <ul><li>Босоо зураг тохиромжтой, дор хаяж 1080 × 1440 цэг.</li><li>Дээд хэсэг нь «Zoomies» цагаан бичигт зориулж хоосон, бараандуу байвал сайн.</li><li>Зөвхөн өөрийн авсан эсвэл ашиглах эрхтэй зургаа оруулна уу.</li></ul>
+      <div class="wp-b"><button type="button" class="btn btn-main" id="wpPick">Зураг солих</button>${WP.at ? '<button type="button" class="btn btn-danger" id="wpReset">Анхны зураг руу буцаах</button>' : ''}</div>`}
+      <input type="file" id="wpFile" accept="image/*" hidden>
+    </div></div>`;
+  $('#wpPick').onclick = () => $('#wpFile').click();
+  $('#wpFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) wpOpen(f); };
+  if (WP.at && !WP.img) $('#wpReset').onclick = wpReset;
+  if (!WP.img) return;
+  wpPlace();
+  $('#wpZ').oninput = e => wpZoom(+e.target.value);
+  $('#wpCancel').onclick = () => { wpDrop(); drawStart(); };
+  $('#wpSave').onclick = wpSave;
+  const pic = $('#wpPic'); let from = null;
+  pic.onpointerdown = e => { from = [e.clientX - WP.x, e.clientY - WP.y]; pic.setPointerCapture(e.pointerId); };
+  pic.onpointermove = e => { if (!from) return; WP.x = e.clientX - from[0]; WP.y = e.clientY - from[1]; wpPlace(); };
+  pic.onpointerup = pic.onpointercancel = () => { from = null; };
+};
+const renderStart = async () => {
+  $('#title').textContent = 'Эхлэл дэлгэц';
+  if ($('#wp')) return;                       // live updates redraw the panel: a photo being placed stays as it is
+  if (!WP.loaded) { $('#grid').innerHTML = '<div class="empty">Ачаалж байна…</div>'; await loadWelcomePic(); if (st.tab !== 'start' || $('#wp')) return; }
+  drawStart();
+};
+const wpOpen = f => {
+  if (!/^image\//.test(f.type)) return toast('Зөвхөн зураг оруулна уу.', true);
+  const src = URL.createObjectURL(f), img = new Image();
+  img.onerror = () => { URL.revokeObjectURL(src); toast('Энэ зургийг уншиж чадсангүй.', true); };
+  img.onload = () => {
+    wpDrop(); WP.img = img; WP.src = src;
+    const s = wpScale(); WP.x = (WP.w - img.naturalWidth * s) / 2; WP.y = (WP.h - img.naturalHeight * s) / 2;
+    if (st.tab === 'start') drawStart();
+    if (WP.w / s < 600) toast('Зураг жижиг байна. Утсан дээр бүдэг харагдаж магадгүй.', true);
+  };
+  img.src = src;
+};
+const wpSave = async () => {
+  const b = $('#wpSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try {
+    const s = wpScale(), c = document.createElement('canvas');
+    c.width = Math.round(Math.min(1080, Math.max(540, WP.w / s))); c.height = Math.round(c.width * WP.h / WP.w);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+    g.drawImage(WP.img, -WP.x / s, -WP.y / s, WP.w / s, WP.h / s, 0, 0, c.width, c.height);
+    let blob = await toBlobP(c, 'image/jpeg', .88);
+    if (blob && blob.size > 1.9e6) blob = await toBlobP(c, 'image/jpeg', .7);   // the bucket takes up to 2 MB
+    if (!blob) throw new Error('image');
+    const { error } = await sb.storage.from('catalog').upload(WP.path, blob, { contentType:'image/jpeg', upsert:true, cacheControl:'60' });
+    if (error) throw error;
+    WP.at = new Date().toISOString(); wpDrop(); if (st.tab === 'start') drawStart();
+    toast('Хадгаллаа. Апп-ыг дараа нээхэд шинэ зураг гарна.');
+  } catch (err) { toast('Хадгалж чадсангүй: ' + (err.message || err), true); b.disabled = false; b.textContent = 'Хадгалах'; }
+};
+const wpReset = async () => {
+  const b = $('#wpReset');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Дахин дарж буцаана'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Анхны зураг руу буцаах'; }, 3000); return; }
+  b.disabled = true;
+  const { error } = await sb.storage.from('catalog').remove([WP.path]);
+  if (error) { b.disabled = false; return toast('Буцааж чадсангүй: ' + error.message, true); }
+  WP.at = null; if (st.tab === 'start') drawStart(); toast('Анхны зураг буцаж орлоо.');
+};
+
 const render = () => {
   renderFeatWarn();
   $('#desc').textContent = DESC[st.tab] || '';
   const ord = !!LIST_TABS[st.tab];
   $('#ostat').hidden = !ord; $('#show').hidden = ord; $('#add').hidden = ord || (st.tab === 'shelters' && !ROLE.admin); showNotifBtn();
   $('#grid').classList.toggle('orders', ord);
-  if (ord) return ({ orders:renderOrders, tag_orders:renderTags, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound })[st.tab]();
+  $('.tools').hidden = st.tab === 'start';                 // nothing to search or filter there
+  if (ord) return ({ orders:renderOrders, tag_orders:renderTags, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound, organizations:renderOrgs, start:renderStart })[st.tab]();
   const s = S[st.tab];
   $('#title').textContent = s.title;
   $('#add').innerHTML = ico('plus') + esc(s.one) + ' нэмэх';
   const rows = visibleRows(st.tab).filter(r => (st.show === 'all' || (st.show === 'on') === !!r.active) && (!st.q || s.text(r).toLowerCase().includes(st.q)));
   $('#grid').innerHTML = rows.length ? rows.map((r, i) => `<button class="item${r.active ? '' : ' off'}${s.round ? ' round' : ''}" data-id="${r.id}" style="--i:${i}">
       <span class="ph">${r.photo ? `<img src="${esc(imgSrc(r.photo))}" alt="" loading="lazy">` : `<span class="noimg">${ico(s.icon)}</span>`}</span>
-      <span class="bd">${s.card(r)}${featTag(r)}</span>
-      <span class="eye" data-eye title="${r.active ? 'Нуух' : 'Харуулах'}" role="button" aria-label="${r.active ? 'Апп дээр нуух' : 'Апп дээр харуулах'}">${ico(r.active ? 'eye' : 'eyeoff')}</span></button>`).join('')
+      <span class="bd">${s.card(r)}${featTag(r)}${editedTag(r)}</span>
+      <span class="eye"${HAS_ORGS && !ROLE.admin && st.tab === 'shelters' ? ' hidden' : ''} data-eye title="${r.active ? 'Нуух' : 'Харуулах'}" role="button" aria-label="${r.active ? 'Апп дээр нуух' : 'Апп дээр харуулах'}">${ico(r.active ? 'eye' : 'eyeoff')}</span></button>`).join('')
     : `<div class="empty"><b>${st.q ? 'Илэрц олдсонгүй' : `${s.title} алга`}</b>${st.q ? 'Өөр үгээр хайж үзнэ үү.' : `"+ ${s.one} нэмэх" дээр дарж эхлээрэй.`}</div>`;
 };
 $('#grid').onclick = async e => {
   const tb = e.target.closest('[data-tag]'); if (tb) { tagAction(tb); return; }
-  const sa = e.target.closest('[data-act]'); if (sa) { svcAction(sa); return; }
+  const sa = e.target.closest('[data-act]'); if (sa) { (sa.dataset.act.startsWith('org-') ? orgAction : svcAction)(sa); return; }
   const ob = e.target.closest('.ord [data-set]');
   if (ob) { const o = st.rows.orders.find(x => x.id === ob.closest('.ord').dataset.oid); if (o) setOrderStatus(o, ob.dataset.set, ob); return; }
   const item = e.target.closest('.item'); if (!item) return;
@@ -997,7 +1205,7 @@ const field = f => {
 };
 const openEditor = r => {
   const s = S[st.tab];
-  st.edit = r; st.newPhoto = null; st.removePhoto = false;
+  st.edit = r; st.was = r ? { ...r } : null; st.newPhoto = null; st.removePhoto = false;
   st.draft = r ? { ...r } : Object.fromEntries(s.fields.map(f => [f.k, f.type === 'toggle' ? !!f.def : f.type === 'pets' || f.type === 'tags' ? [] : f.type === 'number' ? (Math.max(0, ...st.rows[st.tab].map(x => x.sort || 0)) + 1) : f.def !== undefined ? (typeof f.def === 'function' ? f.def() : f.def) : f.type === 'grams' ? null : '']));
   $('#dt').textContent = r ? `${s.one} засах` : `${s.one} нэмэх`;
   drawForm();
@@ -1151,6 +1359,10 @@ $('#save').onclick = async () => {
       if (up.error) throw up.error;
       row.photo = CAT_URL(path);
     } else if (st.removePhoto) row.photo = null;
+    // only what was changed here, so a detail the organisation saved meanwhile is not put back
+    const same = v => JSON.stringify(v == null || (Array.isArray(v) && !v.length) ? '' : typeof v === 'string' ? v.replace(/^(\d\d:\d\d):00$/, '$1') : v);
+    if (old) for (const k of Object.keys(row)) if (same(row[k]) === same(st.was[k])) delete row[k];
+    if (old && !Object.keys(row).length) { closeEditor(); toast('Өөрчлөлт алга.'); return; }
     const q = old ? sb.from(t).update(row).eq('id', old.id).select().single() : sb.from(t).insert(row).select().single();
     const { data, error } = await q;
     if (error) throw error;

@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../icons.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -164,8 +167,56 @@ class _PerksState extends State<_Perks> {
   }
 }
 
-class Welcome extends StatelessWidget {
+class _WelcomePhoto extends StatelessWidget {
+  const _WelcomePhoto();
+  @override
+  Widget build(BuildContext context) {
+    Widget own() => Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter);
+    return ValueListenableBuilder(
+      valueListenable: welcomePic,
+      builder: (_, pic, _) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 500),
+        layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
+        child: pic == null
+            ? KeyedSubtree(key: const ValueKey(0), child: own())
+            : Stack(key: const ValueKey(1), fit: StackFit.expand, children: [
+                Image.memory(pic, fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, errorBuilder: (_, _, _) => own()),
+                // a soft shade keeps the white logo readable on a light photo
+                const Align(
+                  alignment: Alignment.topCenter,
+                  child: FractionallySizedBox(heightFactor: .42, widthFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x61070F36), Color(0x00070F36)])))),
+                ),
+              ]),
+      ),
+    );
+  }
+}
+
+/// the first screen's photo, when the admin panel has set one (else the one that ships with the app is shown)
+final welcomePic = ValueNotifier<Uint8List?>(null);
+Future<void>? _welcomeLoad;
+
+/// fetched once per start; offline, or with no photo set, nothing changes
+Future<void> loadWelcomePic() => _welcomeLoad ??= () async {
+      try {
+        final r = await http.get(Uri.parse(welcomePicUrl)).timeout(const Duration(seconds: 12));
+        if (r.statusCode == 200 && (r.headers['content-type'] ?? '').startsWith('image/')) welcomePic.value = r.bodyBytes;
+      } catch (_) {}
+    }();
+
+class Welcome extends StatefulWidget {
   const Welcome({super.key});
+  @override
+  State<Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<Welcome> {
+  @override
+  void initState() {
+    super.initState();
+    loadWelcomePic(); // after signing out: the start of the app did not need it
+  }
+
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.of(context).padding;
@@ -178,7 +229,7 @@ class Welcome extends StatelessWidget {
       color: Z.welcome,
       child: Stack(fit: StackFit.expand, children: [
         // the photo fills the part above the dome, so the dog stays in view
-        Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: Rise(ms: 1600, dy: 30, child: Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter))),
+        Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: Rise(ms: 1600, dy: 30, child: const _WelcomePhoto())),
         Positioned(
           left: 0, right: 0, bottom: 0, height: h - top,
           child: Rise(delay: 500, ms: 900, dy: 40, child: ClipPath(clipper: const _Dome(bulge), child: ColoredBox(color: Z.card))),
@@ -334,6 +385,7 @@ class _SignUpState extends State<SignUp> {
   final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController(), pass = TextEditingController();
   final bad = <String, bool>{};
   final err = <String, String>{};
+  bool isOrg = false; // signing up as a clinic or a shelter
   bool show = false, busy = false;
   int tries = 0;
 
@@ -371,7 +423,7 @@ class _SignUpState extends State<SignUp> {
     final n = name.text.trim(), e = email.text.trim(), ph = phone.text.trim();
     AuthResponse res;
     try {
-      res = await sb.auth.signUp(email: e, password: pass.text, data: {'name': n, 'phone': ph});
+      res = await sb.auth.signUp(email: e, password: pass.text, data: {'name': n, 'phone': ph, if (isOrg) 'account': 'org'});
     } catch (ex) {
       setState(() => busy = false);
       final m = _authMsg(ex);
@@ -412,6 +464,8 @@ class _SignUpState extends State<SignUp> {
       } catch (_) {}
       st.enterApp();
       Future.delayed(const Duration(milliseconds: 700), () => toast('Тавтай морил, $n! Таны мэдээллийг серверт хадгаллаа.'));
+    } else if (isOrg) {
+      st.go('org'); // step 2: the organisation's own details
     } else {
       st.editPets = false;
       st.openPets();
@@ -421,14 +475,18 @@ class _SignUpState extends State<SignUp> {
   @override
   Widget build(BuildContext context) {
     return _AuthFrame(
-      title: 'Бүртгэл үүсгэх',
-      text: 'Бүртгүүлээд эхний захиалгадаа 10% хөнгөлөлт аваарай.',
+      title: isOrg ? 'Байгууллага бүртгүүлэх' : 'Бүртгэл үүсгэх',
+      text: isOrg ? 'Малын эмнэлэг, асрамжийн газарт. Дараагийн алхамд байгууллагынхаа мэдээллийг оруулна.' : 'Бүртгүүлээд эхний захиалгадаа 10% хөнгөлөлт аваарай.',
       steps: 1,
       form: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (st.hasOrgs) ...[
+            Seg(items: const [('user', 'Хувь хүн'), ('org', 'Байгууллага')], value: isOrg ? 'org' : 'user', bg: Z.mint, onChanged: (v) => setState(() => isOrg = v == 'org')),
+            const SizedBox(height: 12),
+          ],
           // name and phone share a row, so the form fits a small phone without scrolling
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: ZField(key: ValueKey('n$tries'), label: 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false))),
+            Expanded(child: ZField(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false))),
             const SizedBox(width: 10),
             Expanded(child: ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: bad['phone'] == true, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => bad['phone'] = false))),
           ]),
@@ -655,7 +713,7 @@ class _PetPickerState extends State<PetPicker> {
                 ),
                 const SizedBox(height: 10),
                 Text(t.n, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: on ? Z.navy : Z.pine)),
-                if (mine.isNotEmpty) Text(mine.map((x) => x.name).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11, weight: FontWeight.w600, color: Z.leaf)),
+                if (mine.isNotEmpty) Text(mine.map((x) => x.name).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11, weight: FontWeight.w600, color: Z.navy.withValues(alpha: .65))),
               ]),
               Positioned(
                 right: 2, top: -8,
@@ -685,7 +743,7 @@ class _DoneState extends State<Done> with TickerProviderStateMixin {
   late final c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))..forward();
   late final tick = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   final rnd = Random();
-  late final bits = List.generate(46, (i) => (rnd.nextDouble(), 2.2 + rnd.nextDouble() * 2, rnd.nextDouble() * .8, rnd.nextDouble() * 6.28, const [Z.orange, Z.leaf, Color(0xFFFFFFFF), Color(0xFF070F36), Color(0xFFB2EB06)][i % 5]));
+  late final bits = List.generate(46, (i) => (rnd.nextDouble(), 2.2 + rnd.nextDouble() * 2, rnd.nextDouble() * .8, rnd.nextDouble() * 6.28, const [Z.orange, Z.leaf, Color(0xFFFFFFFF), Color(0xFF070F36), Color(0xFFBEF0FF)][i % 5]));
   @override
   void initState() {
     super.initState();

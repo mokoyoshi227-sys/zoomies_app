@@ -65,6 +65,11 @@ class Store extends ChangeNotifier {
   Map<String, Map<String, dynamic>> food = {};
   List<Map<String, dynamic>> appts = [], found = [], myReqs = [];
 
+  // my organisation (supabase/orgs.sql); [orgAccount] = signed up as one, so the app opens on its page
+  bool hasOrgs = false, orgLoaded = false, orgAccount = false;
+  Map<String, dynamic>? org, orgPlace;
+  List<Map<String, dynamic>> orgVets = [], orgAppts = [], orgPets = [], orgReqs = [];
+
   // links: a friend code (#p=) waiting until the person is signed in
   String? pendingCode;
   String? pendingTag;
@@ -77,8 +82,8 @@ class Store extends ChangeNotifier {
   void toast(String m) => onToast?.call(m);
 
   final Map<String, double> _featRank = {};
-  RealtimeChannel? _catChan, _frChan, _ordChan, _svcChan;
-  Timer? _catT, _frT;
+  RealtimeChannel? _catChan, _frChan, _ordChan, _svcChan, _orgChan;
+  Timer? _catT, _frT, _orgT;
   Future<dynamic> _queue = Future.value();
   int lastLoad = 0, lastCat = 0;
 
@@ -502,6 +507,7 @@ class Store extends ChangeNotifier {
       resetLocal();
     }
     final meta = u.userMetadata ?? {};
+    orgAccount = meta['account'] == 'org';
     final prev = mine ? user : null;
     user = AppUser(
         id: u.id, email: u.email ?? '', name: (prev != null && prev.name.isNotEmpty) ? prev.name : (meta['name'] ?? 'Zoomies').toString(),
@@ -519,10 +525,12 @@ class Store extends ChangeNotifier {
     appts = [];
     found = [];
     myReqs = [];
+    _clearOrg();
   }
 
   void clearSession() {
     user = null;
+    orgAccount = false;
     signedIn = false;
     notes = [];
     orders = 0;
@@ -642,7 +650,8 @@ class Store extends ChangeNotifier {
         sb.from('vets').select('*').eq('active', true).order('sort').order('created_at'),
       ]);
       clinics = r[0];
-      vets = r[1];
+      // a closed clinic takes its vets with it
+      vets = r[1].where((v) => v['clinic_id'] == null || clinics.any((c) => c['id'] == v['clinic_id'])).toList();
       prefs.setString('zoomies.clinics.v1', jsonEncode({'CLINICS': clinics, 'VETS': vets}));
     } catch (_) {}
   }
@@ -660,7 +669,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> loadCatalog() async {
-    await Future.wait([loadPetTypes().then((_) => loadProducts()), loadClinics(), loadAdopt()]);
+    await Future.wait([loadPetTypes().then((_) => loadProducts()), loadClinics(), loadAdopt(), probeOrgs()]);
     lastCat = DateTime.now().millisecondsSinceEpoch;
   }
 
@@ -668,6 +677,7 @@ class Store extends ChangeNotifier {
     await loadCatalog();
     cart.removeWhere((id, _) => prodBy(id) == null);
     changed();
+    if (org != null) unawaited(_orgSoon()); // the admin may have edited my page
   }
 
   /// the catalog updates live: anything saved in the admin panel reaches open apps within a second
@@ -1055,7 +1065,7 @@ class Store extends ChangeNotifier {
   Future<void> loadAppts() async {
     if (!cloudOn) return;
     try {
-      appts = _maps(await sb.from('appointments').select('*').order('day').order('at'));
+      appts = _maps(await sb.from('appointments').select('*').eq('user_id', user!.id).order('day').order('at'));
       hasSvc = true; // the table exists = features.sql has been run
     } catch (_) {
       hasSvc = false;
@@ -1079,7 +1089,7 @@ class Store extends ChangeNotifier {
   Future<void> svcAfterLoad() async {
     loadFoodLocal();
     await loadAppts();
-    await Future.wait([loadFood(), loadFound(), loadMyReqs()]);
+    await Future.wait([loadFood(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {})]);
     changed();
     startSvcLive();
   }
@@ -1135,6 +1145,145 @@ class Store extends ChangeNotifier {
       ..subscribe();
   }
 
+  /* ---------- my organisation: a clinic or a shelter run from the app (supabase/orgs.sql) ---------- */
+  String get orgStatus => (org?['status'] ?? '').toString();
+  bool get isClinicOrg => org?['kind'] == 'clinic';
+
+  /// is orgs.sql in place? asked before sign-up offers the choice (a signed-out phone gets no rows, only a yes)
+  Future<void> probeOrgs() async {
+    try {
+      await sb.from('organizations').select('id').limit(1);
+      hasOrgs = true;
+    } on PostgrestException catch (e) {
+      if (_noTable(e)) hasOrgs = false;
+    } catch (_) {} // offline: keep what is known
+  }
+
+  bool _noTable(PostgrestException e) => const ['PGRST205', '42P01'].contains(e.code);
+
+  void _clearOrg() {
+    if (_orgChan != null) sb.removeChannel(_orgChan!);
+    _orgChan = null;
+    org = orgPlace = null;
+    orgVets = [];
+    orgAppts = [];
+    orgPets = [];
+    orgReqs = [];
+    orgLoaded = false;
+  }
+
+  /// the application and, once approved, the page with everything on it (hidden vets and animals too)
+  Future<void> loadOrg() async {
+    if (!cloudOn) return;
+    final me = user!.id;
+    try {
+      final o = await sb.from('organizations').select('*').eq('user_id', me).maybeSingle();
+      Map<String, dynamic>? place;
+      List<Map<String, dynamic>> vs = [], aps = [], ps = [], rs = [];
+      if (o != null && o['status'] == 'approved') {
+        final clinic = o['kind'] == 'clinic', pid = o[clinic ? 'clinic_id' : 'shelter_id'];
+        if (pid != null) {
+          place = await sb.from(clinic ? 'clinics' : 'shelters').select('*').eq('id', pid).maybeSingle();
+          if (clinic) {
+            final r = await Future.wait([
+              sb.from('vets').select('*').eq('clinic_id', pid).order('sort').order('created_at'),
+              sb.from('appointments').select('*').eq('clinic_id', pid).gte('day', addDays(todayStr(), -60)).order('day').order('at'),
+            ]);
+            vs = _maps(r[0]);
+            aps = _maps(r[1]);
+          } else {
+            ps = _maps(await sb.from('adoptions').select('*').eq('shelter_id', pid).order('sort').order('created_at', ascending: false));
+            if (ps.isNotEmpty) rs = _maps(await sb.from('adoption_requests').select('*').inFilter('adoption_id', [for (final p in ps) p['id']]).order('created_at', ascending: false).limit(200));
+          }
+        }
+      }
+      if (user?.id != me) return; // signed out meanwhile
+      org = o;
+      orgPlace = place;
+      orgVets = vs;
+      orgAppts = aps;
+      orgPets = ps;
+      orgReqs = rs;
+      hasOrgs = orgLoaded = true;
+    } on PostgrestException catch (e) {
+      if (!_noTable(e)) rethrow;
+      hasOrgs = false;
+      changed();
+      return;
+    }
+    changed();
+    _startOrgLive();
+  }
+
+  Future<void> _orgSoon() async {
+    _orgT?.cancel();
+    _orgT = Timer(const Duration(milliseconds: 300), () => loadOrg().catchError((_) {}));
+  }
+
+  /// what waits for an answer: new bookings or new adoption requests
+  int get orgWaiting => isClinicOrg
+      ? orgAppts.where((a) => a['status'] == 'requested' && a['day'].toString().compareTo(todayStr()) >= 0).length
+      : orgReqs.where((r) => r['status'] == 'new').length;
+
+  void _startOrgLive() {
+    if (org == null || _orgChan != null || !cloudOn) return;
+    _orgChan = sb
+        .channel('my-org')
+        .onPostgresChanges(
+            event: PostgresChangeEvent.update, schema: 'public', table: 'organizations',
+            filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: user!.id),
+            callback: (payload) {
+              final s = payload.newRecord['status'], was = orgStatus;
+              if (s != was) {
+                final (t, b) = switch (s) {
+                  'approved' => ('Байгууллага баталгаажлаа', 'Одоо мэдээллээ апп-аасаа удирдаарай.'),
+                  'declined' => ('Байгууллагын хүсэлт буцаагдлаа', (payload.newRecord['note'] ?? 'Мэдээллээ шалгаад дахин илгээнэ үү.').toString()),
+                  'blocked' => ('Байгууллагын хуудас түр хаагдлаа', (payload.newRecord['note'] ?? '').toString()),
+                  _ => ('', ''),
+                };
+                if (t.isNotEmpty) {
+                  addNote(s == 'approved' ? 'box' : 'new', t, b, action: 'tab:org');
+                  toast(t);
+                }
+              }
+              _orgSoon();
+            })
+        .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'appointments', callback: (payload) {
+          final r = payload.newRecord;
+          if (!isClinicOrg || r['clinic_id'] == null || r['clinic_id'] != orgPlace?['id']) return; // my own booking somewhere else
+          if (payload.eventType == PostgresChangeEvent.insert) {
+            addNote('box', 'Шинэ цаг захиалга', '${r['pet_name']} · ${prettyDate(r['day'].toString()).substring(5)} ${hm(r['at'])}', action: 'tab:org');
+            toast('Шинэ цаг захиалга ирлээ!');
+          }
+          _orgSoon();
+        })
+        .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'adoption_requests', callback: (payload) {
+          final r = payload.newRecord;
+          final a = orgPets.where((x) => x['id'] == r['adoption_id']).firstOrNull;
+          if (isClinicOrg || a == null) return;
+          if (payload.eventType == PostgresChangeEvent.insert) {
+            addNote('friend', 'Шинэ үрчлэх хүсэлт', '${r['name']} · ${a['name']}', action: 'tab:org');
+            toast('Шинэ үрчлэх хүсэлт ирлээ!');
+          }
+          _orgSoon();
+        })
+      ..subscribe();
+  }
+
+  /// a photo into the organisation's own folder; returns its public address
+  Future<String> orgUpload(String dataUrl) async {
+    final path = 'orgs/${user!.id}/${uuid()}.jpg';
+    await sb.storage.from('catalog').uploadBinary(path, base64Decode(dataUrl.split(',').last), fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return '$sbUrl/storage/v1/object/public/catalog/$path';
+  }
+
+  /// a replaced photo is deleted, if it is one of ours
+  void orgDropPhoto(Object? url) {
+    final at = '/object/public/catalog/orgs/${user?.id}/', s = (url ?? '').toString(), i = s.indexOf(at);
+    if (i < 0) return;
+    sb.storage.from('catalog').remove(['orgs/${user!.id}/${s.substring(i + at.length)}']).then((_) {}, onError: (_) {});
+  }
+
   void markFoundSeen() {
     final ids = found.where((r) => r['seen'] != true).map((r) => r['id']).toList();
     if (ids.isEmpty) return;
@@ -1180,6 +1329,10 @@ class Store extends ChangeNotifier {
       petsBack();
       return true;
     }
+    if (screen == 'org' && pets.isNotEmpty) {
+      go('home', back: true);
+      return true;
+    }
     if (screen == 'app') {
       String? prev;
       while (backStack.isNotEmpty && (prev = backStack.removeLast()) == tab) {
@@ -1202,6 +1355,8 @@ class Store extends ChangeNotifier {
       filter = 'all';
       if (notes.isEmpty) seedNotes();
       go('home');
+    } else if (orgAccount || org != null) {
+      go('org'); // an organisation without pets of its own
     } else {
       editPets = false;
       openPets();
@@ -1216,7 +1371,9 @@ class Store extends ChangeNotifier {
   void petsBack() {
     if (editPets) {
       if (petsBefore != null) pets = {...petsBefore!};
-      go('home', back: true);
+      go(pets.isEmpty && (orgAccount || org != null) ? 'org' : 'home', back: true);
+    } else if (orgAccount || org != null) {
+      go('org', back: true);
     } else {
       go('signup', back: true);
     }

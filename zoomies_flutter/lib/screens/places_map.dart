@@ -322,7 +322,7 @@ class _PlacesMapState extends State<PlacesMap> with SingleTickerProviderStateMix
   }
 }
 
-/// a paw on the map; the chosen one grows into a big lime button
+/// a paw on the map; the chosen one grows into a big sky blue button
 class _Pin extends StatelessWidget {
   const _Pin({required this.on, required this.onTap});
   final bool on;
@@ -408,7 +408,7 @@ class _Card extends StatelessWidget {
       );
 }
 
-/// a small round-ended button on a card: call (white) or directions (lime)
+/// a small round-ended button on a card: call (white) or directions (sky blue)
 class _Btn extends StatelessWidget {
   const _Btn(this.icon, this.label, {required this.onTap, this.lime = false});
   final String icon, label;

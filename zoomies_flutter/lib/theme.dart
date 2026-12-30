@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// The Zoomies palette: lime, navy and periwinkle on white, or on deep navy in dark mode.
-/// The colours that change with the mode are getters; lime, periwinkle and [navy] never change.
+/// The Zoomies palette: sky blue, navy and periwinkle on white, or on deep navy in dark mode.
+/// The colours that change with the mode are getters; [lime] (now sky blue), periwinkle and [navy] never change.
 /// The older names stay as aliases, so every screen picks up the new colours.
 class Z {
   /// dark mode: set from the saved choice at start, flipped by the moon / sun button
   static bool dark = false;
 
-  static const lime = Color(0xFFB2EB06);
-  static const navy = Color(0xFF070F36); // always navy: text and marks on lime or periwinkle
+  static const lime = Color(0xFFBEF0FF);
+  static const navy = Color(0xFF070F36); // always navy: text and marks on sky blue or periwinkle
   static const blue = Color(0xFF899DFE);
   static const _light = Color(0xFFEEF1FF); // the "ink" of dark mode
 
@@ -28,17 +28,17 @@ class Z {
   static Color get card => dark ? const Color(0xFF161D3E) : Colors.white;
   static Color get line => dark ? const Color(0x1FFFFFFF) : const Color(0x14070F36); // hairline borders
   static Color get muted => dark ? const Color(0xA6EEF1FF) : const Color(0xA6070F36);
-  static Color get limeSoft => dark ? const Color(0xFF282D47) : const Color(0xFFEEFAC6); // pastel tiles
+  static Color get limeSoft => dark ? const Color(0xFF282D47) : const Color(0xFFDDF7FF); // pastel tiles
   static Color get blueSoft => dark ? const Color(0xFF1F2752) : const Color(0xFFE5E9FF);
 
   /// the bottom bar: navy, a little lighter than the page in dark mode so it still stands out
   static Color get bar => dark ? const Color(0xFF232B57) : navy;
 
   static const leaf = lime;
-  static const leafSoft = Color(0x73B2EB06);
+  static const leafSoft = Color(0xB3BEF0FF);
 
-  /// a see-through lime or periwinkle tile tint; on dark pages it would turn olive, so it becomes a solid soft tile there
-  static Color tint(Color c) => !dark || c.a >= 1 ? c : (c.b > c.g ? blueSoft : limeSoft);
+  /// a see-through sky blue or periwinkle tile tint; on dark pages it would turn muddy, so it becomes a solid soft tile there
+  static Color tint(Color c) => !dark || c.a >= 1 ? c : (c.g > .8 ? limeSoft : blueSoft);
   static const orange = blue;
   static const accentSoft = Color(0x33899DFE);
   static const danger = Color(0xFFC7361B);

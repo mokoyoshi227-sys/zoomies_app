@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'platform/platform.dart';
 import 'screens/shell.dart';
+import 'screens/org.dart';
 import 'screens/sheets.dart';
 import 'screens/start.dart';
 import 'store.dart';
@@ -39,9 +40,12 @@ Future<void> boot() async {
   final saved = st.loadSaved();
   final su = saved?['user'];
   final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
+  // not signed in: the first screen comes next, so its photo loads behind the splash (up to 3 s)
+  final pic = sb.auth.currentSession == null ? loadWelcomePic().timeout(const Duration(seconds: 3), onTimeout: () {}) : null;
   try {
     await st.loadCatalog().timeout(const Duration(seconds: 6));
   } catch (_) {}
+  await pic;
   final left = 1650 - DateTime.now().difference(t0).inMilliseconds;
   if (left > 0) await Future.delayed(Duration(milliseconds: left));
   st.startCatalogLive();
@@ -134,6 +138,7 @@ class _RootState extends State<Root> {
                 'welcome' => Welcome(key: ValueKey('welcome')),
                 'signup' => SignUp(key: ValueKey('signup')),
                 'login' => Login(key: ValueKey('login')),
+                'org' => OrgScreen(key: ValueKey('org')),
                 'pets' => PetPicker(key: ValueKey('pets')),
                 'done' => Done(key: ValueKey('done')),
                 _ => Shell(key: ValueKey('app')),

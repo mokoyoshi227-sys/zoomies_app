@@ -160,9 +160,9 @@ class HType {
 }
 
 const ht = {
-  'food': HType('Хооллолт', 'food', 0xFF070F36, 0xFFB2EB06, 'гр', 'Хоол (гр)'),
+  'food': HType('Хооллолт', 'food', 0xFF070F36, 0xFFBEF0FF, 'гр', 'Хоол (гр)'),
   'walk': HType('Салхилуулалт', 'dogwalk', 0xFF070F36, 0xFF899DFE, 'мин', 'Алхалт (мин)'),
-  'med': HType('Эм тариа', 'pill', 0xFF070F36, 0x66B2EB06, 'удаа', 'Эм (удаа)'),
+  'med': HType('Эм тариа', 'pill', 0xFF070F36, 0xB3BEF0FF, 'удаа', 'Эм (удаа)'),
   'vaccine': HType('Вакцин', 'syringe', 0xFF070F36, 0x66899DFE, 'удаа', 'Вакцин (удаа)'),
 };
 const hkeys = ['food', 'walk', 'med', 'vaccine'];
@@ -191,11 +191,11 @@ const payOpts = [
   ('transfer', 'Дансаар шилжүүлэх', 'Захиалгын дараа дансаар шилжүүлнэ'),
 ];
 const noteLook = {
-  'gift': ('gift', 0xFF070F36, 0x66B2EB06),
-  'box': ('box', 0xFF070F36, 0x59B2EB06),
-  'star': ('star', 0xFF070F36, 0x66B2EB06),
+  'gift': ('gift', 0xFF070F36, 0xB3BEF0FF),
+  'box': ('box', 0xFF070F36, 0xA6BEF0FF),
+  'star': ('star', 0xFF070F36, 0xB3BEF0FF),
   'new': ('spark', 0xFF070F36, 0x59899DFE),
-  'truck': ('truck', 0xFF070F36, 0x66B2EB06),
+  'truck': ('truck', 0xFF070F36, 0xB3BEF0FF),
   'friend': ('heart', 0xFF070F36, 0x59899DFE),
 };
 const tagId = 'qrtag';

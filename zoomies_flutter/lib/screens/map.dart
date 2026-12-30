@@ -442,3 +442,90 @@ class _MapSheetState extends State<_MapSheet> {
     ]);
   }
 }
+
+/* ---------- a place's exact spot (clinic or shelter): the map moves under the pin ---------- */
+class SpotMap extends StatefulWidget {
+  const SpotMap({super.key, this.at, required this.onPick});
+  final LatLng? at;
+
+  /// the chosen spot and its address (empty when it could not be found)
+  final void Function(LatLng spot, String addr) onPick;
+  @override
+  State<SpotMap> createState() => _SpotMapState();
+}
+
+class _SpotMapState extends State<SpotMap> {
+  final map = MapController();
+  Timer? timer;
+  late String hint = widget.at != null ? 'Тэмдэглэсэн цэг. Өөрчлөх бол газрын зургийг хөдөлгөнө үү.' : 'Газрын зургийг хөдөлгөж, тэмдэглэгээг хаалган дээрээ тааруулна уу.';
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> pick(LatLng p) async {
+    final spot = LatLng(double.parse(p.latitude.toStringAsFixed(6)), double.parse(p.longitude.toStringAsFixed(6)));
+    widget.onPick(spot, '');
+    try {
+      final a = await addrOf(spot.latitude, spot.longitude);
+      if (!mounted) return;
+      if (a.isNotEmpty) widget.onPick(spot, a);
+      setState(() => hint = a.isNotEmpty ? a : 'Цэг тэмдэглэгдлээ.');
+    } catch (_) {
+      if (mounted) setState(() => hint = 'Цэг тэмдэглэгдлээ.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: SizedBox(
+            height: 220,
+            child: Stack(children: [
+              FlutterMap(
+                mapController: map,
+                options: MapOptions(
+                  initialCenter: widget.at ?? ub,
+                  initialZoom: widget.at != null ? 17 : 12,
+                  // one finger scrolls the page's form everywhere else, so the wheel does not zoom here
+                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom),
+                  onPositionChanged: (cam, gesture) {
+                    if (!gesture) return;
+                    timer?.cancel();
+                    timer = Timer(const Duration(milliseconds: 700), () => pick(cam.center));
+                  },
+                ),
+                children: [osmTiles(), osmCredit()],
+              ),
+              const IgnorePointer(child: Center(child: Padding(padding: EdgeInsets.only(bottom: 40), child: MapPin()))),
+              Positioned(
+                left: 10, top: 10,
+                child: Press(
+                  onTap: () async {
+                    setState(() => hint = 'Байршлыг тодорхойлж байна…');
+                    try {
+                      final me = await myPlace();
+                      map.move(me, 17);
+                      await pick(me);
+                    } catch (e) {
+                      if (mounted) setState(() => hint = '$e');
+                    }
+                  },
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(19), boxShadow: Z.soft(.15)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [Ico('nav', size: 16, color: Z.pine), const SizedBox(width: 6), Text('Би энд байна', style: Z.ui(size: 12.5, weight: FontWeight.w700, color: Z.pine))]),
+                  ),
+                ),
+              ),
+              _ZoomBtns(map),
+            ]),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 12), child: Text(hint, style: Z.ui(size: 12.5, weight: FontWeight.w600, color: Z.muted, height: 1.45))),
+      ]);
+}
