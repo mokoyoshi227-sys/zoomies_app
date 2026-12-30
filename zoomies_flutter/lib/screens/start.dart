@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -686,6 +687,21 @@ class _SignUpState extends State<SignUp> {
   }
 }
 
+/// signed in with a password (the old one, or one chosen just now): the server's data, then the app
+Future<void> _comeIn(User u, {String hello = 'Тавтай морил'}) async {
+  st.signedInAs(u, st.loadSaved());
+  st.clearReset();
+  try {
+    await st.cloudLoad();
+  } catch (_) {
+    toast('Сервертэй холбогдож чадсангүй. Утсан дээрх мэдээллээр үргэлжлүүллээ.');
+  }
+  if (st.noPhone) return st.go('finish'); // came from Google and never finished
+  st.enterApp();
+  Future.delayed(const Duration(milliseconds: 700), () => toast('$hello, ${st.user?.name ?? ''}!'));
+  if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 1200), showIncoming);
+}
+
 /* ---------- log in ---------- */
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -723,18 +739,10 @@ class _LoginState extends State<Login> {
       if (RegExp('network|fetch|socket|failed host', caseSensitive: false).hasMatch(m)) return toast('Интернэт холболтоо шалгаад дахин оролдоно уу.');
       return toast('Нэвтэрч чадсангүй: ${ex is AuthException ? ex.message : ex}');
     }
-    st.signedInAs(res.user!, st.loadSaved());
-    try {
-      await st.cloudLoad();
-    } catch (_) {
-      toast('Сервертэй холбогдож чадсангүй. Утсан дээрх мэдээллээр үргэлжлүүллээ.');
-    }
+    await _comeIn(res.user!);
     if (!mounted) return;
     setState(() => busy = false);
     pass.clear();
-    st.enterApp();
-    Future.delayed(const Duration(milliseconds: 700), () => toast('Тавтай морил, ${st.user?.name ?? ''}!'));
-    if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 1200), showIncoming);
   }
 
   @override
@@ -749,7 +757,19 @@ class _LoginState extends State<Login> {
               autofill: const [AutofillHints.password], onChanged: (_) => setState(() => badK = ''), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
               suffix: IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
             ),
-            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Transform.translate(
+                offset: const Offset(0, -6),
+                child: Press(
+                  onTap: () {
+                    Forgot.prefill = email.text.trim();
+                    st.go('forgot');
+                  },
+                  child: Padding(padding: const EdgeInsets.fromLTRB(12, 5, 4, 7), child: Text('Нууц үгээ мартсан уу?', style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine))),
+                ),
+              ),
+            ),
             SwipeButton('Нэвтрэх', busy: busy, onConfirm: submit),
             _Google(),
             const SizedBox(height: 8),
@@ -1022,4 +1042,158 @@ class _Tick extends CustomPainter {
 
   @override
   bool shouldRepaint(_Tick o) => o.v != v;
+}
+
+/* ---------- forgotten password ---------- */
+/// Two steps: the e-mail address, then the code that arrives there together with a new password.
+/// A code rather than a link: a link would open in the browser, not in the app on the home screen.
+class Forgot extends StatefulWidget {
+  const Forgot({super.key});
+  static String prefill = '';
+  @override
+  State<Forgot> createState() => _ForgotState();
+}
+
+class _ForgotState extends State<Forgot> {
+  late final email = TextEditingController(text: st.resetSent?.email ?? (Forgot.prefill.isEmpty ? Login.prefill : Forgot.prefill));
+  final code = TextEditingController(), pass = TextEditingController();
+  late bool sent = st.resetSent != null;
+  bool show = false, busy = false;
+  User? who; // the code was right, only the password is left
+  bool done = false;
+  String badK = '', msg = '';
+  int tries = 0;
+  Timer? tick;
+
+  @override
+  void initState() {
+    super.initState();
+    tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (sent && mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    tick?.cancel();
+    if (who != null && !done) unawaited(sb.auth.signOut().catchError((_) {})); // left without choosing a password
+    email.dispose();
+    code.dispose();
+    pass.dispose();
+    super.dispose();
+  }
+
+  /// seconds until another code may be asked for
+  int get wait => max(0, 60 - (DateTime.now().millisecondsSinceEpoch - (st.resetSent?.at ?? 0)) ~/ 1000);
+
+  void fieldErr(String k, String m) => setState(() {
+        tries++;
+        badK = k;
+        msg = m;
+      });
+
+  bool _common(String m) {
+    if (RegExp('rate|too many|429|security purposes', caseSensitive: false).hasMatch(m)) {
+      toast('Хэт олон оролдлого боллоо. Хэдэн минутын дараа дахин оролдоно уу.');
+    } else if (RegExp('network|fetch|socket|failed host|timeout', caseSensitive: false).hasMatch(m)) {
+      toast('Интернэт холболтоо шалгаад дахин оролдоно уу.');
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> send() async {
+    final e = email.text.trim();
+    if (!emailOk(e)) return fieldErr('email', 'Имэйл хаяг буруу байна. Жишээ: bolor@mail.mn');
+    final old = st.resetSent;
+    if (!sent && old != null && old.email == e && wait > 0) return setState(() => sent = true); // the code just sent is still good
+    setState(() => busy = true);
+    try {
+      await st.sendReset(e);
+    } catch (ex) {
+      debugPrint('reset $ex');
+      if (!mounted) return;
+      setState(() => busy = false);
+      if (!_common(_authMsg(ex))) toast('Код илгээж чадсангүй. Дахин оролдоод болохгүй бол zoomiesapp55@gmail.com руу бичээрэй.');
+      return;
+    }
+    if (!mounted) return;
+    if (sent) toast('Шинэ код илгээлээ. Өмнөх код хүчингүй боллоо.');
+    setState(() {
+      busy = false;
+      sent = true;
+      badK = '';
+      code.clear();
+    });
+  }
+
+  Future<void> submit() async {
+    final c = code.text.trim(), pw = pass.text;
+    if (who == null && c.length < 6) return fieldErr('code', 'Имэйлээр ирсэн кодыг бүтнээр нь оруулна уу.');
+    if (pw.length < 6) return fieldErr('pass', 'Нууц үг хамгийн багадаа 6 тэмдэгттэй байна.');
+    setState(() => busy = true);
+    try {
+      who ??= (await sb.auth.verifyOTP(email: email.text.trim(), token: c, type: OtpType.recovery).timeout(const Duration(seconds: 20))).user;
+      st.clearReset(); // a code works once
+    } catch (ex) {
+      debugPrint('code $ex');
+      if (!mounted) return;
+      setState(() => busy = false);
+      final m = _authMsg(ex);
+      if (RegExp('expired|invalid|otp|token', caseSensitive: false).hasMatch(m)) return fieldErr('code', 'Код буруу эсвэл хугацаа нь дууссан байна.');
+      if (!_common(m)) toast('Кодыг шалгаж чадсангүй. Дахин оролдоно уу.');
+      return;
+    }
+    try {
+      await sb.auth.updateUser(UserAttributes(password: pw)).timeout(const Duration(seconds: 20));
+    } catch (ex) {
+      debugPrint('password $ex');
+      final m = _authMsg(ex);
+      // the "new" password is the old one: it was not forgotten after all, so it simply stays
+      if (!RegExp('same_password', caseSensitive: false).hasMatch(m)) {
+        if (!mounted) return;
+        setState(() => busy = false);
+        if (RegExp('weak|password', caseSensitive: false).hasMatch(m)) return fieldErr('pass', 'Нууц үг хэт энгийн байна. Илүү урт, үсэг тоо холилдсон нууц үг оруулна уу.');
+        if (!_common(m)) toast('Нууц үгийг сольж чадсангүй. Дахин оролдоно уу.');
+        return;
+      }
+    }
+    done = true;
+    await st.dropOthers();
+    await _comeIn(who!, hello: 'Нууц үг солигдлоо. Тавтай морил');
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthFrame(
+        title: sent ? 'Шинэ нууц үг' : 'Нууц үг сэргээх',
+        text: who != null ? 'Код зөв байна. Одоо шинэ нууц үгээ оруулна уу.' : sent ? '${email.text.trim()} хаягаар бүртгэлтэй бол удахгүй код очно. Spam хавтсаа ч шалгаарай.' : 'Бүртгэлтэй имэйлээ оруулна уу. Бид тийш нь код илгээнэ.',
+        steps: sent ? 2 : 1,
+        onBack: () => sent && who == null ? setState(() => sent = false) : st.go('login', back: true),
+        form: sent
+            ? AutofillGroup(
+                key: const ValueKey('code'),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (who == null)
+                    ZField(key: ValueKey('c$tries'), label: 'Имэйлээр ирсэн код', controller: code, hint: '123456', fill: Z.mint, keyboard: TextInputType.number, maxLength: 10, formatters: [FilteringTextInputFormatter.digitsOnly], bad: badK == 'code', error: msg, autofill: const [AutofillHints.oneTimeCode], action: TextInputAction.next, onChanged: (_) => setState(() => badK = '')),
+                  ZField(
+                    key: ValueKey('w$tries'), label: 'Шинэ нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', fill: Z.mint, obscure: !show, bad: badK == 'pass', error: msg,
+                    autofill: const [AutofillHints.newPassword], onChanged: (_) => setState(() => badK = ''), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
+                    suffix: IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
+                  ),
+                  const SizedBox(height: 6),
+                  SwipeButton('Нууц үг солих', busy: busy, onConfirm: submit),
+                  const SizedBox(height: 8),
+                  if (who == null) wait > 0 ? TextLink('Код дахин авах: $wait сек', color: Z.muted, onTap: () {}) : TextLink('Код ирээгүй юу? ', bold: 'Дахин илгээх', onTap: () => busy ? null : send()),
+                ]),
+              )
+            : Column(key: const ValueKey('mail'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ZField(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', fill: Z.mint, keyboard: TextInputType.emailAddress, bad: badK == 'email', error: msg, autofill: const [AutofillHints.email], action: TextInputAction.go, onSubmit: (_) => busy ? null : send(), onChanged: (_) => setState(() => badK = '')),
+                const SizedBox(height: 6),
+                SwipeButton('Код авах', busy: busy, onConfirm: send),
+                const SizedBox(height: 8),
+                TextLink('Нууц үгээ санасан уу? ', bold: 'Нэвтрэх', onTap: () => st.go('login', back: true)),
+              ]),
+      );
 }

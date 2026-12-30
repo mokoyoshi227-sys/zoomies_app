@@ -91,6 +91,8 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
     if (google || back.code.isNotEmpty) {
       st.go('login');
       if (back.code.isNotEmpty || !const ['', 'access_denied'].contains(back.error)) Future.delayed(const Duration(milliseconds: 600), () => toast('Google-ээр нэвтэрч чадсангүй. Дахин оролдоно уу.'));
+    } else if (st.resetSent != null) {
+      st.go('forgot'); // back from reading the e-mail with the code
     } else if (wasIn) {
       Login.prefill = (su['email'] ?? '').toString();
       st.go('login');
@@ -168,6 +170,7 @@ class _RootState extends State<Root> {
                 'welcome' => Welcome(key: ValueKey('welcome')),
                 'signup' => SignUp(key: ValueKey('signup')),
                 'login' => Login(key: ValueKey('login')),
+                'forgot' => Forgot(key: ValueKey('forgot')),
                 'finish' => Finish(key: ValueKey('finish')),
                 'org' => OrgScreen(key: ValueKey('org')),
                 'pets' => PetPicker(key: ValueKey('pets')),

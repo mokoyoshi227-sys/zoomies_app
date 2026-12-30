@@ -52,6 +52,19 @@
 
 Админ самбарт нууц үгээр орсон хэвээр байна: админы бүртгэлд `google.sql` хүрэхгүй.
 
+### Нууц үг сэргээх имэйл
+
+Апп дээрх «Нууц үгээ мартсан уу?» нь имэйлээр код илгээнэ. Supabase-ийн өөрийн имэйл үйлчилгээ зөвхөн төслийн гишүүдэд, цагт 2 захидал явуулдаг тул өөрийн Gmail-ийг холбоно.
+
+1. `zoomiesapp55@gmail.com`-оор нэвтэрч **2-Step Verification**-ийг асаана. Дараа нь https://myaccount.google.com/apppasswords → нэр `Zoomies` → **Create**. 16 үсэгтэй нууц үг гарна. Түүнийг Supabase-ээс өөр хаана ч бүү оруул.
+2. Supabase → **Authentication → Emails → SMTP Settings** → custom SMTP асаана:
+   - Sender email, Username: `zoomiesapp55@gmail.com`, Sender name: `Zoomies`
+   - Host: `smtp.gmail.com`, Port: `465`
+   - Password: дээрх 16 үсэг, зайгүй
+3. **Authentication → Emails → Templates → Reset password**: Subject `Zoomies: нууц үг сэргээх код`, Body-д `recovery_email.html`-ийн агуулга. Захидалд холбоос бус `{{ .Token }}` код байх ёстой.
+
+Хязгаар: Supabase цагт 30 захидал (Rate Limits дээр өөрчилж болно), Gmail өдөрт ойролцоогоор 500. Gmail бүртгэлийн нууц үгийг солиход app password хүчингүй болно, шинийг авч солино.
+
 ## Хэн юуг харах вэ
 
 - Өөрийн профайл, амьтад, хөтлөл, тэмдэглэлийг зөвхөн өөрөө харж, засна.

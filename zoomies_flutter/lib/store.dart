@@ -617,7 +617,37 @@ class Store extends ChangeNotifier {
     return true;
   }
 
+  /* ---------- a forgotten password ---------- */
+  /// the code was sent a moment ago: reading the e-mail may close the app, so it waits here for an hour
+  ({String email, int at})? get resetSent {
+    try {
+      final m = jsonDecode(prefs.getString('zoomies.reset') ?? '') as Map;
+      final at = (m['at'] as num).toInt();
+      if (DateTime.now().millisecondsSinceEpoch - at < 3600000) return (email: m['e'] as String, at: at);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> sendReset(String email) async {
+    await sb.auth.resetPasswordForEmail(email).timeout(const Duration(seconds: 20));
+    await prefs.setString('zoomies.reset', jsonEncode({'e': email, 'at': DateTime.now().millisecondsSinceEpoch}));
+  }
+
+  void clearReset() => unawaited(prefs.remove('zoomies.reset'));
+
+  /// the new password is in place: whoever else was signed in to this account is out, and gets no more notifications
+  Future<void> dropOthers() async {
+    try {
+      await sb.auth.signOut(scope: SignOutScope.others).timeout(const Duration(seconds: 10));
+      // this phone puts its own address back by itself once the app opens
+      await sb.from('push_subscriptions').delete().eq('user_id', sb.auth.currentUser!.id).timeout(const Duration(seconds: 6));
+    } catch (e) {
+      debugPrint('others $e');
+    }
+  }
+
   void signedInAs(User u, Map? local) {
+
     final lu = local?['user'];
     final mine = lu is Map && (lu['id'] == u.id || (lu['email'] ?? '').toString().toLowerCase() == (u.email ?? '').toLowerCase());
     if (mine) {
@@ -1512,6 +1542,10 @@ class Store extends ChangeNotifier {
   bool stepBack() {
     if (screen == 'done') {
       go('home', back: true);
+      return true;
+    }
+    if (screen == 'forgot') {
+      go('login', back: true);
       return true;
     }
     if (screen == 'signup' || screen == 'login') {
