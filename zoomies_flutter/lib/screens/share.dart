@@ -19,6 +19,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'chat.dart';
 import 'home.dart';
 
 /* ---------- share a pet: friend code, QR, link, picture card ---------- */
@@ -331,6 +332,7 @@ class _IncomingState extends State<_Incoming> {
           'already': 'Та хоёр аль хэдийн найзууд.',
           'self': 'Энэ бол таны өөрийн тэжээвэр.',
           'not_found': 'Тэжээвэр олдсонгүй.',
+          'blocked': 'Та ${d.n}-ийн эзнийг блоклосон байна. Профайл → «Блоклосон хүмүүс»-ээс буцаана.',
         }[res];
         toast(msg ?? 'Болсон.');
       }),
@@ -379,8 +381,8 @@ void openRequest(String reqId) {
       ]));
 }
 
-void openFriendCloud(String reqId) {
-  final p = st.curPet;
+void openFriendCloud(String reqId, {VoidCallback? onBack}) {
+  final p = st.chatPair(reqId)?.my ?? st.curPet;
   if (p == null) return;
   final fr = st.friendsOf(p.id);
   final it = [...fr.friends, ...fr.outgoing].where((x) => x.$1['id'].toString() == reqId).firstOrNull;
@@ -388,10 +390,21 @@ void openFriendCloud(String reqId) {
   final (req, f) = it;
   final pending = req['status'] == 'pending';
   final since = ((req['responded_at'] ?? req['created_at'] ?? '').toString());
-  openSheet('friend', (_) => SheetBody(title: pending ? 'Хүсэлт илгээсэн' : 'Найз', children: [
+  openSheet('friend', (_) => SheetBody(title: pending ? 'Хүсэлт илгээсэн' : 'Найз', onBack: onBack, children: [
         PCard(f, foot: _Since(pending ? '${p.name}-ийн хүсэлт хариу хүлээж байна' : '${p.name}-тэй ${prettyDate(since.length >= 10 ? since.substring(0, 10) : since)}-нөөс хойш найз')),
         const SizedBox(height: 14),
+        if (!pending && st.hasChat) ...[
+          ZButton('Чатлах', icon: 'chat', onTap: () => openChat(reqId)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: ZButton('Гомдол', icon: 'flag', kind: BtnKind.ghost, onTap: () => openReport(reqId))),
+            const SizedBox(width: 10),
+            Expanded(child: ZButton('Блоклох', icon: 'block', kind: BtnKind.ghost, onTap: () => openBlock(reqId))),
+          ]),
+          const SizedBox(height: 10),
+        ],
         SureButton(
+          note: pending || !st.hasChat ? null : 'Та хоёрын чат хоёр талаасаа бүрмөсөн устна.',
           text: pending ? 'Хүсэлтээ цуцлах' : 'Найзаас хасах',
           sureText: pending ? 'Дахин дарж цуцална' : 'Дахин дарж ${f.n}-г хасна',
           onSure: () async {

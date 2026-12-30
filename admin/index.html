@@ -159,6 +159,12 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .ost,.oh time{white-space:nowrap}
 .ost{font-size:11.5px; font-weight:800; border-radius:99px; padding:3px 10px}
 .oh time{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+.cr summary{cursor:pointer; font-size:13px; font-weight:800; color:var(--navy)}
+.cr-l{display:grid; gap:6px; margin-top:8px; max-height:280px; overflow:auto; font-size:13.5px; line-height:1.45}
+.cr-l div{background:var(--page); border-radius:12px; padding:7px 11px; overflow-wrap:anywhere; white-space:pre-wrap}
+.cr-l div.bad{background:#FDEDE9}
+.cr-l i{display:block; font-style:normal; font-size:11px; font-weight:700; color:var(--muted)}
+.cr-l em{color:var(--muted)}
 .ow{font-size:13.5px; line-height:1.45; overflow-wrap:anywhere}
 .ow a{color:var(--navy); font-weight:800; text-decoration:underline; text-decoration-color:var(--blue); text-underline-offset:3px}
 .oi{list-style:none; margin:2px 0; padding:10px 12px; background:var(--page); border-radius:14px; display:grid; gap:4px; font-size:13px}
@@ -419,13 +425,13 @@ const S = {
     text:r => `${r.name} ${r.specialty} ${r.phone} ${clinicName(r.clinic_id)}`
   }
 };
-const st = { tab:'orders', rows:{ orders:[], tag_orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[], organizations:[] }, orgAsk:null, orgPlace:{}, flt:{ organizations:'pending', appointments:'open', adoption_requests:'open', tag_orders:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
+const st = { tab:'orders', rows:{ orders:[], tag_orders:[], products:[], pet_types:[], clinics:[], vets:[], appointments:[], adoption_requests:[], found_reports:[], shelters:[], adoptions:[], organizations:[], chat_reports:[] }, orgAsk:null, orgPlace:{}, flt:{ organizations:'pending', chat_reports:'new', appointments:'open', adoption_requests:'open', tag_orders:'open' }, lost:[], q:'', show:'all', ostat:'open', edit:null, draft:{}, newPhoto:null, unseen:0, mine:new Set() };
 // orders come first: the tab the shop works from every day
 const OS = { new:['Шинэ', '#4A5FD9'], paid:['Төлөгдсөн', '#2E7D32'], delivering:['Хүргэлтэд', '#6B4FB8'], done:['Хүргэгдсэн', '#070F36'], cancelled:['Цуцалсан', '#C7361B'] };
 const PAY = { cod:'Хүргэлтээр төлөх', transfer:'Дансаар шилжүүлэх', qpay:'QPay' };
 const NEXT = { new:[['paid', '💰 Төлөгдсөн'], ['cancelled', 'Цуцлах']], paid:[['delivering', '🚚 Хүргэлтэд гаргах'], ['cancelled', 'Цуцлах']], delivering:[['done', '✅ Хүргэгдсэн']], done:[], cancelled:[] };
-const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'organizations', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports', 'start'] : ['adoptions', 'adoption_requests', 'shelters'];
-const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'], organizations:['org', 'Байгууллагын хүсэлт'], start:['photo', 'Эхлэл дэлгэц'] };
+const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'organizations', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports', 'chat_reports', 'start'] : ['adoptions', 'adoption_requests', 'shelters'];
+const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'], organizations:['org', 'Байгууллагын хүсэлт'], chat_reports:['flag', 'Чатын гомдол'], start:['photo', 'Эхлэл дэлгэц'] };
 /* the side menu: sections grouped by the job they are for, each with one line saying what it holds */
 const ICONS = {
   receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
@@ -441,13 +447,14 @@ const ICONS = {
   home:'<path d="M3 11l9-7 9 7v10H3z"/><path d="M9 21v-6h6v6"/>',
   heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  flag:'<path d="M6 21V4h12l-2.5 4.5L18 13H6"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-4 3 2 4-5 4 5"/>',
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>'
 };
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.paw}</svg>`;
 const GROUPS = [
-  ['Ирсэн хүсэлтүүд', ['orders', 'tag_orders', 'appointments', 'adoption_requests', 'found_reports', 'organizations']],
+  ['Ирсэн хүсэлтүүд', ['orders', 'tag_orders', 'appointments', 'adoption_requests', 'found_reports', 'organizations', 'chat_reports']],
   ['Дэлгүүр', ['products', 'pet_types']],
   ['Эмнэлэг', ['clinics', 'vets']],
   ['Үрчлэлт', ['shelters', 'adoptions']],
@@ -460,6 +467,7 @@ const DESC = {
   adoption_requests:'Амьтан үрчлэх хүсэлтүүд. Холбогдсоны дараа зөвшөөрөх эсвэл татгалзана.',
   found_reports:'Төөрсөн амьтад болон QR хүзүүвч уншуулж эзэнд илгээсэн мэдээнүүд.',
   organizations:'Апп-аас бүртгүүлэх хүсэлт илгээсэн эмнэлэг, асрамжийн газрууд. Баталгаажуулсны дараа апп дээр гарч, өөрсдөө мэдээллээ засна.',
+  chat_reports:'Найзуудын чатаас ирсэн гомдлууд. Зөвхөн гомдолтой чатын сүүлийн 30 мессеж энд харагдана, бусад чат энд гарахгүй.',
   products:'Дэлгүүрт зарагдах бараа. Картан дээр дарж засна, нүдэн товчоор апп дээрээс нууна.',
   pet_types:'Апп дээр сонгох амьтны төрлүүд. Бараа бүр аль амьтанд зориулсныг эндээс сонгоно.',
   clinics:'Малын эмнэлгүүд: хаяг, утас, байршил, цаг захиалгын хуваарь.',
@@ -473,8 +481,9 @@ const tabCount = t => t === 'orders' ? st.rows.orders.filter(o => o.status === '
   : t === 'appointments' ? st.rows.appointments.filter(a => a.status === 'requested').length
   : t === 'adoption_requests' ? st.rows.adoption_requests.filter(r => r.status === 'new').length
   : t === 'organizations' ? st.rows.organizations.filter(o => o.status === 'pending').length
+  : t === 'chat_reports' ? st.rows.chat_reports.filter(r => r.status === 'new').length
   : t === 'found_reports' ? st.rows.found_reports.filter(r => !r.seen).length : visibleRows(t).length;
-const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || t === 'start' || (t === 'tag_orders' ? HAS_TAGS : t === 'organizations' ? HAS_ORGS : HAS_SVC)) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
+const TABS = () => TAB_ORDER().filter(t => LIST_TABS[t] ? (t === 'orders' || t === 'start' || (t === 'tag_orders' ? HAS_TAGS : t === 'organizations' ? HAS_ORGS : t === 'chat_reports' ? HAS_CHAT : HAS_SVC)) : S[t]).map(t => LIST_TABS[t] ? [t, ...LIST_TABS[t], tabCount(t)] : [t, S[t].icon, S[t].title, tabCount(t)]);
 const vetsOf = cid => st.rows.vets.filter(v => v.clinic_id === cid).length;
 const clinicName = id => (st.rows.clinics.find(c => c.id === id) || {}).name || 'Эмнэлэггүй';
 
@@ -783,17 +792,18 @@ const renderFound = () => {
 };
 const svcAction = async b => {
   const { act, id } = b.dataset;
-  const risky = act === 'del-found' || (act === 'status' && ['cancelled', 'declined'].includes(b.dataset.v));
+  const risky = act === 'del-found' || (act === 'chat' && ['ban', 'delete'].includes(b.dataset.v)) || (act === 'status' && ['cancelled', 'declined'].includes(b.dataset.v));
   if (risky && !b.classList.contains('sure')) { const t0 = b.textContent; b.classList.add('sure'); b.textContent = 'Дахин дарж баталгаажуулна'; setTimeout(() => { b.classList.remove('sure'); b.textContent = t0; }, 3000); return; }
   b.disabled = true;
   let res;
   if (act === 'status') res = await sb.from(b.dataset.t).update({ status:b.dataset.v }).eq('id', id);
   if (act === 'adopted') res = await sb.from('adoptions').update({ status:'adopted' }).eq('id', id);
+  if (act === 'chat') res = await sb.rpc('admin_chat_decide', { p_id:id, p_action:b.dataset.v });
   if (act === 'del-found') res = await sb.from('found_reports').delete().eq('id', id);
   if (res && res.error) { b.disabled = false; return toast('Өөрчилж чадсангүй: ' + res.error.message, true); }
-  await Promise.all([loadSvcLists(), act === 'adopted' ? sb.from('adoptions').select('*').order('sort').order('created_at').then(r => { if (!r.error) st.rows.adoptions = r.data; }) : null]);
+  await Promise.all([act === 'chat' ? loadReports() : loadSvcLists(), act === 'adopted' ? sb.from('adoptions').select('*').order('sort').order('created_at').then(r => { if (!r.error) st.rows.adoptions = r.data; }) : null]);
   renderTabs(); render();
-  toast(act === 'del-found' ? 'Устгалаа.' : act === 'adopted' ? 'Үрчлэгдсэн гэж тэмдэглэлээ. Апп дээрээс хасагдлаа.' : 'Шинэчиллээ. Хэрэглэгчид шууд мэдэгдлээ.');
+  toast(act === 'chat' ? { done:'Шийдсэн гэж тэмдэглэлээ.', ban:'Чатлах эрхийг хаалаа.', unban:'Чатлах эрхийг нээлээ.', delete:'Гомдлыг устгалаа.' }[b.dataset.v] : act === 'del-found' ? 'Устгалаа.' : act === 'adopted' ? 'Үрчлэгдсэн гэж тэмдэглэлээ. Апп дээрээс хасагдлаа.' : 'Шинэчиллээ. Хэрэглэгчид шууд мэдэгдлээ.');
 };
 const liveSvc = ch => {
   const upd = (table, row) => { const cur = st.rows[table].find(x => x.id === row.id); if (cur) Object.assign(cur, row); else st.rows[table].unshift(row); renderTabs(); if (st.tab === table) render(); };
@@ -807,6 +817,30 @@ const liveSvc = ch => {
     alertOrder('📨 Шинэ үрчлэх хүсэлт', `${r.name} · ${a ? a.name : ''}`);
   });
   ch.on('postgres_changes', { event:'UPDATE', schema:'public', table:'adoption_requests' }, ({ new:r }) => upd('adoption_requests', r));
+};
+
+/* ═══════════ chat reports (supabase/chat.sql): only what was reported can be read, never a whole chat ═══════════ */
+let HAS_CHAT = false;
+const CR = { rude:'Доромжлол, заналхийлэл', spam:'Спам, сурталчилгаа', fraud:'Луйвар', sexual:'Бэлгийн агуулга', other:'Бусад' };
+const loadReports = async () => {
+  if (!ROLE.admin) return;
+  const { data, error } = await sb.rpc('admin_chat_reports');
+  HAS_CHAT = !error; if (!error) st.rows.chat_reports = data;
+};
+const renderReports = () => {
+  $('#title').textContent = 'Чатын гомдол';
+  const F = [['new', 'Шинэ', r => r.status === 'new'], ['banned', 'Чат хаасан', r => r.banned], ['all', 'Бүгд', () => true]];
+  const rows = filterBar(st.rows.chat_reports, F).filter(r => !st.q || `${r.reported_name} ${r.reported_pet} ${r.reporter_name} ${r.reporter_pet} ${r.note}`.toLowerCase().includes(st.q));
+  $('#grid').innerHTML = rows.length ? rows.map((r, i) => { const col = r.status === 'new' ? '#C7361B' : '#070F36';
+    return `<div class="ord" style="--i:${i}; --c:${col}">
+      <div class="oh"><b>${esc(r.reported_name)}</b><span class="ost" style="color:${col}; background:${col}1A">${r.status === 'new' ? 'Шинэ' : 'Шийдсэн'}</span><time>${when(r.created_at)}</time></div>
+      <div class="ow">${esc(r.reported_pet)}-ийн эзэн · <b>${CR[r.reason] || CR.other}</b>${r.times > 1 ? ` · нийт ${r.times} гомдол` : ''}${r.banned ? ' · 🔒 чат хаалттай' : ''}</div>
+      <div class="ow">Гомдол гаргасан: ${esc(r.reporter_name)} (${esc(r.reporter_pet)})</div>${r.note ? `<div class="ow">💬 ${esc(r.note)}</div>` : ''}
+      <details class="cr"><summary>Сүүлийн ${(r.messages || []).length} мессеж</summary><div class="cr-l">${(r.messages || []).map(m => `<div class="${m.me ? '' : 'bad'}"><i>${esc(m.me ? r.reporter_name : r.reported_name)} · ${when(m.at)}</i>${m.deleted ? '<em>Устгасан мессеж</em>' : esc(m.text)}</div>`).join('') || 'Мессеж байхгүй.'}</div></details>
+      <div class="oa">${r.status === 'new' ? `<button class="btn btn-dark" data-act="chat" data-v="done" data-id="${r.id}">Зөрчилгүй</button>` : ''}
+        ${r.banned ? `<button class="btn btn-dark" data-act="chat" data-v="unban" data-id="${r.id}">Чат нээх</button>` : `<button class="btn btn-danger" data-act="chat" data-v="ban" data-id="${r.id}">Чат хаах</button>`}
+        ${r.status === 'done' && !r.banned ? `<button class="btn btn-danger" data-act="chat" data-v="delete" data-id="${r.id}">Гомдлыг устгах</button>` : ''}</div></div>`; }).join('')
+    : emptyList('Гомдол алга', 'Хэрэглэгч найзынхаа тухай гомдол илгээвэл энд гарч ирнэ.');
 };
 
 /* ═══════════ organisations (supabase/orgs.sql): a clinic or a shelter applies in the app, is approved here, then runs its own page ═══════════ */
@@ -933,7 +967,7 @@ const loadAll = async () => {
   });
   await loadOrders(); await loadTags();
   if (HAS_SVC) await loadSvcLists();
-  await loadOrgs();
+  await Promise.all([loadOrgs(), loadReports()]);
 };
 
 /* ---------- alerts for orders: sound + message + desktop notification + count in the tab title ---------- */
@@ -996,6 +1030,10 @@ const live = () => {
   }
   if (HAS_SVC) liveSvc(chan);
   if (HAS_ORGS && ROLE.admin) liveOrgs(chan);
+  if (HAS_CHAT && ROLE.admin) chan.on('postgres_changes', { event:'INSERT', schema:'public', table:'chat_reports' }, async () => {
+    await loadReports(); const r = st.rows.chat_reports[0]; if (r) alertOrder('🚩 Чатын гомдол', `${r.reported_name} · ${CR[r.reason] || CR.other}`, 'chat_reports');
+    renderTabs(); if (st.tab === 'chat_reports') render();
+  });
   chan.subscribe();
 };
 
@@ -1153,7 +1191,7 @@ const render = () => {
   $('#ostat').hidden = !ord; $('#show').hidden = ord; $('#add').hidden = ord || (st.tab === 'shelters' && !ROLE.admin); showNotifBtn();
   $('#grid').classList.toggle('orders', ord);
   $('.tools').hidden = st.tab === 'start';                 // nothing to search or filter there
-  if (ord) return ({ orders:renderOrders, tag_orders:renderTags, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound, organizations:renderOrgs, start:renderStart })[st.tab]();
+  if (ord) return ({ orders:renderOrders, tag_orders:renderTags, appointments:renderAppts, adoption_requests:renderReqs, found_reports:renderFound, organizations:renderOrgs, chat_reports:renderReports, start:renderStart })[st.tab]();
   const s = S[st.tab];
   $('#title').textContent = s.title;
   $('#add').innerHTML = ico('plus') + esc(s.one) + ' нэмэх';

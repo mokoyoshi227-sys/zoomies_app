@@ -274,20 +274,24 @@ class CircleBtn extends StatelessWidget {
               alignment: Alignment.center,
               child: child ?? Ico(icon, size: 20, color: Z.pine),
             ),
-            if (badge > 0)
-              Positioned(
-                right: -3, top: -3,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 19),
-                  height: 19,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(10), border: Border.all(color: Z.card, width: 2)),
-                  alignment: Alignment.center,
-                  child: Text(badge > 9 ? '9+' : '$badge', style: Z.ui(size: 10, weight: FontWeight.w800, color: Z.navy, height: 1)),
-                ),
-              ),
+            if (badge > 0) Positioned(right: -3, top: -3, child: CountDot(badge)),
           ]),
         ),
+      );
+}
+
+/// the small round count on a button or a picture: how many are unread
+class CountDot extends StatelessWidget {
+  const CountDot(this.n, {super.key});
+  final int n;
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 19),
+        height: 19,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        decoration: BoxDecoration(color: Z.orange, borderRadius: BorderRadius.circular(10), border: Border.all(color: Z.card, width: 2)),
+        alignment: Alignment.center,
+        child: Text(n > 9 ? '9+' : '$n', style: Z.ui(size: 10, weight: FontWeight.w800, color: Z.navy, height: 1)),
       );
 }
 
@@ -1076,7 +1080,7 @@ class _WordmarkState extends State<Wordmark> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    final pupil = Container(width: .24 * s, height: .24 * s, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle));
+    final pupil = Container(width: .24 * s, height: .24 * s, decoration: BoxDecoration(color: Z.navy, shape: BoxShape.circle));
     Widget eye(double dy) => Transform.translate(
           offset: Offset(0, dy * s),
           child: Container(

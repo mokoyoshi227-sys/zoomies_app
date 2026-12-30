@@ -21,17 +21,27 @@ self.addEventListener('activate', e => {
 });
 
 // push notifications (sent by the "push" Edge Function): show them, and open the app on tap
+const isApp = c => c.url.startsWith(self.registration.scope) && !c.url.includes('/admin/') && !c.url.includes('/site/');
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title:'Zoomies', body:e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Zoomies', {
-    body:d.body || '', tag:d.tag || undefined, renotify:!!d.tag, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{ url:d.url || './' }
-  }));
+  e.waitUntil((async () => {
+    // a chat message while the app is on the screen: the app shows it itself. (Safari must always show one.)
+    if (String(d.tag || '').startsWith('chat-') && /Chrome|Chromium|Firefox/.test(navigator.userAgent)) {
+      const tabs = await self.clients.matchAll({ type:'window', includeUncontrolled:true });
+      if (tabs.some(c => isApp(c) && c.focused)) return;
+    }
+    await self.registration.showNotification(d.title || 'Zoomies', {
+      body:d.body || '', tag:d.tag || undefined, renotify:!!d.tag, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{ url:d.url || './' }
+    });
+  })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(list => {
-    const open = list.find(c => c.url.startsWith(self.registration.scope) && !c.url.includes('/admin/') && !c.url.includes('/site/'));
-    return open ? open.focus() : self.clients.openWindow(url);
+    const open = list.find(isApp);
+    if (!open) return self.clients.openWindow(url);
+    open.postMessage({ zoomiesOpen:url });          // the app goes to what the notification is about (a chat)
+    return open.focus();
   }));
 });

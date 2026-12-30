@@ -17,5 +17,8 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 
 const isWeb = false;
 
+/// the web app hears about a tapped notification from its service worker
+void onNotificationTap(void Function(String url) f) {}
+
 /// only the web app took over data from the old web app
 void migrateOldStorage(String authKey) {}

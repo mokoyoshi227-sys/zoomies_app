@@ -34,6 +34,18 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 
 const isWeb = true;
 
+/// a notification was tapped while the app was already open: sw.js passes its link on
+void onNotificationTap(void Function(String url) f) {
+  try {
+    web.window.navigator.serviceWorker.addEventListener(
+        'message',
+        ((web.MessageEvent e) {
+          final d = e.data.dartify();
+          if (d is Map && d['zoomiesOpen'] is String) f(d['zoomiesOpen'] as String);
+        }).toJS);
+  } catch (_) {} // no service worker here (a private window)
+}
+
 /// The old web app (before this one, at the same address) kept its data in localStorage under
 /// 'zoomies.…' and its login under 'zoomies.auth'. This app reads its data through shared_preferences
 /// ('flutter.' + key, the value JSON-encoded) and its login from [authKey]. Copied once, the first time

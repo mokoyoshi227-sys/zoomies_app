@@ -12,6 +12,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'chat.dart';
 import 'share.dart';
 import 'shell.dart';
 import 'shop.dart';
@@ -283,11 +284,11 @@ class PCard extends StatelessWidget {
     final tags = [st.petBy(d.k).n, if (d.s.isNotEmpty) d.s, if (ageText(d.b).isNotEmpty) ageText(d.b), if (d.br.isNotEmpty) d.br, if (d.w.isNotEmpty) '${d.w} кг'];
     final photo = d.ph, has = photo.isNotEmpty;
     final fg = has ? Colors.white : Z.pine;
-    // on a photo the pills are glass; on the pastel panel they are white
+    // on a photo the pills are glass; on the pastel panel they are white (dark in dark mode)
     Widget glass({required Widget child, EdgeInsets? padding, BoxShape shape = BoxShape.rectangle}) => Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: has ? const Color(0x33FFFFFF) : Colors.white,
+            color: has ? const Color(0x33FFFFFF) : Z.card,
             shape: shape,
             borderRadius: shape == BoxShape.circle ? null : BorderRadius.circular(99),
             border: Border.all(color: has ? const Color(0x59FFFFFF) : Z.line),
@@ -1738,7 +1739,7 @@ class FriendsSection extends StatelessWidget {
             child: child,
           ),
         );
-    Widget fcard(String name, String sub, Widget pic, VoidCallback onTap, {bool add = false, bool pending = false, int i = 0}) => Rise(
+    Widget fcard(String name, String sub, Widget pic, VoidCallback onTap, {bool add = false, bool pending = false, int i = 0, int unread = 0}) => Rise(
           delay: 50 * i,
           child: Press(
             onTap: onTap,
@@ -1746,7 +1747,10 @@ class FriendsSection extends StatelessWidget {
             child: SizedBox(
               width: 74,
               child: Column(children: [
-                av(pic, add: add, pending: pending),
+                Stack(clipBehavior: Clip.none, children: [
+                  av(pic, add: add, pending: pending),
+                  if (unread > 0) Positioned(right: -2, top: -2, child: CountDot(unread)),
+                ]),
                 const SizedBox(height: 4),
                 Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, weight: FontWeight.w700)),
                 if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, color: pending ? Z.orangeDeep : Z.muted)),
@@ -1810,7 +1814,7 @@ class FriendsSection extends StatelessWidget {
             height: 104,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(top: 4), children: [
               fcard('Нэмэх', '', Ico('plus', size: 22, color: Z.pine), () => openShare(p), add: true),
-              for (final (i, (req, f)) in fr.friends.indexed) ...[const SizedBox(width: 10), fcard(f.n, f.o.isNotEmpty ? f.o : st.petBy(f.k).n, PetPic(photo: f.ph, k: f.k, size: 56), () => openFriendCloud(req['id'].toString()), i: i + 1)],
+              for (final (i, (req, f)) in fr.friends.indexed) ...[const SizedBox(width: 10), fcard(f.n, f.o.isNotEmpty ? f.o : st.petBy(f.k).n, PetPic(photo: f.ph, k: f.k, size: 56), () => st.chatUnread.containsKey(req['id']) ? openChat(req['id'].toString()) : openFriendCloud(req['id'].toString()), i: i + 1, unread: st.chatUnread[req['id']] ?? 0)],
               for (final (i, (req, f)) in fr.outgoing.indexed) ...[const SizedBox(width: 10), fcard(f.n, 'Хүлээгдэж буй', PetPic(photo: f.ph, k: f.k, size: 56), () => openFriendCloud(req['id'].toString()), pending: true, i: fr.friends.length + i + 1)],
             ]),
           ),

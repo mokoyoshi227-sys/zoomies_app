@@ -106,6 +106,17 @@ class PetCard {
   factory PetCard.ofPet(Pet p, String owner) => PetCard(id: p.id, n: p.name, k: p.k, s: p.sex, b: p.birth, br: p.breed, w: p.weight, o: owner, ph: p.photo);
 }
 
+/// One message in a chat between two friends' pets. [at] is the server's time as text (exact, for loading
+/// older ones); [state] tells how a message written on this phone is doing: ok, sending or failed.
+class ChatMsg {
+  ChatMsg({required this.id, required this.thread, required this.pet, required this.text, required this.at, this.deleted = false, this.read = false, this.state = 'ok'});
+  final String id, thread, pet;
+  String text, at, state;
+  bool deleted, read;
+  int get time => parseTime(at);
+  factory ChatMsg.fromRow(Map r) => ChatMsg(id: _s(r['id']), thread: _s(r['thread']), pet: _s(r['from_pet']), text: _s(r['body']), at: _s(r['created_at']), deleted: _b(r['deleted']), read: r['read_at'] != null);
+}
+
 class Product {
   Product({required this.id, required this.n, this.d = '', required this.price, required this.pets, this.isNew = false, this.pack = 0, this.photo = '', this.art, this.featuredUntil = ''});
   final String id, n, d, photo, featuredUntil;
@@ -197,6 +208,7 @@ const noteLook = {
   'new': ('spark', 0xFF070F36, 0x59899DFE),
   'truck': ('truck', 0xFF070F36, 0xB3BEF0FF),
   'friend': ('heart', 0xFF070F36, 0x59899DFE),
+  'chat': ('chat', 0xFF070F36, 0xB3BEF0FF),
 };
 const tagId = 'qrtag';
 const foodLead = 5;

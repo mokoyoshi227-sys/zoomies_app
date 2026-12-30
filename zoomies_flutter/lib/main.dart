@@ -22,6 +22,7 @@ Future<void> main() async {
   final p = RegExp(r'^#p=([A-Za-z0-9-]{10,11})$').firstMatch(hash), t = RegExp(r'^#t=([A-Za-z0-9]{10})$').firstMatch(hash);
   if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
+  st.pendingChat = chatLink(hash);
   if (hash.isNotEmpty) clearHash();
   // a phone that used the old web app: its login and saved data move over before anything reads them
   migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
@@ -30,9 +31,16 @@ Future<void> main() async {
   // dark mode: the saved choice (light until it is switched on)
   Z.dark = st.prefs.getBool('zoomies.dark') ?? false;
   st.onToast = toast;
+  onNotificationTap((url) {
+    final c = chatLink(url);
+    if (c != null && st.cloudOn) showChat(c);
+  });
   runApp(const ZoomiesApp());
   unawaited(boot());
 }
+
+/// the chat a notification's link opens (`./#chat=` and the friendship id)
+String? chatLink(String url) => RegExp(r'#chat=([0-9a-fA-F-]{36})$').firstMatch(url)?[1]?.toLowerCase();
 
 /// the same start as the web app: catalog + session together, the splash for at least 1.6 s
 Future<void> boot() async {
@@ -59,6 +67,7 @@ Future<void> boot() async {
       if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
     } catch (_) {}
     if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 800), showIncoming);
+    if (st.pendingChat != null) showChat(st.pendingChat!);
   } else if (wasIn && (su['id'] ?? '').toString().isEmpty) {
     // an account from before the server: choose a password once, everything on the phone is kept
     st.go('signup');

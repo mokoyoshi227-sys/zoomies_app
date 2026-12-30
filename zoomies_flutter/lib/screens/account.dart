@@ -10,6 +10,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'chat.dart';
 import 'home.dart';
 import 'qr.dart';
 import 'share.dart';
@@ -40,6 +41,8 @@ class _Notes extends StatelessWidget {
       later(() => openFound(a.substring(6)), 200);
     } else if (a == 'stars') {
       toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.');
+    } else if (a.startsWith('chat:')) {
+      later(() => openChat(a.substring(5)));
     } else if (a.startsWith('freq:')) {
       later(() => openRequest(a.substring(5)));
     } else if (a.startsWith('fpet:')) {
@@ -244,6 +247,7 @@ class _Profile extends StatelessWidget {
           TextLink('', bold: 'Бүртгэл устгах', color: Z.danger, onTap: openDeleteAccount),
         ]),
       ),
+      if (st.hasChat) Padding(padding: const EdgeInsets.only(top: 12), child: Align(alignment: Alignment.centerLeft, child: TextLink('', bold: 'Блоклосон хүмүүс', color: Z.muted, onTap: openBlocks))),
     ]);
   }
 }
@@ -474,7 +478,7 @@ class _DeleteState extends State<_Delete> {
               const SizedBox(height: 4),
               Text('Дараах бүх мэдээлэл ${online ? 'серверээс болон энэ утаснаас' : 'энэ утаснаас'} бүрмөсөн устна:', style: li),
               const SizedBox(height: 4),
-              for (final t in ['Таны бүртгэл, нэр, имэйл, утас, профайл зураг', 'Тэжээвэр амьтад (${st.profiles.length}) болон тэдний зураг', 'Эрүүл мэндийн хөтлөл, тэмдэглэл', 'Найзууд, найзын хүсэлтүүд (хоёр талаас)', 'Сагс, мэдэгдэл, бонус од'])
+              for (final t in ['Таны бүртгэл, нэр, имэйл, утас, профайл зураг', 'Тэжээвэр амьтад (${st.profiles.length}) болон тэдний зураг', 'Эрүүл мэндийн хөтлөл, тэмдэглэл', 'Найзууд, найзын хүсэлтүүд, чат (хоёр талаас)', 'Сагс, мэдэгдэл, бонус од'])
                 Padding(padding: const EdgeInsets.only(top: 2), child: Text('•  $t', style: li)),
             ]),
           ),
