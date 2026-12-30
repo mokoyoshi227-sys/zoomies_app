@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'account.dart';
 import 'adopt.dart';
+import 'chats.dart' show openChats;
 import 'home.dart';
 import 'qr.dart';
 import 'shop.dart';
@@ -56,6 +57,12 @@ class _ShellState extends State<Shell> {
           },
           child: page,
         ),
+      ),
+      Positioned(
+        right: max(16, (MediaQuery.sizeOf(context).width - 640) / 2 + 16), // on a wide screen: at the edge of the page's own column
+        bottom: NavBar.height + MediaQuery.of(context).padding.bottom * .75 + 14,
+        // the clinics' map and the adoption page have their own things in this corner
+        child: _ChatBtn(show: st.hasChat && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab), unread: st.chatNew),
       ),
       Positioned(left: 0, right: 0, bottom: 0, child: NavBar()),
     ]);
@@ -153,6 +160,7 @@ const _filled = {
   'qr': '<g fill="currentColor" stroke="currentColor"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z"/><path d="M14 20h1M20 14v1"/></g><path d="M7 6.99v.02M17 6.99v.02M7 16.99v.02" stroke="BG" stroke-width="2.4" stroke-linecap="round"/>',
   'clinic': '<path d="M4 20.5V9.5L12 4l8 5.5v11z" fill="currentColor" stroke="currentColor"/><path d="M12 10v6.5M8.75 13.25h6.5" stroke="BG"/>',
   'adopt': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor" stroke="currentColor"/><path d="M9.2 11.9l2 2 3.7-3.9" fill="none" stroke="BG"/>',
+  'chat': '<path d="M12 4.5c-4.7 0-8.5 3-8.5 7 0 2.1 1.1 4 2.8 5.3L5.5 20.5l4-1.9c.8.15 1.6.2 2.5.2 4.7 0 8.5-3.1 8.5-7.3s-3.8-7-8.5-7z" fill="currentColor" stroke="currentColor"/><path d="M8.2 11.6h.01M12 11.6h.01M15.8 11.6h.01" stroke="BG" stroke-width="2.4"/>',
   'home': '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="currentColor" stroke="currentColor"/>',
 };
 
@@ -217,7 +225,86 @@ class _NavItem extends StatelessWidget {
       );
 }
 
+/// the chats, always at hand above the bottom bar; it hops when a new message comes
+class _ChatBtn extends StatefulWidget {
+  const _ChatBtn({required this.show, required this.unread});
+  final bool show;
+  final int unread;
+  @override
+  State<_ChatBtn> createState() => _ChatBtnState();
+}
+
+class _ChatBtnState extends State<_ChatBtn> with SingleTickerProviderStateMixin {
+  late final hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  @override
+  void didUpdateWidget(_ChatBtn o) {
+    super.didUpdateWidget(o);
+    if (widget.unread > o.unread) hop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    hop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.unread;
+    final d = MediaQuery.sizeOf(context).width < 360 ? 52.0 : 60.0; // the smallest phones have less page to cover
+    return IgnorePointer(
+      ignoring: !widget.show,
+      child: ExcludeSemantics(
+        excluding: !widget.show,
+        child: AnimatedScale(
+          scale: widget.show ? 1 : 0,
+          duration: Duration(milliseconds: widget.show ? 420 : 180),
+          curve: widget.show ? Z.spring : Curves.easeIn,
+          child: Semantics(
+            button: true,
+            label: n > 0 ? 'Чат, уншаагүй $n' : 'Чат',
+            excludeSemantics: true,
+            onTap: openChats,
+            child: Press(
+              onTap: openChats,
+              scale: .9,
+              child: AnimatedBuilder(
+                animation: hop,
+                builder: (_, child) => Transform.translate(offset: Offset(0, -(sin(hop.value * pi * 3)).abs() * 12 * (1 - hop.value)), child: child),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    width: d, height: d,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Z.chatFill,
+                      border: Border.all(color: Colors.white, width: 3), // keeps it apart from the coloured boxes that pass under it
+                      boxShadow: const [BoxShadow(color: Color(0x4D070F36), blurRadius: 16, offset: Offset(0, 6))],
+                    ),
+                    alignment: Alignment.center,
+                    child: _NavIcon('chat', on: true, size: d * .48, color: Colors.white, back: Z.chatFill),
+                  ),
+                  if (n > 0)
+                    Positioned(
+                      left: -5, top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 24), height: 24, padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(color: const Color(0xFFE5202B), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white, width: 2)),
+                        alignment: Alignment.center,
+                        child: Text(n > 9 ? '9+' : '$n', style: Z.ui(size: 12, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeBtn extends StatefulWidget {
+
   const _HomeBtn({required this.on, required this.onTap});
   final bool on;
   final VoidCallback onTap;
@@ -354,7 +441,7 @@ class TabScroll extends StatelessWidget {
   Widget build(BuildContext context) {
     final list = ListView(
       controller: tabScroll[tab],
-      padding: EdgeInsets.only(bottom: 130 + MediaQuery.of(context).padding.bottom),
+      padding: EdgeInsets.only(bottom: 154 + MediaQuery.of(context).padding.bottom),
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       children: [
         for (final c in children) Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: c)),

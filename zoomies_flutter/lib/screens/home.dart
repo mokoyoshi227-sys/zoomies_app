@@ -13,7 +13,6 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
 import 'chat.dart';
-import 'chats.dart' show openChats;
 import 'share.dart';
 import 'shell.dart';
 import 'shop.dart';
@@ -70,7 +69,7 @@ class HomeTab extends StatelessWidget {
 class _HomeHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final p = st.curPet, slim = MediaQuery.sizeOf(context).width < 360; // the smallest phones: the name keeps its place next to three buttons
+    final p = st.curPet, slim = MediaQuery.sizeOf(context).width < 360; // the smallest phones: the name keeps its place next to the buttons
     return Padding(
       padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -85,7 +84,6 @@ class _HomeHead extends StatelessWidget {
                 Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
               ]),
             ),
-            if (st.hasChat && st.cloudOn) ...[CircleBtn(icon: 'chat', size: slim ? 42 : 46, label: 'Чат', badge: st.chatNew, onTap: openChats), SizedBox(width: slim ? 5 : 8)],
             DarkBtn(size: slim ? 42 : 46),
             SizedBox(width: slim ? 5 : 8),
             BellBtn(size: slim ? 42 : 46),
