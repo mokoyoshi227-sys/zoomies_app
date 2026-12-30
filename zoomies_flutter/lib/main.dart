@@ -40,8 +40,8 @@ Future<void> boot() async {
   final saved = st.loadSaved();
   final su = saved?['user'];
   final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
-  // not signed in: the first screen comes next, so its photo loads behind the splash (up to 3 s)
-  final pic = sb.auth.currentSession == null ? loadWelcomePic().timeout(const Duration(seconds: 3), onTimeout: () {}) : null;
+  // not signed in: the first screen comes next, so its photo is made ready behind the splash (up to 3 s)
+  final pic = sb.auth.currentSession == null ? readyWelcomePhoto().timeout(const Duration(seconds: 3), onTimeout: () {}) : null;
   try {
     await st.loadCatalog().timeout(const Duration(seconds: 6));
   } catch (_) {}

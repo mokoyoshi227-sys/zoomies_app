@@ -171,25 +171,74 @@ class _WelcomePhoto extends StatelessWidget {
   const _WelcomePhoto();
   @override
   Widget build(BuildContext context) {
-    Widget own() => Image.asset('assets/img/welcome-dog.jpg', fit: BoxFit.cover, alignment: Alignment.bottomCenter);
+    // already decoded behind the splash: there from the first frame. Otherwise it fades in once it is ready
+    Widget soft(BuildContext _, Widget child, int? frame, bool atOnce) => atOnce ? child : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 500), child: child);
     return ValueListenableBuilder(
       valueListenable: welcomePic,
-      builder: (_, pic, _) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 500),
-        layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
-        child: pic == null
-            ? KeyedSubtree(key: const ValueKey(0), child: own())
-            : Stack(key: const ValueKey(1), fit: StackFit.expand, children: [
-                Image.memory(pic, fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, errorBuilder: (_, _, _) => own()),
-                // a soft shade keeps the white logo readable on a light photo
-                const Align(
-                  alignment: Alignment.topCenter,
-                  child: FractionallySizedBox(heightFactor: .42, widthFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x61070F36), Color(0x00070F36)])))),
-                ),
-              ]),
-      ),
+      // the app's own photo stays underneath, so nothing shows through while the other one comes in
+      builder: (_, pic, _) => Stack(fit: StackFit.expand, children: [
+        Image(image: _ownPhoto, fit: BoxFit.cover, alignment: Alignment.bottomCenter, frameBuilder: soft),
+        if (pic != null)
+          Image.memory(
+            pic, fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox(),
+            frameBuilder: (c, child, frame, atOnce) => soft(
+                c,
+                Stack(fit: StackFit.expand, children: [
+                  child,
+                  // a soft shade keeps the white logo readable on a light photo
+                  const Align(
+                    alignment: Alignment.topCenter,
+                    child: FractionallySizedBox(heightFactor: .42, widthFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x61070F36), Color(0x00070F36)])))),
+                  ),
+                ]),
+                frame,
+                atOnce),
+          ),
+      ]),
     );
   }
+}
+
+const _ownPhoto = AssetImage('assets/img/welcome-dog.jpg');
+
+/// Loads and decodes the first screen's photo while the splash is up, so the screen opens with it in place.
+Future<void> readyWelcomePhoto() async {
+  final own = _decode(_ownPhoto); // at the same time: a slow network still has this one to show
+  await loadWelcomePic();
+  final pic = welcomePic.value;
+  if (pic != null) await _decode(MemoryImage(pic));
+  await own;
+}
+
+/// into the image cache; a picture that cannot be read is skipped
+Future<void> _decode(ImageProvider p) {
+  final done = Completer<void>(), stream = p.resolve(ImageConfiguration.empty);
+  late final ImageStreamListener l;
+  void end() {
+    if (!done.isCompleted) done.complete();
+    stream.removeListener(l);
+  }
+
+  l = ImageStreamListener((_, _) => end(), onError: (_, _) => end());
+  stream.addListener(l);
+  return done.future;
+}
+
+/// a slow, slight zoom out: movement that never uncovers the photo's edges
+class _Settle extends StatelessWidget {
+  const _Settle({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        child: TweenAnimationBuilder(
+          tween: Tween(begin: 1.06, end: 1.0),
+          duration: const Duration(milliseconds: 1600),
+          curve: Z.ease,
+          builder: (_, v, child) => Transform.scale(scale: v, alignment: Alignment.bottomCenter, child: child),
+          child: child,
+        ),
+      );
 }
 
 /// the first screen's photo, when the admin panel has set one (else the one that ships with the app is shown)
@@ -226,13 +275,13 @@ class _WelcomeState extends State<Welcome> {
     final top = min(h * .57, h - pad.bottom - 34 - 108 - 10 - 150 - 22);
     const bulge = 40.0;
     return ColoredBox(
-      color: Z.welcome,
+      color: Z.card,
       child: Stack(fit: StackFit.expand, children: [
         // the photo fills the part above the dome, so the dog stays in view
-        Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: Rise(ms: 1600, dy: 30, child: const _WelcomePhoto())),
+        Positioned(left: 0, right: 0, top: 0, bottom: h - top - bulge, child: const _Settle(child: _WelcomePhoto())),
         Positioned(
           left: 0, right: 0, bottom: 0, height: h - top,
-          child: Rise(delay: 500, ms: 900, dy: 40, child: ClipPath(clipper: const _Dome(bulge), child: ColoredBox(color: Z.card))),
+          child: ClipPath(clipper: const _Dome(bulge), child: ColoredBox(color: Z.card)), // there from the start: raising it would bare what is behind
         ),
         // what the app does, on the white dome above the buttons (the buttons take about 108 px)
         Positioned(

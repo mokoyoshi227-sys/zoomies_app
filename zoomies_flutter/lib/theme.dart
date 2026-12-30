@@ -42,7 +42,6 @@ class Z {
   static const orange = blue;
   static const accentSoft = Color(0x33899DFE);
   static const danger = Color(0xFFC7361B);
-  static const welcome = lime;
 
   static const ease = Cubic(.22, 1, .36, 1);
   static const spring = Cubic(.34, 1.56, .64, 1);
