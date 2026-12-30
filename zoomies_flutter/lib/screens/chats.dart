@@ -145,7 +145,6 @@ class _ChatsPageState extends State<ChatsPage> {
     final box = dots.currentContext!.findRenderObject() as RenderBox, at = box.localToGlobal(Offset(box.size.width, box.size.height + 6));
     final v = await chatMenu(context, at, [
       if (st.hasPlus) menuItem('group', 'users', 'Шинэ бүлэг'),
-      if (st.hasPlus) menuItem('status', 'ring', 'Төлөв'),
       menuItem('read', 'check', 'Бүгдийг уншсан болгох'),
       menuItem('friend', 'plus', 'Найз нэмэх'),
       menuItem('blocks', 'block', 'Блоклосон хүмүүс'),
@@ -153,8 +152,6 @@ class _ChatsPageState extends State<ChatsPage> {
     switch (v) {
       case 'group':
         openNewGroup();
-      case 'status':
-        openStatuses();
       case 'read':
         st.markAllRead();
       case 'friend':
@@ -216,8 +213,7 @@ class _ChatsPageState extends State<ChatsPage> {
             _ => all.where((c) => c.group || st.lastAt(c.id) > 0 || (st.chatMsgs[c.id] ?? []).isNotEmpty).toList(),
           };
     final people = tab == 'people' && !searching;
-    return Stack(children: [
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: EdgeInsets.fromLTRB(10, pad.top + 14, 22, 0),
           child: SizedBox(
@@ -270,8 +266,7 @@ class _ChatsPageState extends State<ChatsPage> {
             ),
           ),
         ),
-        if (!searching) Padding(padding: const EdgeInsets.fromLTRB(22, 22, 22, 0), child: tabs()),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Expanded(
           child: RefreshIndicator(
             color: Z.chatInk,
@@ -282,35 +277,18 @@ class _ChatsPageState extends State<ChatsPage> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(0, 0, 0, 110 + pad.bottom + MediaQuery.viewInsetsOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(0, 0, 0, 30 + pad.bottom + MediaQuery.viewInsetsOf(context).bottom),
               children: [
+                if (!searching) ...[
+                  if (st.hasPlus) const Padding(padding: EdgeInsets.only(top: 4, bottom: 18), child: StatusRow()),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Text('Чатууд', style: Z.ui(size: 21, weight: FontWeight.w800, spacing: -.5))),
+                  Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 8), child: tabs()),
+                ],
                 if (list.isEmpty) empty(),
                 for (final c in list) KeyedSubtree(key: ValueKey(c.id), child: people ? person(c) : row(c)),
                 if (people && list.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(22, 18, 22, 0), child: ZButton('Найз нэмэх', icon: 'plus', kind: BtnKind.ghost, onTap: addFriend)),
                 if (tab == 'groups' && !searching && list.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(22, 18, 22, 0), child: ZButton('Шинэ бүлэг', icon: 'users', kind: BtnKind.ghost, onTap: openNewGroup)),
               ],
-            ),
-          ),
-        ),
-      ]),
-      if (st.hasPlus && !searching)
-        Positioned(
-          right: 22, bottom: 22 + pad.bottom,
-          child: Semantics(
-            button: true,
-            label: 'Төлөв',
-            child: Press(
-              onTap: openStatuses,
-              scale: .9,
-              child: Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  width: 62, height: 62,
-                  decoration: BoxDecoration(color: Z.chatFill, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Z.chatFill.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 8))]),
-                  alignment: Alignment.center,
-                  child: const Ico('ring', size: 31, color: Colors.white),
-                ),
-                if (st.statuses.any((s) => !s.seen)) Positioned(right: 3, top: 3, child: Container(width: 14, height: 14, decoration: BoxDecoration(color: Z.lime, shape: BoxShape.circle, border: Border.all(color: Z.dark ? Z.mint : Colors.white, width: 2)))),
-              ]),
             ),
           ),
         ),

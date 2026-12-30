@@ -26,9 +26,10 @@ Future<void> main() async {
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
   st.pendingChat = chatLink(hash); // a call's link needs nothing here: a call that is ringing is found once the chats are loaded
   if (hash.isNotEmpty) clearHash();
+  final back = takeAuthReturn(); // coming back from Google
   // a phone that used the old web app: its login and saved data move over before anything reads them
   migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
-  await Supabase.initialize(url: sbUrl, publishableKey: sbKey);
+  await Supabase.initialize(url: sbUrl, publishableKey: sbKey, authOptions: const FlutterAuthClientOptions(detectSessionInUri: false));
   await st.init();
   // dark mode: the saved choice (light until it is switched on)
   Z.dark = st.prefs.getBool('zoomies.dark') ?? false;
@@ -41,22 +42,24 @@ Future<void> main() async {
   calls.show = showCall;
   st.addListener(() => st.hasPlus && st.cloudOn ? calls.listen() : calls.deaf());
   runApp(const ZoomiesApp());
-  unawaited(boot());
+  unawaited(boot(back));
 }
 
 /// the chat a notification's link opens (`./#chat=` and the friendship id)
 String? chatLink(String url) => RegExp(r'#chat=([0-9a-fA-F-]{36})$').firstMatch(url)?[1]?.toLowerCase();
 
 /// the same start as the web app: catalog + session together, the splash for at least 1.6 s
-Future<void> boot() async {
+Future<void> boot([({String code, String error}) back = (code: '', error: '')]) async {
   final t0 = DateTime.now();
   final saved = st.loadSaved();
+  final google = st.takeGoogleTry(); // left for Google's page a moment ago
   final su = saved?['user'];
   final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
+  if (back.code.isNotEmpty) await st.finishGoogle(back.code);
   // not signed in: the first screen comes next, so its photo is made ready behind the splash (up to 3 s)
   final pic = sb.auth.currentSession == null ? readyWelcomePhoto().timeout(const Duration(seconds: 3), onTimeout: () {}) : null;
   try {
-    await st.loadCatalog().timeout(const Duration(seconds: 6));
+    await Future.wait([st.loadCatalog(), st.probeGoogle()]).timeout(const Duration(seconds: 6));
   } catch (_) {}
   await pic;
   final left = 1650 - DateTime.now().difference(t0).inMilliseconds;
@@ -66,11 +69,18 @@ Future<void> boot() async {
   if (session != null) {
     // signed in: the phone's copy at once, then the server's in the background
     st.signedInAs(session.user, saved);
-    st.enterApp();
+    // from Google, with no phone number yet: the server knows whether this person has been here before
+    final ask = st.viaGoogle && st.user!.phone.isEmpty;
+    if (!ask) st.enterApp();
     try {
       await st.cloudLoad();
-      if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
     } catch (_) {}
+    if (ask) st.noPhone ? st.go('finish') : st.enterApp();
+    if (google && back.code.isNotEmpty && !st.noPhone) {
+      final n = st.user!.name;
+      Future.delayed(const Duration(milliseconds: 700), () => toast(st.justLinked ? 'Тавтай морил, $n! Google тань өмнөх бүртгэлтэй чинь холбогдлоо. Цаашид Google-ээр нэвтэрнэ үү.' : 'Тавтай морил, $n!'));
+    }
+    if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
     if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 800), showIncoming);
     if (st.pendingChat != null) showChat(st.pendingChat!);
   } else if (wasIn && (su['id'] ?? '').toString().isEmpty) {
@@ -78,7 +88,10 @@ Future<void> boot() async {
     st.go('signup');
     Future.delayed(const Duration(milliseconds: 600), () => toast('Zoomies шинэчлэгдлээ! Мэдээллээ хадгалахын тулд нууц үг сонгоод "Үргэлжлүүлэх" дарна уу.'));
   } else {
-    if (wasIn) {
+    if (google || back.code.isNotEmpty) {
+      st.go('login');
+      if (back.code.isNotEmpty || !const ['', 'access_denied'].contains(back.error)) Future.delayed(const Duration(milliseconds: 600), () => toast('Google-ээр нэвтэрч чадсангүй. Дахин оролдоно уу.'));
+    } else if (wasIn) {
       Login.prefill = (su['email'] ?? '').toString();
       st.go('login');
     } else {
@@ -155,6 +168,7 @@ class _RootState extends State<Root> {
                 'welcome' => Welcome(key: ValueKey('welcome')),
                 'signup' => SignUp(key: ValueKey('signup')),
                 'login' => Login(key: ValueKey('login')),
+                'finish' => Finish(key: ValueKey('finish')),
                 'org' => OrgScreen(key: ValueKey('org')),
                 'pets' => PetPicker(key: ValueKey('pets')),
                 'done' => Done(key: ValueKey('done')),

@@ -343,6 +343,7 @@ class Store extends ChangeNotifier {
       rows = await sb.from('pets').select(base).order('created_at');
     }
     if (prof != null) {
+      _profSeen = uid;
       final u = user!;
       u.name = (prof['name'] ?? u.name).toString();
       if ((prof['phone'] ?? '').toString().isNotEmpty) u.phone = prof['phone'].toString();
@@ -529,6 +530,93 @@ class Store extends ChangeNotifier {
   }
 
   /* ---------- sign up / in / out ---------- */
+  /* ---------- signing in with Google ---------- */
+  /// switched on in Supabase, and possible here
+  bool hasGoogle = false;
+
+  Future<void> probeGoogle() async {
+    if (!canGoogle) return;
+    hasGoogle = prefs.getBool('zoomies.google') ?? false; // what it was the last time, until the server answers
+    try {
+      final r = await http.get(Uri.parse('$sbUrl/auth/v1/settings'), headers: {'apikey': sbKey}).timeout(const Duration(seconds: 8));
+      if (r.statusCode != 200) return;
+      final on = ((jsonDecode(r.body) as Map)['external'] as Map?)?['google'] == true;
+      if (on != hasGoogle) {
+        hasGoogle = on;
+        unawaited(prefs.setBool('zoomies.google', on));
+        changed();
+      }
+    } catch (_) {}
+  }
+
+  /// leaves for Google's page; what was opened with a link waits here until the return
+  Future<bool> startGoogle() async {
+    await prefs.setString('zoomies.gtry', jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'code': pendingCode, 'tag': pendingTag, 'chat': pendingChat}));
+    try {
+      if (await sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: appAddress(), queryParams: {'prompt': 'select_account'})) return true;
+    } catch (e) {
+      debugPrint('google $e');
+    }
+    unawaited(prefs.remove('zoomies.gtry'));
+    return false;
+  }
+
+  /// true when this start is the return from Google's page (within an hour)
+  bool takeGoogleTry() {
+    final s = prefs.getString('zoomies.gtry');
+    if (s == null) return false;
+    unawaited(prefs.remove('zoomies.gtry'));
+    try {
+      final m = jsonDecode(s) as Map;
+      if (DateTime.now().millisecondsSinceEpoch - (m['at'] as num) > 3600000) return false;
+      pendingCode ??= m['code'] as String?;
+      pendingTag ??= m['tag'] as String?;
+      pendingChat ??= m['chat'] as String?;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> finishGoogle(String code) async {
+    try {
+      await sb.auth.exchangeCodeForSession(code).timeout(const Duration(seconds: 20));
+    } catch (e) {
+      debugPrint('google $e');
+    }
+  }
+
+  /// this account signs in with Google, so it has no password to ask for
+  bool get viaGoogle => (sb.auth.currentUser?.appMetadata['providers'] as List? ?? const []).contains('google');
+
+  /// Google gives no phone number: the server has been asked, and there is none
+  bool get noPhone => viaGoogle && cloudOn && _profSeen == user!.id && user!.phone.isEmpty;
+  String _profSeen = '';
+
+  /// Google was added a moment ago to an account made earlier with a password (supabase/google.sql then drops that password)
+  bool get justLinked {
+    final l = sb.auth.currentUser?.identities ?? const <UserIdentity>[];
+    final g = l.where((i) => i.provider == 'google').firstOrNull;
+    return g != null && l.any((i) => i.provider == 'email') && DateTime.now().millisecondsSinceEpoch - parseTime(g.createdAt ?? '') < 300000;
+  }
+
+  /// the last step for a new person from Google: name, phone, and whether this is an organisation
+  Future<bool> saveFinish(String name, String phone, bool org) async {
+    try {
+      await sb.from('profiles').update({'name': name, 'phone': phone}).eq('id', user!.id).timeout(const Duration(seconds: 15));
+      if (org) await sb.auth.updateUser(UserAttributes(data: {'account': 'org'}));
+    } catch (e) {
+      debugPrint('finish $e');
+      return false;
+    }
+    user!
+      ..name = name
+      ..phone = phone;
+    if (org) orgAccount = true;
+    save();
+    return true;
+  }
+
   void signedInAs(User u, Map? local) {
     final lu = local?['user'];
     final mine = lu is Map && (lu['id'] == u.id || (lu['email'] ?? '').toString().toLowerCase() == (u.email ?? '').toLowerCase());
@@ -1480,7 +1568,7 @@ class Store extends ChangeNotifier {
     } else if (orgAccount || org != null) {
       go('org', back: true);
     } else {
-      go('signup', back: true);
+      go(viaGoogle ? 'finish' : 'signup', back: true);
     }
   }
 }

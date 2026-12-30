@@ -18,6 +18,25 @@ void clearHash() {
   } catch (_) {}
 }
 
+/* ---------- signing in with Google ---------- */
+const canGoogle = true;
+
+/// what a sign-in page sent back in the address (?code= or ?error=); taken out of it, so a reload does not use it again
+({String code, String error}) takeAuthReturn() {
+  final q = Uri.base.queryParameters, code = q['code'] ?? '', error = q['error_code'] ?? q['error'] ?? '';
+  if (code.isEmpty && error.isEmpty) return (code: '', error: '');
+  try {
+    web.window.history.replaceState(null, '', web.window.location.pathname);
+  } catch (_) {}
+  return (code: code, error: error);
+}
+
+/// a page opened inside Messenger, Facebook or Instagram: Google does not let anyone sign in there
+bool inAppBrowser() => RegExp(r'FBAN|FBAV|FB_IAB|Instagram|Line/|MicroMessenger|; wv\)').hasMatch(web.window.navigator.userAgent);
+
+/// this app's own address, without anything after it
+String appAddress() => web.window.location.origin + web.window.location.pathname.replaceFirst(RegExp(r'index\.html$'), '');
+
 /// saves a file through the browser's download
 Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
   try {

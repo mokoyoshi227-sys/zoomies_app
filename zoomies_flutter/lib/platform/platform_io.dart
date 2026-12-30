@@ -8,6 +8,13 @@ import 'package:video_player/video_player.dart';
 String initialHash() => '';
 void clearHash() {}
 
+/* ---------- signing in with Google ---------- */
+// only on the web for now: the phone app needs its own return address
+const canGoogle = false;
+({String code, String error}) takeAuthReturn() => (code: '', error: '');
+bool inAppBrowser() => false;
+String appAddress() => '';
+
 /// on a phone a picture is handed to the share sheet (save to gallery, send to a chat…)
 Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
   try {

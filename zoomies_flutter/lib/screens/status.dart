@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -29,13 +30,64 @@ List<List<ChatStatus>> _people() {
   return l;
 }
 
-void openStatuses() {
-  openSheet('status', (_) => ListenableBuilder(listenable: st, builder: (_, _) => const _Statuses()));
-  st.loadStatuses().then((_) => st.changed());
+void openAddStatus() => st.curPet == null ? toast('Эхлээд тэжээвэр амьтнаа нэмнэ үү.') : openSheet('status', (_) => const _Pick());
+
+/// the row of round pictures on top of the chats: add mine, then everybody's
+class StatusRow extends StatelessWidget {
+  const StatusRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: st, builder: (context, _) => _row(context));
+
+  Widget _row(BuildContext context) {
+    final people = _people();
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {...PointerDeviceKind.values}, scrollbars: false), // a mouse can pull it too
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _one(
+            'Төлөв нэмэх',
+            openAddStatus,
+            Container(
+              width: _ring, height: _ring,
+              decoration: BoxDecoration(color: Z.dark ? Z.card : const Color(0xFFF1F1F4), shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Ico('plus', size: 22, color: Z.pine),
+            ),
+          ),
+          for (final (i, l) in people.indexed)
+            _one(l.first.mine ? 'Миний төлөв' : l.last.card.n, () => navKey.currentState?.push(chatRoute(_Viewer(people, i))), _RingPic(l.last.card, l), fresh: !l.first.mine && l.any((s) => !s.seen)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _one(String name, VoidCallback go, Widget pic, {bool fresh = false}) => Semantics(
+        button: true,
+        label: fresh ? '$name, шинэ төлөв' : name,
+        excludeSemantics: true,
+        onTap: go,
+        child: Press(
+          onTap: go,
+          scale: .94,
+          child: SizedBox(
+            width: 84,
+            child: Column(children: [
+              pic,
+              const SizedBox(height: 7),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Z.ui(size: 11.5, weight: fresh ? FontWeight.w800 : FontWeight.w600))),
+            ]),
+          ),
+        ),
+      );
 }
 
 const _backs = [Color(0xFF564CD6), Color(0xFF070F36), Color(0xFF1F7A8C), Color(0xFF9A3B7C), Color(0xFF2F6B3C), Color(0xFFB4502B)];
 Color _backOf(String id) => _backs[id.codeUnits.fold(0, (a, b) => a + b) % _backs.length];
+
+const _ring = 66.0;
 
 /// a picture in a ring: one arc for each status, violet while it is new
 class _RingPic extends StatelessWidget {
@@ -45,7 +97,7 @@ class _RingPic extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         painter: _Arcs([for (final s in list) s.seen && !s.mine ? Z.muted.withValues(alpha: .4) : Z.chatInk]),
-        child: Padding(padding: const EdgeInsets.all(5), child: Container(decoration: BoxDecoration(color: Z.blueSoft, shape: BoxShape.circle), child: PetPic(photo: card.ph, k: card.k, size: 46))),
+        child: Padding(padding: const EdgeInsets.all(5), child: Container(decoration: BoxDecoration(color: Z.blueSoft, shape: BoxShape.circle), child: PetPic(photo: card.ph, k: card.k, size: _ring - 10))),
       );
 }
 
@@ -68,8 +120,9 @@ class _Arcs extends CustomPainter {
   bool shouldRepaint(_Arcs o) => true;
 }
 
-class _Statuses extends StatelessWidget {
-  const _Statuses();
+/// what the new status is made of
+class _Pick extends StatelessWidget {
+  const _Pick();
 
   Future<void> add(Future<ChatFile?> Function() pick) async {
     final f = await pick();
@@ -78,13 +131,10 @@ class _Statuses extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final people = _people(), mine = people.where((l) => l.first.mine).firstOrNull, others = people.where((l) => !l.first.mine).toList();
-    final me = st.curPet;
-    return SheetBody(title: 'Төлөв', children: [
+    return SheetBody(title: 'Төлөв нэмэх', children: [
       Text('Зураг, бичлэг эсвэл бичвэр. Таны найзууд 24 цагийн турш харна.', style: Z.ui(size: 13.5, color: Z.muted, height: 1.45)),
       const SizedBox(height: 14),
-      if (me != null)
-        Row(children: [
+      Row(children: [
           for (final (i, (icon, text, go)) in <(String, String, VoidCallback)>[
             ('image', 'Зураг', () => add(pickPhoto)),
             ('camera', 'Камер', () => add(() => pickPhoto(camera: true))),
@@ -111,37 +161,8 @@ class _Statuses extends StatelessWidget {
             ),
           ],
         ]),
-      const SizedBox(height: 18),
-      if (mine != null) ...[_line(people, mine, 'Миний төлөв', '${mine.last.views.length} хүн үзсэн · ${ago(mine.last.time)}'), const SizedBox(height: 14)],
-      Text('Найзууд', style: Z.lbl()),
-      const SizedBox(height: 8),
-      if (others.isEmpty) const EmptyNote(icon: 'ring', title: 'Төлөв алга', text: 'Найзууд тань төлөв нэмэхэд энд харагдана.'),
-      for (final l in others) ...[_line(people, l, l.last.card.n, [if (l.last.card.o.isNotEmpty) l.last.card.o, ago(l.last.time)].join(' · ')), const SizedBox(height: 8)],
     ]);
   }
-
-  Widget _line(List<List<ChatStatus>> people, List<ChatStatus> l, String title, String sub) => Semantics(
-        button: true,
-        child: Press(
-          scale: .98,
-          onTap: () => navKey.currentState?.push(chatRoute(_Viewer(people, people.indexOf(l)))),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(20)),
-            child: Row(children: [
-              _RingPic(l.last.card, l),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15, weight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12.5, color: Z.muted)),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      );
 }
 
 class _Add extends StatefulWidget {
@@ -165,7 +186,7 @@ class _AddState extends State<_Add> {
   Future<void> go() async {
     setState(() => busy = true);
     if (await st.postStatus(pet, text: ctl.text, file: widget.file)) {
-      openStatuses();
+      closeSheet();
       toast('Төлөв нэмэгдлээ. Найзууд тань 24 цаг харна.');
     } else if (mounted) {
       setState(() => busy = false);
@@ -173,7 +194,7 @@ class _AddState extends State<_Add> {
   }
 
   @override
-  Widget build(BuildContext context) => SheetBody(title: 'Төлөв нэмэх', onBack: openStatuses, children: [
+  Widget build(BuildContext context) => SheetBody(title: 'Төлөв нэмэх', onBack: openAddStatus, children: [
         if (widget.file != null) ...[FilePreview(widget.file!), const SizedBox(height: 14)],
         ZField(label: widget.file == null ? 'Юу болж байна?' : 'Тайлбар (заавал биш)', controller: ctl, lines: widget.file == null ? 4 : 1, maxLength: 300, caps: TextCapitalization.sentences, onChanged: (_) => setState(() {})),
         if (st.profiles.length > 1) ...[

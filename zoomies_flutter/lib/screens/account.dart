@@ -449,6 +449,7 @@ class _Delete extends StatefulWidget {
 class _DeleteState extends State<_Delete> {
   final ctl = TextEditingController();
   final online = st.cloudOn;
+  late final word = !online || st.viaGoogle; // no password to ask for: a typed word instead
   bool busy = false, bad = false;
   String err = '';
 
@@ -466,12 +467,13 @@ class _DeleteState extends State<_Delete> {
 
   Future<void> go() async {
     final v = ctl.text;
-    if (v.isEmpty) return fail(online ? 'Нууц үгээ оруулна уу.' : 'УСТГАХ гэж бичнэ үү.');
+    if (v.isEmpty) return fail(word ? 'УСТГАХ гэж бичнэ үү.' : 'Нууц үгээ оруулна уу.');
+    if (word && v.trim().toUpperCase() != 'УСТГАХ') return fail('УСТГАХ гэж бичнэ үү.');
     setState(() => busy = true);
     if (online) {
       final u = st.user!;
       try {
-        await sb.auth.signInWithPassword(email: u.email, password: v);
+        if (!word) await sb.auth.signInWithPassword(email: u.email, password: v);
       } catch (e) {
         return fail(RegExp('network|fetch|socket', caseSensitive: false).hasMatch(e.toString()) ? 'Интернэт холболтоо шалгана уу.' : 'Нууц үг буруу байна.');
       }
@@ -498,8 +500,6 @@ class _DeleteState extends State<_Delete> {
       } catch (_) {
         return fail('Устгаж чадсангүй. Дахин оролдоно уу.');
       }
-    } else if (v.trim().toUpperCase() != 'УСТГАХ') {
-      return fail('УСТГАХ гэж бичнэ үү.');
     }
     await st.forgetAccount();
     closeSheet();
@@ -533,10 +533,10 @@ class _DeleteState extends State<_Delete> {
       ),
       const SizedBox(height: 16),
       ZField(
-        label: online ? 'Баталгаажуулахын тулд нууц үгээ оруулна уу' : 'Баталгаажуулахын тулд УСТГАХ гэж бичнэ үү',
+        label: word ? 'Баталгаажуулахын тулд УСТГАХ гэж бичнэ үү' : 'Баталгаажуулахын тулд нууц үгээ оруулна уу',
         controller: ctl,
-        obscure: online,
-        autofill: online ? const [AutofillHints.password] : null,
+        obscure: !word,
+        autofill: !word ? const [AutofillHints.password] : null,
         bad: bad,
         error: err,
         onChanged: (_) {

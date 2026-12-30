@@ -38,6 +38,20 @@
 - **Site URL:** `https://mokoyoshi227-sys.github.io/zoomies_app/`
 - **Redirect URLs:** дээрхийг болон туршилтын `http://localhost:5500/`-г нэмнэ.
 
+### Google-ээр нэвтрэх
+
+Апп дээр «Google-ээр үргэлжлүүлэх» товч зөвхөн доорх бүх алхам дууссаны дараа өөрөө гарч ирнэ. Зөвхөн вэб апп дээр ажиллана (APK дээр хараахан биш).
+
+1. **SQL Editor** → `google.sql`-ийн агуулгыг ажиллуулна. `ready = true` гарах ёстой. **Google-ийг асаахаас өмнө заавал хийнэ:** өөр хүн таны имэйлээр түрүүлж бүртгэл үүсгэсэн байвал Google-ээр ормогц түүний нууц үг хүчингүй болно.
+2. https://console.cloud.google.com → төсөл үүсгэнэ → **Google Auth Platform** (OAuth consent screen): нэр `Zoomies`, **External**, холбоо барих имэйл. Дараа нь **Audience → Publish app**.
+3. **Clients → Create client → Web application**:
+   - **Authorized JavaScript origins:** `https://mokoyoshi227-sys.github.io`
+   - **Authorized redirect URIs:** `https://wwmwubwphslhjlstdgcn.supabase.co/auth/v1/callback`
+4. Supabase → **Authentication → Sign In / Providers → Google** → Client ID, Client Secret-ийг буулгаад асаана. Client Secret-ийг өөр хаана ч бүү оруул.
+5. **Authentication → URL Configuration**: Site URL, Redirect URLs хоёуланд `https://mokoyoshi227-sys.github.io/zoomies_app/` байх ёстой.
+
+Админ самбарт нууц үгээр орсон хэвээр байна: админы бүртгэлд `google.sql` хүрэхгүй.
+
 ## Хэн юуг харах вэ
 
 - Өөрийн профайл, амьтад, хөтлөл, тэмдэглэлийг зөвхөн өөрөө харж, засна.

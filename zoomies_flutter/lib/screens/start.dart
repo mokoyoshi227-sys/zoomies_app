@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../icons.dart';
+import '../platform/platform.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -337,7 +338,8 @@ class _Steps extends StatelessWidget {
 /// and the puppy takes whatever room is left above it (hiding when there is too little). On short
 /// screens the fields and the header get tighter, and if even that is not enough the form shrinks.
 class _AuthFrame extends StatelessWidget {
-  const _AuthFrame({required this.title, required this.text, required this.form, this.steps});
+  const _AuthFrame({required this.title, required this.text, required this.form, this.steps, this.onBack});
+  final VoidCallback? onBack;
   final String title, text;
   final Widget form;
   final int? steps;
@@ -357,7 +359,7 @@ class _AuthFrame extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(20, pad.top + (dense ? 8 : 12), 20, 0),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  CircleBtn(icon: 'back', label: 'Буцах', onTap: () => st.go('welcome', back: true)),
+                  CircleBtn(icon: 'back', label: 'Буцах', onTap: onBack ?? () => st.go('welcome', back: true)),
                   const Spacer(),
                   if (steps != null) _Steps(steps!),
                 ]),
@@ -418,6 +420,137 @@ class _AuthLayout extends MultiChildLayoutDelegate {
 }
 
 String _authMsg(Object e) => e is AuthException ? '${e.code ?? ''} ${e.message}' : e.toString();
+
+/* ---------- signing in with Google ---------- */
+const _gLogo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>';
+
+/// "or", and the button that goes to Google's page; nothing at all until Google is switched on in Supabase
+class _Google extends StatefulWidget {
+  const _Google({this.or = true});
+  final bool or; // the line with "or"; sign up has no room for it next to the puppy
+  @override
+  State<_Google> createState() => _GoogleState();
+}
+
+class _GoogleState extends State<_Google> {
+  bool busy = false;
+
+  Future<void> go() async {
+    if (inAppBrowser()) return toast('Энэ цонхонд Google-ээр нэвтрэх боломжгүй. Цэснээс нь «Chrome-оор нээх» эсвэл «Safari-аар нээх»-ийг сонгоно уу.');
+    setState(() => busy = true);
+    final ok = await st.startGoogle();
+    if (!ok) toast('Google-ийн хуудсыг нээж чадсангүй. Интернэт холболтоо шалгана уу.');
+    await Future.delayed(Duration(seconds: ok ? 6 : 0)); // the page is leaving; back to normal if it did not
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!st.hasGoogle) return const SizedBox();
+    final line = Expanded(child: Container(height: 1, color: Z.line));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(height: widget.or ? 14 : 10),
+      if (widget.or) Row(children: [line, Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('эсвэл', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted))), line]),
+      if (widget.or) const SizedBox(height: 10),
+      Semantics(
+        button: true,
+        child: Press(
+          onTap: busy ? null : go,
+          scale: .97,
+          child: Container(
+            height: 50,
+            decoration: BoxDecoration(color: Z.dark ? Z.mint : Colors.white, borderRadius: BorderRadius.circular(28), border: Border.all(color: Z.line, width: 1.5)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              busy ? Spinner(color: Z.pine, size: 20) : const SvgArt(_gLogo, width: 20, height: 20),
+              const SizedBox(width: 11),
+              Flexible(child: Text('Google-ээр үргэлжлүүлэх', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15, weight: FontWeight.w700))),
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _Consent extends StatelessWidget {
+  const _Consent();
+  @override
+  Widget build(BuildContext context) => Center(
+        child: GestureDetector(
+          onTap: openPrivacy,
+          child: Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Бүртгүүлснээр '),
+              TextSpan(text: 'нууцлалын бодлого', style: TextStyle(color: Z.pine, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
+              const TextSpan(text: '-ыг зөвшөөрнө.'),
+            ]),
+            textAlign: TextAlign.center,
+            style: Z.ui(size: 12, color: Z.muted),
+          ),
+        ),
+      );
+}
+
+/// the first time somebody comes from Google: what Google does not tell
+class Finish extends StatefulWidget {
+  const Finish({super.key});
+  @override
+  State<Finish> createState() => _FinishState();
+}
+
+class _FinishState extends State<Finish> {
+  late final name = TextEditingController(text: st.user?.name == 'Zoomies' ? '' : st.user?.name), phone = TextEditingController(text: st.user?.phone);
+  bool isOrg = st.orgAccount, busy = false, badN = false, badP = false;
+  int tries = 0;
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    final n = name.text.trim();
+    setState(() {
+      tries++;
+      badN = n.length < 2;
+      badP = !phoneOk(phone.text);
+    });
+    if (badN || badP) return;
+    setState(() => busy = true);
+    final ok = await st.saveFinish(n.length > 40 ? n.substring(0, 40) : n, phone.text.trim(), isOrg);
+    if (!mounted) return;
+    setState(() => busy = false);
+    ok ? st.enterApp() : toast('Хадгалж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.');
+  }
+
+  Future<void> leave() async {
+    await st.logout();
+    st.go('welcome', back: true);
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthFrame(
+        title: 'Бараг боллоо!',
+        text: 'Google-ээр нэвтэрлээ. Захиалга хүргэх, холбогдоход хэрэгтэй хоёр зүйл үлдлээ.',
+        steps: 1,
+        onBack: leave,
+        form: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (st.hasOrgs) ...[
+            Seg(items: const [('user', 'Хувь хүн'), ('org', 'Байгууллага')], value: isOrg ? 'org' : 'user', bg: Z.mint, onChanged: (v) => setState(() => isOrg = v == 'org')),
+            const SizedBox(height: 12),
+          ],
+          ZField(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: badN, error: 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => badN = false)),
+          ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: badP, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => badP = false)),
+          const SizedBox(height: 6),
+          SwipeButton('Үргэлжлүүлэх', busy: busy, onConfirm: submit),
+          const SizedBox(height: 12),
+          const _Consent(),
+          TextLink('${st.user?.email ?? ''} биш үү? ', bold: 'Гарах', onTap: leave),
+        ]),
+      );
+}
 
 /* ---------- sign up ---------- */
 class SignUp extends StatefulWidget {
@@ -543,21 +676,9 @@ class _SignUpState extends State<SignUp> {
           ),
           const SizedBox(height: 6),
           SwipeButton('Үргэлжлүүлэх', busy: busy, onConfirm: submit),
+          _Google(or: false),
           const SizedBox(height: 12),
-          Center(
-            child: GestureDetector(
-              onTap: openPrivacy,
-              child: Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Бүртгүүлснээр та манай '),
-                  TextSpan(text: 'нууцлалын бодлого', style: TextStyle(color: Z.pine, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
-                  const TextSpan(text: '-ыг зөвшөөрч байна.'),
-                ]),
-                textAlign: TextAlign.center,
-                style: Z.ui(size: 12, color: Z.muted),
-              ),
-            ),
-          ),
+          const _Consent(),
           TextLink('Бүртгэлтэй юу? ', bold: 'Нэвтрэх', onTap: () => st.go('login')),
         ]),
       ),
@@ -596,7 +717,7 @@ class _LoginState extends State<Login> {
     } catch (ex) {
       setState(() => busy = false);
       final m = _authMsg(ex);
-      if (RegExp('invalid|credentials', caseSensitive: false).hasMatch(m)) return fieldErr('pass', 'Имэйл эсвэл нууц үг буруу байна.');
+      if (RegExp('invalid|credentials', caseSensitive: false).hasMatch(m)) return fieldErr('pass', st.hasGoogle ? 'Имэйл эсвэл нууц үг буруу байна. Google-ээр бүртгүүлсэн бол доорх товчоор орно уу.' : 'Имэйл эсвэл нууц үг буруу байна.');
       if (RegExp('confirm', caseSensitive: false).hasMatch(m)) return fieldErr('email', 'Имэйлээ баталгаажуулаагүй байна. Ирсэн захидлын холбоос дээр дарна уу.');
       if (RegExp('rate|too many|429', caseSensitive: false).hasMatch(m)) return toast('Хэт олон оролдлого боллоо. Хэдэн минутын дараа дахин оролдоно уу.');
       if (RegExp('network|fetch|socket|failed host', caseSensitive: false).hasMatch(m)) return toast('Интернэт холболтоо шалгаад дахин оролдоно уу.');
@@ -630,6 +751,7 @@ class _LoginState extends State<Login> {
             ),
             const SizedBox(height: 6),
             SwipeButton('Нэвтрэх', busy: busy, onConfirm: submit),
+            _Google(),
             const SizedBox(height: 8),
             TextLink('Бүртгэлгүй юу? ', bold: 'Бүртгэл үүсгэх', onTap: () => st.go('signup')),
           ]),
