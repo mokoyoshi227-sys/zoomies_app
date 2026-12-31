@@ -58,6 +58,7 @@ final Map<String, String> icons = {
   'syringe': _s('<g transform="rotate(135 12 12)"><path d="M2 8.5v7M2 12h4.5"/><rect x="6.5" y="9" width="10.5" height="6" rx="1.2"/><path d="M10.5 9v2.6M13.8 9v2.6M17 12h5.5"/></g>'),
   'plus': _s('<path d="M12 5v14M5 12h14"/>', 2.4),
   'minus': _s('<path d="M5 12h14"/>', 2.4),
+  'lock': _s('<rect x="5" y="11" width="14" height="9.5" rx="2.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 2.4),
   'close': _s('<path d="M6 6l12 12M18 6L6 18"/>', 2.4),
   'check': _s('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3),
   'eye': _s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -66,6 +67,7 @@ final Map<String, String> icons = {
   'starS': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   'pawF':
       '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="$pawPad"/>${pawToes.map((t) => '<ellipse cx="${t[0]}" cy="${t[1]}" rx="${t[2]}" ry="${t[3]}" transform="rotate(${t[4]} ${t[0]} ${t[1]})"/>').join()}</svg>',
+  'drop': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.800c3.200 4 6.300 7.400 6.300 11.200a6.300 6.300 0 0 1-12.600 0C5.700 10.200 8.800 6.800 12 2.800z" fill="currentColor"/></svg>',
   'heartF': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>',
   'paw':
       '<svg viewBox="46.5 40.5 27 27" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><ellipse cx="60" cy="58" rx="7" ry="6"/><circle cx="51.5" cy="50.5" r="3"/><circle cx="57" cy="46" r="3"/><circle cx="63" cy="46" r="3"/><circle cx="68.5" cy="50.5" r="3"/></svg>',

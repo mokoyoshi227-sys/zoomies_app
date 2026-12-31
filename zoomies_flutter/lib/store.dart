@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'art.dart' show artKinds;
+import 'care.dart' show Care;
 import 'config.dart';
 import 'models.dart';
 import 'platform/platform.dart';
@@ -791,6 +792,7 @@ class Store extends ChangeNotifier {
       await sb.auth.signOut();
     } catch (_) {}
     await prefs.remove(_key);
+    if (user != null) await prefs.remove(Care.keyFor(user!.id)); // the puppy of the care game
     resetLocal();
     clearSession();
     changed();
