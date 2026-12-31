@@ -30,8 +30,9 @@ class HomeTab extends StatelessWidget {
       onRefresh: () async {
         if (st.cloudOn) await st.cloudLoad().catchError((_) => false);
       },
+      head: _HomeHead(),
       children: [
-        _HomeHead(),
+        _PetTabs(),
         if (p != null) ...[
           Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Rise(key: ValueKey('card${p.id}'), child: PetHero(p))),
           HealthSection(key: ValueKey('h${p.id}'), pet: p),
@@ -66,57 +67,60 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-/// the open greeting: the user's photo, hello and name, the bell; under it the pets as pills
+/// the greeting that stays at the top: the user's photo, hello and name, the game, dark mode and the bell
 class _HomeHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final p = st.curPet, slim = MediaQuery.sizeOf(context).width < 360; // the smallest phones: the name keeps its place next to the buttons
+    final slim = MediaQuery.sizeOf(context).width < 360; // the smallest phones: the name keeps its place next to the buttons
     return Padding(
-      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(children: [
-            MeBtn(size: slim ? 42 : 48),
-            SizedBox(width: slim ? 8 : 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(slim ? 'Сайн уу,' : 'Сайн байна уу', maxLines: 1, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted)),
-                Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
-              ]),
-            ),
-            CircleBtn(icon: 'game', size: slim ? 42 : 46, label: 'Тоглоом', onTap: openCare),
-            SizedBox(width: slim ? 5 : 8),
-            DarkBtn(size: slim ? 42 : 46),
-            SizedBox(width: slim ? 5 : 8),
-            BellBtn(size: slim ? 42 : 46),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 10),
+      child: Row(children: [
+        MeBtn(size: slim ? 42 : 48),
+        SizedBox(width: slim ? 8 : 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(slim ? 'Сайн уу,' : 'Сайн байна уу', maxLines: 1, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted)),
+            Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
           ]),
         ),
-        const SizedBox(height: 18),
-        SizedBox(
-          height: 46,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              for (final x in st.profiles) ...[
-                _PetTab(
-                  label: x.name,
-                  on: x.id == p?.id,
-                  onTap: () {
-                    st.cur = x.id;
-                    st.save();
-                    st.changed();
-                  },
-                  child: PetPic(photo: x.photo, k: x.k, size: 36),
-                ),
-                const SizedBox(width: 8),
-              ],
-              _PetTab(label: 'Нэмэх', on: false, add: true, onTap: () => openPetEdit(null), child: Ico('plus', size: 18, color: Z.pine)),
-            ],
-          ),
-        ),
+        CircleBtn(icon: 'game', size: slim ? 42 : 46, label: 'Тоглоом', onTap: openCare),
+        SizedBox(width: slim ? 5 : 8),
+        DarkBtn(size: slim ? 42 : 46),
+        SizedBox(width: slim ? 5 : 8),
+        BellBtn(size: slim ? 42 : 46),
       ]),
+    );
+  }
+}
+
+/// the pets as pills, to choose the one the page is about
+class _PetTabs extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final p = st.curPet;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      height: 46,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          for (final x in st.profiles) ...[
+            _PetTab(
+              label: x.name,
+              on: x.id == p?.id,
+              onTap: () {
+                st.cur = x.id;
+                st.save();
+                st.changed();
+              },
+              child: PetPic(photo: x.photo, k: x.k, size: 36),
+            ),
+            const SizedBox(width: 8),
+          ],
+          _PetTab(label: 'Нэмэх', on: false, add: true, onTap: () => openPetEdit(null), child: Ico('plus', size: 18, color: Z.pine)),
+        ],
+      ),
     );
   }
 }

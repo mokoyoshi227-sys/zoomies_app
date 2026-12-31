@@ -431,10 +431,11 @@ class MeBtn extends StatelessWidget {
   }
 }
 
-/// a scrolling tab body that leaves room for the bottom bar
+/// a scrolling tab body that leaves room for the bottom bar; [head] stays in its place above it
 class TabScroll extends StatelessWidget {
-  const TabScroll({super.key, required this.tab, required this.children, this.onRefresh});
+  const TabScroll({super.key, required this.tab, required this.children, this.onRefresh, this.head});
   final String tab;
+  final Widget? head;
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   @override
@@ -447,6 +448,54 @@ class TabScroll extends StatelessWidget {
         for (final c in children) Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: c)),
       ],
     );
-    return onRefresh == null ? list : RefreshIndicator(color: Z.pine, onRefresh: onRefresh!, child: list);
+    final body = onRefresh == null ? list : RefreshIndicator(color: Z.pine, onRefresh: onRefresh!, child: list);
+    return head == null ? body : _FixedHead(head: head!, child: body);
   }
+}
+
+/// [head] above a scrolling page: it never moves, and what scrolls fades away under it
+class _FixedHead extends StatefulWidget {
+  const _FixedHead({required this.head, required this.child});
+  final Widget head, child;
+  @override
+  State<_FixedHead> createState() => _FixedHeadState();
+}
+
+class _FixedHeadState extends State<_FixedHead> {
+  bool away = false; // the page is scrolled down
+
+  bool _see(ScrollMetrics m, int depth) {
+    final now = m.pixels > 1;
+    if (depth == 0 && m.axis == Axis.vertical && now != away) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => away = now);
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: widget.head)),
+        Expanded(
+          child: Stack(children: [
+            Positioned.fill(
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (n) => _see(n.metrics, n.depth),
+                child: NotificationListener<ScrollNotification>(onNotification: (n) => _see(n.metrics, n.depth), child: widget.child),
+              ),
+            ),
+            Positioned(
+              left: 0, right: 0, top: 0, height: 16,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: away ? 1 : 0,
+                  duration: const Duration(milliseconds: 160),
+                  child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Z.mint, Z.mint.withValues(alpha: 0)]))),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ]);
 }

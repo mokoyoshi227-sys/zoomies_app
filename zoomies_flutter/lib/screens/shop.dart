@@ -40,37 +40,40 @@ class ShopTab extends StatelessWidget {
     final names = st.profiles.map((p) => p.name).where((n) => n.isNotEmpty).take(3).toList();
     final addr = st.user?.address ?? '';
     final mine = st.petTypes.where((p) => st.pets.contains(p.k)).toList(), rest = st.petTypes.where((p) => !st.pets.contains(p.k)).toList();
-    return TabScroll(tab: 'shop', onRefresh: st.refreshCatalog, children: [
-      // open header: where it goes, the cart and the bell; a big title; the search pill
-      Padding(
-        padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: Press(
-                onTap: () => openLoc(),
-                scale: .97,
-                child: Row(children: [
-                  Container(width: 46, height: 46, decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle, border: Border.all(color: Z.line)), alignment: Alignment.center, child: Ico('pin', size: 20, color: Z.pine)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Хүргүүлэх хаяг', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted)),
-                      Text(addr.isNotEmpty ? addr : 'Хаяг оруулах', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
-                    ]),
-                  ),
+    // this stays at the top: where it goes, the stars, the cart and the bell
+    final head = Padding(
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 10),
+      child: Row(children: [
+        Expanded(
+          child: Press(
+            onTap: () => openLoc(),
+            scale: .97,
+            child: Row(children: [
+              Container(width: 46, height: 46, decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle, border: Border.all(color: Z.line)), alignment: Alignment.center, child: Ico('pin', size: 20, color: Z.pine)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Хүргүүлэх хаяг', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted)),
+                  Text(addr.isNotEmpty ? addr : 'Хаяг оруулах', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
                 ]),
               ),
-            ),
-            const SizedBox(width: 8),
-            // bonus stars: tucked away as a button, the count shows on a tap
-            CircleBtn(icon: 'starS', size: 46, label: 'Бонус од', onTap: () => toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.')),
-            const SizedBox(width: 6),
-            CartBtn(key: cartBtnKey, count: t.count),
-            const SizedBox(width: 6),
-            BellBtn(size: 46),
-          ]),
-          const SizedBox(height: 20),
+            ]),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // bonus stars: tucked away as a button, the count shows on a tap
+        CircleBtn(icon: 'starS', size: 46, label: 'Бонус од', onTap: () => toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.')),
+        const SizedBox(width: 6),
+        CartBtn(key: cartBtnKey, count: t.count),
+        const SizedBox(width: 6),
+        BellBtn(size: 46),
+      ]),
+    );
+    return TabScroll(tab: 'shop', onRefresh: st.refreshCatalog, head: head, children: [
+      // a big title and the search pill
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (names.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -177,7 +180,7 @@ void flyToCart(BuildContext? from, Product p, int qty, {double size = 92}) {
   }
   final a = host.globalToLocal(src.localToGlobal(src.size.center(Offset.zero)));
   var b = host.globalToLocal(dst.localToGlobal(dst.size.center(Offset.zero)));
-  // the header (and its cart button) may have scrolled away: then it flies to the top corner where the button sits
+  // never above the screen
   b = Offset(b.dx, max(b.dy, MediaQuery.paddingOf(from!).top + 24));
   late final OverlayEntry e;
   e = OverlayEntry(
