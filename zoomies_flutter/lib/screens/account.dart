@@ -11,8 +11,6 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
-import '../widgets/pup.dart';
-import 'care_screen.dart';
 import 'chat.dart';
 import 'home.dart';
 import 'qr.dart';
@@ -197,8 +195,6 @@ class _Profile extends StatelessWidget {
         ),
       ]),
       if (st.hasOrgs) ...[const SizedBox(height: 14), const _OrgRow()],
-      const SizedBox(height: 8),
-      const _CareRow(),
       if (st.push.isNotEmpty) ...[const SizedBox(height: 8), const _PushRow()],
       if (st.profiles.isNotEmpty) const Lbl('МИНИЙ ТЭЖЭЭВЭР АМЬТАД'),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -294,38 +290,6 @@ class _PushRowState extends State<_PushRow> {
       onChanged: busy || s == 'denied' || s == 'install' ? null : flip,
     );
   }
-}
-
-/// to the game of looking after the puppy
-class _CareRow extends StatelessWidget {
-  const _CareRow();
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        child: Press(
-          onTap: () {
-            closeSheet();
-            Future.delayed(const Duration(milliseconds: 200), openCare);
-          },
-          scale: .98,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
-            child: Row(children: [
-              Container(width: 42, height: 42, decoration: BoxDecoration(color: Z.blueSoft, borderRadius: BorderRadius.circular(12)), clipBehavior: Clip.antiAlias, child: const PupPic(head: true, size: 42)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Амьтнаа арчлах тоглоом', style: Z.ui(size: 14.5, weight: FontWeight.w700, color: Z.pine)),
-                  Text('Хооллож, угааж, хувцаслаж, тоглоорой', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12.5, color: Z.muted)),
-                ]),
-              ),
-              const SizedBox(width: 6),
-              RotatedBox(quarterTurns: 2, child: Ico('back', size: 16, color: Z.muted)),
-            ]),
-          ),
-        ),
-      );
 }
 
 /// to my organisation's page, or to signing one up

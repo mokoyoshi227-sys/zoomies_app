@@ -12,6 +12,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'care_screen.dart';
 import 'chat.dart';
 import 'share.dart';
 import 'shell.dart';
@@ -84,6 +85,8 @@ class _HomeHead extends StatelessWidget {
                 Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
               ]),
             ),
+            CircleBtn(icon: 'game', size: slim ? 42 : 46, label: 'Тоглоом', onTap: openCare),
+            SizedBox(width: slim ? 5 : 8),
             DarkBtn(size: slim ? 42 : 46),
             SizedBox(width: slim ? 5 : 8),
             BellBtn(size: slim ? 42 : 46),
