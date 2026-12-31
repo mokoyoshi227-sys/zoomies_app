@@ -23,7 +23,7 @@ void clearHash() {
 const canGoogle = true;
 
 /// what a sign-in page sent back in the address (?code= or ?error=); taken out of it, so a reload does not use it again
-({String code, String error}) takeAuthReturn() {
+Future<({String code, String error})> takeAuthReturn() async {
   final q = Uri.base.queryParameters, code = q['code'] ?? '', error = q['error_code'] ?? q['error'] ?? '';
   if (code.isEmpty && error.isEmpty) return (code: '', error: '');
   try {
@@ -31,6 +31,9 @@ const canGoogle = true;
   } catch (_) {}
   return (code: code, error: error);
 }
+
+/// the web app is always opened anew by Google's page, so nothing comes later
+void onAuthReturn(void Function(({String code, String error}) back) f) {}
 
 /// a page opened inside Messenger, Facebook or Instagram: Google does not let anyone sign in there
 bool inAppBrowser() => RegExp(r'FBAN|FBAV|FB_IAB|Instagram|Line/|MicroMessenger|; wv\)').hasMatch(web.window.navigator.userAgent);

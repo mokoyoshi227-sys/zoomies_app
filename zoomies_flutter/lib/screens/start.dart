@@ -626,8 +626,11 @@ class _GoogleState extends State<_Google> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: st, builder: (context, _) => _look(context));
+
+  Widget _look(BuildContext context) {
     if (!st.hasGoogle) return const SizedBox();
+    final busy = this.busy || st.googleBusy;
     final line = Expanded(child: Container(height: 1, color: Z.line));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(height: DenseFields.of(context) ? 9 : 14),
@@ -874,8 +877,11 @@ class _SignUpState extends State<SignUp> {
   }
 }
 
-/// signed in with a password (the old one, or one chosen just now): the server's data, then the app
-Future<void> _comeIn(User u, {String hello = 'Тавтай морил'}) async {
+/// the greeting after Google
+String googleHello() => 'Тавтай морил, ${st.user?.name ?? ''}!${st.justLinked ? ' Google тань өмнөх бүртгэлтэй чинь холбогдлоо. Цаашид Google-ээр нэвтэрнэ үү.' : ''}';
+
+/// signed in with a password (the old one, or one chosen just now), or back from Google in the Android app: the server's data, then the app
+Future<void> comeIn(User u, {String Function()? hello}) async {
   st.signedInAs(u, st.loadSaved());
   st.clearReset();
   try {
@@ -885,7 +891,7 @@ Future<void> _comeIn(User u, {String hello = 'Тавтай морил'}) async {
   }
   if (st.noPhone) return st.go('finish'); // came from Google and never finished
   st.enterApp();
-  Future.delayed(const Duration(milliseconds: 700), () => toast('$hello, ${st.user?.name ?? ''}!'));
+  Future.delayed(const Duration(milliseconds: 700), () => toast(hello?.call() ?? 'Тавтай морил, ${st.user?.name ?? ''}!'));
   if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 1200), showIncoming);
 }
 
@@ -926,7 +932,7 @@ class _LoginState extends State<Login> {
       if (RegExp('network|fetch|socket|failed host', caseSensitive: false).hasMatch(m)) return toast('Интернэт холболтоо шалгаад дахин оролдоно уу.');
       return toast('Нэвтэрч чадсангүй: ${ex is AuthException ? ex.message : ex}');
     }
-    await _comeIn(res.user!);
+    await comeIn(res.user!);
     if (!mounted) return;
     setState(() => busy = false);
     pass.clear();
@@ -1347,7 +1353,7 @@ class _ForgotState extends State<Forgot> {
     }
     done = true;
     await st.dropOthers();
-    await _comeIn(who!, hello: 'Нууц үг солигдлоо. Тавтай морил');
+    await comeIn(who!, hello: () => 'Нууц үг солигдлоо. Тавтай морил, ${st.user?.name ?? ''}!');
     if (mounted) setState(() => busy = false);
   }
 

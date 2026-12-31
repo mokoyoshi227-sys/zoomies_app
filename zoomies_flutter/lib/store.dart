@@ -580,12 +580,18 @@ class Store extends ChangeNotifier {
     }
   }
 
+  bool googleBusy = false; // back from Google's page, and being signed in
+
   Future<void> finishGoogle(String code) async {
+    googleBusy = true;
+    changed();
     try {
       await sb.auth.exchangeCodeForSession(code).timeout(const Duration(seconds: 20));
     } catch (e) {
       debugPrint('google $e');
     }
+    googleBusy = false;
+    changed();
   }
 
   /// this account signs in with Google, so it has no password to ask for

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../care.dart';
+import '../config.dart';
 import '../care_levels.dart';
 import '../icons.dart';
 import '../store.dart';
@@ -19,7 +20,7 @@ import 'chats.dart' show chatRoute;
 
 /* ---------- the care game: feed, wash, dress and play with the puppy ---------- */
 
-void openCare() => navKey.currentState?.push(chatRoute(const CareScreen()));
+void openCare() => gameOpen ? navKey.currentState?.push(chatRoute(const CareScreen())) : toast('Тоглоом тун удахгүй нээгдэнэ!');
 
 /// a heart, a star, a crumb or a drop that flies off and fades
 class Bit {

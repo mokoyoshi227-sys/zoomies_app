@@ -26,7 +26,7 @@ Future<void> main() async {
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
   st.pendingChat = chatLink(hash); // a call's link needs nothing here: a call that is ringing is found once the chats are loaded
   if (hash.isNotEmpty) clearHash();
-  final back = takeAuthReturn(); // coming back from Google
+  final back = await takeAuthReturn(); // coming back from Google
   // a phone that used the old web app: its login and saved data move over before anything reads them
   migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
   await Supabase.initialize(url: sbUrl, publishableKey: sbKey, authOptions: const FlutterAuthClientOptions(detectSessionInUri: false));
@@ -42,7 +42,7 @@ Future<void> main() async {
   calls.show = showCall;
   st.addListener(() => st.hasPlus && st.cloudOn ? calls.listen() : calls.deaf());
   runApp(const ZoomiesApp());
-  unawaited(boot(back));
+  unawaited(boot(back).whenComplete(() => onAuthReturn(googleBack)));
 }
 
 /// the chat a notification's link opens (`./#chat=` and the friendship id)
@@ -53,6 +53,7 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
   final t0 = DateTime.now();
   final saved = st.loadSaved();
   final google = st.takeGoogleTry(); // left for Google's page a moment ago
+  if (!isWeb && !google) back = (code: '', error: ''); // Android can start the app again with an old link
   final su = saved?['user'];
   final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
   if (back.code.isNotEmpty) await st.finishGoogle(back.code);
@@ -77,8 +78,7 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
     } catch (_) {}
     if (ask) st.noPhone ? st.go('finish') : st.enterApp();
     if (google && back.code.isNotEmpty && !st.noPhone) {
-      final n = st.user!.name;
-      Future.delayed(const Duration(milliseconds: 700), () => toast(st.justLinked ? 'Тавтай морил, $n! Google тань өмнөх бүртгэлтэй чинь холбогдлоо. Цаашид Google-ээр нэвтэрнэ үү.' : 'Тавтай морил, $n!'));
+      Future.delayed(const Duration(milliseconds: 700), () => toast(googleHello()));
     }
     if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
     if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 800), showIncoming);
@@ -102,6 +102,15 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
     if (st.pendingCode != null) Future.delayed(const Duration(milliseconds: 1600), showIncoming);
   }
   if (st.pendingTag != null) Future.delayed(const Duration(milliseconds: 900), () => showTagPage(st.pendingTag!));
+}
+
+/// back from Google's page while the app was open behind the browser (Android)
+Future<void> googleBack(({String code, String error}) back) async {
+  if (!st.takeGoogleTry() || sb.auth.currentSession != null) return;
+  if (back.code.isNotEmpty) await st.finishGoogle(back.code);
+  final u = sb.auth.currentSession?.user;
+  if (u != null) return comeIn(u, hello: googleHello);
+  if (back.code.isNotEmpty || back.error != 'access_denied') toast('Google-ээр нэвтэрч чадсангүй. Дахин оролдоно уу.');
 }
 
 class ZoomiesApp extends StatelessWidget {

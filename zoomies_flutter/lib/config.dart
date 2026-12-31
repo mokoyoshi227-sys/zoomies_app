@@ -26,3 +26,6 @@ const ubCenter = (47.9184, 106.9177);
 
 /// a photo path from the catalog: server and data: URLs stay, a bare path ("photos/…") lives on the public web app
 String webUrl(String p) => p.isEmpty || p.startsWith('http') || p.startsWith('data:') ? p : publicApp + p.replaceFirst(RegExp(r'^\./|^/'), '');
+
+/// the pet-care game: the button on the home page stays, and says "soon" until this is true
+const gameOpen = false;

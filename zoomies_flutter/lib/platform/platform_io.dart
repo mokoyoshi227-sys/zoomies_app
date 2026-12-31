@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
@@ -9,11 +10,43 @@ String initialHash() => '';
 void clearHash() {}
 
 /* ---------- signing in with Google ---------- */
-// only on the web for now: the phone app needs its own return address
-const canGoogle = false;
-({String code, String error}) takeAuthReturn() => (code: '', error: '');
+// on Android: Google's page opens in the browser and comes back through this app's own address (AndroidManifest.xml,
+// and Redirect URLs in Supabase). An iPhone app would need the same address in its Info.plist
+final canGoogle = Platform.isAndroid;
+const _home = 'mn.zoomies.zoomies://login';
+final _links = <String>{}; // each link is used once: the one that started the app also comes through the stream
+
+/// what a sign-in page sent back in [link]; null when it is not this app's return address, or was used before
+({String code, String error})? authReturn(String link) {
+  final u = Uri.tryParse(link);
+  if (u == null || '${u.scheme}://${u.host}' != _home || !_links.add(link)) return null;
+  final q = {...Uri.splitQueryString(u.fragment), ...u.queryParameters};
+  final code = q['code'] ?? '', error = q['error_code'] ?? q['error'] ?? '';
+  return code.isEmpty && error.isEmpty ? null : (code: code, error: error);
+}
+
+/// the return from Google that started the app (Android had closed it in the meantime)
+Future<({String code, String error})> takeAuthReturn() async {
+  const none = (code: '', error: '');
+  if (!canGoogle) return none;
+  try {
+    return authReturn(await AppLinks().getInitialLinkString().timeout(const Duration(seconds: 3)) ?? '') ?? none;
+  } catch (_) {
+    return none;
+  }
+}
+
+/// the return from Google while the app was waiting in the background
+void onAuthReturn(void Function(({String code, String error}) back) f) {
+  if (!canGoogle) return;
+  AppLinks().stringLinkStream.listen((l) {
+    final r = authReturn(l);
+    if (r != null) f(r);
+  }, onError: (_) {});
+}
+
 bool inAppBrowser() => false;
-String appAddress() => '';
+String appAddress() => _home;
 
 /// on a phone a picture is handed to the share sheet (save to gallery, send to a chat…)
 Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
