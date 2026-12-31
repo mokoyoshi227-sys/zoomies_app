@@ -247,9 +247,10 @@ class _PupPainter extends CustomPainter {
     final el = _rotated(_earL.$1, _earL.$3, p.earL), er = _rotated(_earR.$1, _earR.$3, p.earR);
     final head = _outline(el, er, p.earL, p.earR);
 
-    // the waves from the icon, following the head's outline
+    // the waves from the icon, following the head's outline; on the violet sign-in page only the innermost
+    // one, since three of them look like a glow there
     final rings = dark ? const [Color(0xFF1A2152), Color(0xFF222C68), Color(0xFF2D3A85)] : const [Color(0xFFE6EAFF), Color(0xFFD3DAFF), Color(0xFFBCC7FF)];
-    for (var i = 0; i < 3; i++) {
+    for (var i = p.sad ? 0 : 2; i < 3; i++) {
       final d = 34.0 - i * 11;
       final paint = Paint()..color = rings[i];
       g.drawPath(head, paint);

@@ -534,7 +534,7 @@ class _FieldBoxState extends State<FieldBox> with SingleTickerProviderStateMixin
               duration: const Duration(milliseconds: 300),
               curve: Z.ease,
               child: widget.bad && widget.error.isNotEmpty
-                  ? Padding(padding: const EdgeInsets.only(top: 6, left: 2), child: Text(widget.error, style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.danger)))
+                  ? Padding(padding: const EdgeInsets.only(top: 6, left: 2), child: Text(widget.error, style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.dangerInk)))
                   : const SizedBox(width: double.infinity),
             ),
           ]),

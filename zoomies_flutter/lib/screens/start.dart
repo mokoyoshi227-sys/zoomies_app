@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -269,8 +268,9 @@ class _WelcomeState extends State<Welcome> {
     final pad = MediaQuery.of(context).padding;
     final h = MediaQuery.sizeOf(context).height;
     // the white dome: its middle is a little above 57% of the screen (higher on a short screen, so the
-    // perks above the buttons get at least 150 px), its sides [bulge] lower
-    final top = min(h * .57, h - pad.bottom - 34 - 108 - 10 - 150 - 22);
+    // perks above the button get at least 150 px), its sides [bulge] lower
+    final low = (h * .075).clamp(38.0, 64.0); // the room under the button
+    final top = min(h * .57, h - pad.bottom - low - 56 - 10 - 150 - 22);
     const bulge = 40.0;
     return ColoredBox(
       color: Z.card,
@@ -281,16 +281,16 @@ class _WelcomeState extends State<Welcome> {
           left: 0, right: 0, bottom: 0, height: h - top,
           child: ClipPath(clipper: const _Dome(bulge), child: ColoredBox(color: Z.card)), // there from the start: raising it would bare what is behind
         ),
-        // what the app does, on the white dome above the buttons (the buttons take about 108 px)
+        // what the app does, on the white dome above the button (56 px high)
         Positioned(
-          left: 0, right: 0, top: top + bulge * .55, bottom: pad.bottom + 34 + 108 + 10,
+          left: 0, right: 0, top: top + bulge * .55, bottom: pad.bottom + low + 56 + 10,
           child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: const Rise(delay: 900, ms: 800, dy: 20, child: _Perks()))),
         ),
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(28, pad.top + 60, 28, pad.bottom + 34),
+              padding: EdgeInsets.fromLTRB(28, pad.top + 60, 28, pad.bottom + low),
               child: Column(children: [
                 Rise(
                   ms: 900,
@@ -306,11 +306,19 @@ class _WelcomeState extends State<Welcome> {
                 Rise(
                   delay: 1200,
                   ms: 800,
-                  child: Column(children: [
-                    TextLink('Бүртгэлтэй юу? ', bold: 'Нэвтрэх', onTap: () => st.go('login')),
-                    const SizedBox(height: 14),
-                    SwipeButton('Бүртгэл үүсгэх', onConfirm: () => st.go('signup')),
-                  ]),
+                  child: Semantics(
+                    button: true,
+                    child: Press(
+                      onTap: () => st.go('signup'), // somebody who has an account finds «Нэвтрэх» at the top there
+                      scale: .97,
+                      child: Container(
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: Z.dark ? Z.blueSoft : const Color(0xFFECEAFD), borderRadius: BorderRadius.circular(16)),
+                        child: Text('Эхлэх', style: Z.ui(size: 16, weight: FontWeight.w800, color: Z.chatInk)),
+                      ),
+                    ),
+                  ),
                 ),
               ]),
             ),
@@ -333,91 +341,264 @@ class _Steps extends StatelessWidget {
       ]);
 }
 
-/// header + peeking puppy + white form card: shared by sign up and log in.
-///
-/// It always fits the screen, so the page never scrolls: the card sits at the bottom at its own height,
-/// and the puppy takes whatever room is left above it (hiding when there is too little). On short
-/// screens the fields and the header get tighter, and if even that is not enough the form shrinks.
+/// The violet page of signing in and signing up: a small puppy peeking over a white card that goes down to
+/// the bottom edge. The puppy and the card never move, not even for the on-screen keyboard, which simply
+/// covers the lower part: only what is inside the card then scrolls. Without the keyboard nothing scrolls:
+/// on a very small screen the form shrinks.
 class _AuthFrame extends StatelessWidget {
-  const _AuthFrame({required this.title, required this.text, required this.form, this.steps, this.onBack});
+  const _AuthFrame({required this.title, required this.text, required this.form, this.ask = '', required this.other, required this.onOther, this.onBack});
   final VoidCallback? onBack;
   final String title, text;
   final Widget form;
-  final int? steps;
+
+  /// top right: a short question, and the button that answers it
+  final String ask, other;
+  final VoidCallback onOther;
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
     final kb = MediaQuery.viewInsetsOf(context).bottom; // the on-screen keyboard
-    return ColoredBox(
-      color: Z.mint,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: LayoutBuilder(builder: (context, box) {
-            final w = box.maxWidth, h = box.maxHeight - kb;
-            final dense = h < 760, tight = h < 620;
-            final head = Padding(
-              padding: EdgeInsets.fromLTRB(20, pad.top + (dense ? 8 : 12), 20, 0),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  CircleBtn(icon: 'back', label: 'Буцах', onTap: onBack ?? () => st.go('welcome', back: true)),
-                  const Spacer(),
-                  if (steps != null) _Steps(steps!),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment(-1, -.9), end: Alignment(1, -.55), colors: [Color(0xFF3329C4), Color(0xFF4A40D4), Color(0xFF7E78EA)], stops: [0, .55, 1])),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: LayoutBuilder(builder: (context, box) {
+              final h = box.maxHeight, dense = h < 720, small = h < 620; // the keyboard changes none of these
+              final pup = small ? 106.0 : (dense ? 134.0 : 172.0), rise = pup * PeekPup.edge;
+              final cardTop = pad.top + (dense ? 8 : 14) + 44 + (small ? -5 : (dense ? -5 : 0)) + rise; // there is some air above its ears
+              return Stack(fit: StackFit.expand, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(10, pad.top + (dense ? 8 : 14), 20, 0),
+                    child: Row(children: [
+                      Semantics(
+                        button: true,
+                        label: 'Буцах',
+                        child: Press(onTap: onBack ?? () => st.go('welcome', back: true), child: const SizedBox(width: 44, height: 44, child: Center(child: Ico('back', size: 22, color: Colors.white)))),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(ask, style: Z.ui(size: 13.5, weight: FontWeight.w600, color: const Color(0xD9FFFFFF)))),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Semantics(
+                        button: true,
+                        child: Press(
+                          onTap: onOther,
+                          child: Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(10)),
+                            alignment: Alignment.center,
+                            child: Text(other, style: Z.ui(size: 13.5, weight: FontWeight.w700, color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  SizedBox(height: cardTop - 12 - 44 - pad.top - (dense ? 8 : 14)),
+                  Expanded(
+                    child: Stack(children: [
+                      // the edge of a second card behind the first one
+                      Positioned(left: 20, right: 20, top: 0, height: 60, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x4DFFFFFF), borderRadius: BorderRadius.circular(26)))),
+                      Positioned.fill(
+                        top: 12,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(30))),
+                          child: _CardBody(
+                            kb: kb,
+                            gap: small ? 16 : (dense ? 19 : 24),
+                            end: (dense ? 12 : 20) + pad.bottom,
+                            child: DenseFields(
+                              dense: dense,
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                Text(title, textAlign: TextAlign.center, style: Z.ui(size: dense ? 24 : 28, weight: FontWeight.w800, color: Z.ink, spacing: -.6)),
+                                SizedBox(height: dense ? 4 : 8),
+                                Text(text, textAlign: TextAlign.center, style: Z.ui(size: dense ? 13 : 14.5, color: Z.muted, height: 1.4)),
+                                SizedBox(height: dense ? 12 : 16),
+                                form,
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
                 ]),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(4, dense ? 8 : 14, 4, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: Z.ui(size: dense ? 24 : 28, weight: FontWeight.w600, color: Z.ink, spacing: -.5)),
-                    if (!tight) ...[
-                      SizedBox(height: dense ? 4 : 8),
-                      Text(text, style: Z.ui(size: dense ? 13 : 14, color: Z.muted, height: 1.45)),
-                    ],
-                  ]),
-                ),
-              ]),
-            );
-            final card = Container(
-              decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Z.pine.withValues(alpha: .06), blurRadius: 30, offset: const Offset(0, -10))]),
-              padding: EdgeInsets.fromLTRB(20, dense ? 28 : 34, 20, (dense ? 14 : 20) + (kb > 0 ? 0 : pad.bottom)),
-              // the last resort on a very small screen: the form shrinks rather than scroll
-              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: w - 40, child: DenseFields(dense: dense, child: form))),
-            );
-            return CustomMultiChildLayout(
-              delegate: _AuthLayout(kb: kb, maxPup: min(300.0, w * .76)),
-              children: [
-                LayoutId(id: 'head', child: head),
-                LayoutId(id: 'card', child: card),
-                // last, so it is drawn over the card and its paws hang over the card's edge
-                LayoutId(id: 'pup', child: const IgnorePointer(child: PeekPup())),
-              ],
-            );
-          }),
+                // last, so its paws hang over the edge of the card
+                Positioned(left: 0, right: 0, top: cardTop - rise, child: IgnorePointer(child: Center(child: PeekPup(width: pup)))),
+              ]);
+            }),
+          ),
         ),
       ),
     );
   }
 }
 
-/// header at the top, card at the bottom (above the keyboard), the puppy as big as fits in between
-class _AuthLayout extends MultiChildLayoutDelegate {
-  _AuthLayout({required this.kb, required this.maxPup});
-  final double kb, maxPup;
+/// what is inside the card: made to fit it, and scrolled only while the keyboard covers a part of it
+class _CardBody extends StatefulWidget {
+  const _CardBody({required this.kb, required this.gap, required this.end, required this.child});
+  final double kb, gap, end;
+  final Widget child;
   @override
-  void performLayout(Size size) {
-    final w = size.width, h = size.height - kb;
-    final head = layoutChild('head', BoxConstraints.tightFor(width: w));
-    final card = layoutChild('card', BoxConstraints(minWidth: w, maxWidth: w, maxHeight: max(0.0, h - head.height)));
-    final top = h - card.height;
-    positionChild('head', Offset.zero);
-    positionChild('card', Offset(0, top));
-    var pw = min(maxPup, (top - head.height - 6) / PeekPup.edge);
-    if (pw < 96) pw = 0; // too small to be cute: leave it out
-    layoutChild('pup', BoxConstraints.tight(Size(pw, pw * PeekPup.aspect)));
-    positionChild('pup', Offset((w - pw) / 2, top - pw * PeekPup.edge));
+  State<_CardBody> createState() => _CardBodyState();
+}
+
+class _CardBodyState extends State<_CardBody> {
+  final pos = ScrollController();
+
+  @override
+  void didUpdateWidget(_CardBody old) {
+    super.didUpdateWidget(old);
+    if (old.kb == widget.kb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !pos.hasClients) return;
+      if (widget.kb == 0) return pos.jumpTo(0);
+      // the field being written in goes to the middle of what is left to see
+      final at = FocusManager.instance.primaryFocus?.context;
+      if (at != null && at.mounted) unawaited(Scrollable.ensureVisible(at, alignment: .5, duration: const Duration(milliseconds: 220), curve: Z.ease));
+    });
   }
 
   @override
-  bool shouldRelayout(_AuthLayout old) => old.kb != kb || old.maxPup != maxPup;
+  void dispose() {
+    pos.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, card) {
+        const lip = 12.0; // under the paws and the round corners nothing passes by
+        return Padding(
+          padding: EdgeInsets.only(top: lip, bottom: widget.kb),
+          child: SingleChildScrollView(
+            controller: pos,
+            physics: widget.kb > 0 ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(20, widget.gap - lip, 20, widget.kb > 0 ? 16 : widget.end),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: max(0, card.maxHeight - widget.gap - widget.end)),
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: card.maxWidth - 40, child: widget.child)),
+            ),
+          ),
+        );
+      });
+}
+
+/// an outlined field with its name inside, above what is written
+class _Box extends StatelessWidget {
+  const _Box({super.key, required this.label, required this.controller, this.hint = '', this.error = '', this.bad = false, this.maxLength, this.keyboard, this.obscure = false, this.suffix, this.onChanged, this.formatters, this.autofill, this.action, this.onSubmit});
+  final String label, hint, error;
+  final TextEditingController controller;
+  final bool bad, obscure;
+  final int? maxLength;
+  final TextInputType? keyboard;
+  final Widget? suffix;
+  final ValueChanged<String>? onChanged, onSubmit;
+  final List<TextInputFormatter>? formatters;
+  final Iterable<String>? autofill;
+  final TextInputAction? action;
+  @override
+  Widget build(BuildContext context) {
+    final dense = DenseFields.of(context);
+    _InBorder line(Color c, [double w = 1.2]) => _InBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c, width: w));
+    final idle = line(bad ? Z.dangerInk : (Z.dark ? const Color(0x33FFFFFF) : const Color(0x24070F36)));
+    return FieldBox(
+      label: '',
+      error: error,
+      bad: bad,
+      child: TextField(
+        controller: controller,
+        maxLength: maxLength,
+        keyboardType: keyboard,
+        obscureText: obscure,
+        onChanged: onChanged,
+        inputFormatters: formatters,
+        autofillHints: autofill,
+        textInputAction: action,
+        onSubmitted: onSubmit,
+        style: Z.ui(size: 15.5, weight: FontWeight.w600, spacing: 0),
+        decoration: InputDecoration(
+          labelText: label,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          labelStyle: Z.ui(size: 15, weight: FontWeight.w600, spacing: 0, color: bad ? Z.dangerInk : Z.muted),
+          floatingLabelStyle: Z.ui(size: 15, weight: FontWeight.w600, spacing: 0, color: bad ? Z.dangerInk : Z.muted), // drawn at three quarters of this
+          hintText: hint,
+          hintStyle: Z.ui(size: 15.5, weight: FontWeight.w500, spacing: 0, color: Z.pine.withValues(alpha: .3)),
+          filled: true,
+          fillColor: bad ? (Z.dark ? const Color(0x33C7361B) : const Color(0xFFFFF5F2)) : Z.card,
+          hoverColor: Colors.transparent,
+          isDense: true,
+          counterText: '',
+          suffixIcon: suffix,
+          contentPadding: EdgeInsets.fromLTRB(15, dense ? 7 : 10, 15, dense ? 8 : 11),
+          border: idle,
+          enabledBorder: idle,
+          focusedBorder: line(bad ? Z.dangerInk : Z.chatInk, 1.8),
+        ),
+      ),
+    );
+  }
+}
+
+/// a border all around that keeps the field's name inside instead of on its line
+class _InBorder extends OutlineInputBorder {
+  const _InBorder({super.borderSide, super.borderRadius});
+  @override
+  bool get isOutline => false;
+  @override
+  void paint(Canvas canvas, Rect rect, {double? gapStart, double gapExtent = 0, double gapPercentage = 0, TextDirection? textDirection}) => super.paint(canvas, rect, textDirection: textDirection); // no gap for the name
+}
+
+/// the button of a form: tapped, not swiped
+class _Go extends StatelessWidget {
+  const _Go(this.text, {required this.onTap, this.busy = false});
+  final String text;
+  final VoidCallback onTap;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Press(
+          onTap: busy ? null : onTap,
+          scale: .97,
+          child: Container(
+            height: DenseFields.of(context) ? 50 : 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF3329C4), Color(0xFF7568E8), Color(0xFFEFA0FB)], stops: [0, .56, 1])),
+            child: busy ? const Spinner() : Text(text, style: Z.ui(size: 15.5, weight: FontWeight.w700, color: Colors.white)),
+          ),
+        ),
+      );
+}
+
+/// how hard a new password is to guess: three dashes and a word
+class _Strength extends StatelessWidget {
+  const _Strength(this.pass);
+  final String pass;
+  @override
+  Widget build(BuildContext context) {
+    if (pass.isEmpty) return const SizedBox();
+    final kinds = [RegExp(r'\d'), RegExp(r'[a-zа-яөүё]', unicode: true), RegExp(r'[A-ZА-ЯӨҮЁ]', unicode: true), RegExp(r'[^\dA-Za-zА-Яа-яӨҮЁөүё]', unicode: true)].where((r) => r.hasMatch(pass)).length;
+    final n = pass.length < 6 || kinds < 2 && pass.length < 12 ? 1 : (pass.length >= 12 && kinds >= 2 || pass.length >= 8 && kinds >= 3 ? 3 : 2);
+    final (word, ink) = const [('Сул', Color(0xFFE0523A)), ('Дунд', Color(0xFFD98A00)), ('Хүчтэй', Color(0xFF2FA84F))][n - 1];
+    return Semantics(
+      label: 'Нууц үг: $word',
+      excludeSemantics: true,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < 3; i++) Container(width: 13, height: 3.5, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: i < n ? ink : Z.line, borderRadius: BorderRadius.circular(2))),
+        const SizedBox(width: 3),
+        Text(word, style: Z.ui(size: 12, weight: FontWeight.w700, color: ink)),
+      ]),
+    );
+  }
 }
 
 String _authMsg(Object e) => e is AuthException ? '${e.code ?? ''} ${e.message}' : e.toString();
@@ -427,8 +608,7 @@ const _gLogo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><pat
 
 /// "or", and the button that goes to Google's page; nothing at all until Google is switched on in Supabase
 class _Google extends StatefulWidget {
-  const _Google({this.or = true});
-  final bool or; // the line with "or"; sign up has no room for it next to the puppy
+  const _Google();
   @override
   State<_Google> createState() => _GoogleState();
 }
@@ -450,17 +630,17 @@ class _GoogleState extends State<_Google> {
     if (!st.hasGoogle) return const SizedBox();
     final line = Expanded(child: Container(height: 1, color: Z.line));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(height: widget.or ? 14 : 10),
-      if (widget.or) Row(children: [line, Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('эсвэл', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted))), line]),
-      if (widget.or) const SizedBox(height: 10),
+      SizedBox(height: DenseFields.of(context) ? 9 : 14),
+      Row(children: [line, Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Эсвэл', style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted))), line]),
+      SizedBox(height: DenseFields.of(context) ? 9 : 14),
       Semantics(
         button: true,
         child: Press(
           onTap: busy ? null : go,
           scale: .97,
           child: Container(
-            height: 50,
-            decoration: BoxDecoration(color: Z.dark ? Z.mint : Colors.white, borderRadius: BorderRadius.circular(28), border: Border.all(color: Z.line, width: 1.5)),
+            height: DenseFields.of(context) ? 48 : 54,
+            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Z.dark ? const Color(0x33FFFFFF) : const Color(0x24070F36), width: 1.2)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               busy ? Spinner(color: Z.pine, size: 20) : const SvgArt(_gLogo, width: 20, height: 20),
               const SizedBox(width: 11),
@@ -479,7 +659,9 @@ class _Consent extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: GestureDetector(
           onTap: openPrivacy,
-          child: Text.rich(
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
             TextSpan(children: [
               const TextSpan(text: 'Бүртгүүлснээр '),
               TextSpan(text: 'нууцлалын бодлого', style: TextStyle(color: Z.pine, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
@@ -487,7 +669,7 @@ class _Consent extends StatelessWidget {
             ]),
             textAlign: TextAlign.center,
             style: Z.ui(size: 12, color: Z.muted),
-          ),
+          )),
         ),
       );
 }
@@ -534,21 +716,22 @@ class _FinishState extends State<Finish> {
   @override
   Widget build(BuildContext context) => _AuthFrame(
         title: 'Бараг боллоо!',
-        text: 'Google-ээр нэвтэрлээ. Захиалга хүргэх, холбогдоход хэрэгтэй хоёр зүйл үлдлээ.',
-        steps: 1,
+        text: '${st.user?.email ?? 'Google'} хаягаар нэвтэрлээ. Захиалга хүргэх, холбогдоход хэрэгтэй хоёр зүйл үлдлээ.',
+        ask: 'Өөр хаяг уу?',
+        other: 'Гарах',
+        onOther: leave,
         onBack: leave,
         form: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (st.hasOrgs) ...[
             Seg(items: const [('user', 'Хувь хүн'), ('org', 'Байгууллага')], value: isOrg ? 'org' : 'user', bg: Z.mint, onChanged: (v) => setState(() => isOrg = v == 'org')),
             const SizedBox(height: 12),
           ],
-          ZField(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: badN, error: 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => badN = false)),
-          ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: badP, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => badP = false)),
+          _Box(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', bad: badN, error: 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => badN = false)),
+          _Box(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: badP, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => badP = false)),
           const SizedBox(height: 6),
-          SwipeButton('Үргэлжлүүлэх', busy: busy, onConfirm: submit),
-          const SizedBox(height: 12),
+          _Go('Үргэлжлүүлэх', busy: busy, onTap: submit),
+          const SizedBox(height: 14),
           const _Consent(),
-          TextLink('${st.user?.email ?? ''} биш үү? ', bold: 'Гарах', onTap: leave),
         ]),
       );
 }
@@ -606,7 +789,7 @@ class _SignUpState extends State<SignUp> {
     } catch (ex) {
       setState(() => busy = false);
       final m = _authMsg(ex);
-      if (RegExp('already|exists|registered', caseSensitive: false).hasMatch(m)) return fieldErr('email', 'Энэ имэйлээр бүртгэл байна. Доорх "Нэвтрэх" дээр дарна уу.');
+      if (RegExp('already|exists|registered', caseSensitive: false).hasMatch(m)) return fieldErr('email', 'Энэ имэйлээр бүртгэл байна. Дээрх "Нэвтрэх" дээр дарна уу.');
       if (RegExp('password', caseSensitive: false).hasMatch(m)) return fieldErr('pass', 'Нууц үг хэт энгийн байна. Илүү урт, үсэг тоо холилдсон нууц үг оруулна уу.');
       if (RegExp('email', caseSensitive: false).hasMatch(m) && RegExp('invalid', caseSensitive: false).hasMatch(m)) return fieldErr('email', 'Имэйл хаяг буруу байна.');
       if (RegExp('rate|too many|429', caseSensitive: false).hasMatch(m)) return toast('Хэт олон оролдлого боллоо. Хэдэн минутын дараа дахин оролдоно уу.');
@@ -655,8 +838,10 @@ class _SignUpState extends State<SignUp> {
   Widget build(BuildContext context) {
     return _AuthFrame(
       title: isOrg ? 'Байгууллага бүртгүүлэх' : 'Бүртгэл үүсгэх',
-      text: isOrg ? 'Малын эмнэлэг, асрамжийн газарт. Дараагийн алхамд байгууллагынхаа мэдээллийг оруулна.' : 'Бүртгүүлээд эхний захиалгадаа 10% хөнгөлөлт аваарай.',
-      steps: 1,
+      text: isOrg ? 'Малын эмнэлэг, асрамжийн газарт. Дараагийн алхамд байгууллагынхаа мэдээллийг оруулна.' : 'Эхний захиалга тань 10% хямд.',
+      ask: 'Бүртгэлтэй юу?',
+      other: 'Нэвтрэх',
+      onOther: () => st.go('login'),
       form: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (st.hasOrgs) ...[
@@ -665,22 +850,24 @@ class _SignUpState extends State<SignUp> {
           ],
           // name and phone share a row, so the form fits a small phone without scrolling
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: ZField(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', fill: Z.mint, bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false))),
+            Expanded(child: _Box(key: ValueKey('n$tries'), label: isOrg ? 'Хариуцсан хүн' : 'Таны нэр', controller: name, hint: 'Болормаа', bad: bad['name'] == true, error: err['name'] ?? 'Нэрээ оруулна уу.', autofill: const [AutofillHints.givenName], onChanged: (_) => setState(() => bad['name'] = false))),
             const SizedBox(width: 10),
-            Expanded(child: ZField(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', fill: Z.mint, keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: bad['phone'] == true, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => bad['phone'] = false))),
+            Expanded(child: _Box(key: ValueKey('p$tries'), label: 'Утасны дугаар', controller: phone, hint: '9911 2233', keyboard: TextInputType.number, maxLength: 9, formatters: [PhoneFormatter()], bad: bad['phone'] == true, error: '8 оронтой дугаар оруулна уу.', autofill: const [AutofillHints.telephoneNumber], onChanged: (_) => setState(() => bad['phone'] = false))),
           ]),
-          ZField(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', fill: Z.mint, keyboard: TextInputType.emailAddress, bad: bad['email'] == true, error: err['email'] ?? 'Имэйл хаяг буруу байна. Жишээ: bolor@mail.mn', autofill: const [AutofillHints.email], onChanged: (_) => setState(() => bad['email'] = false)),
-          ZField(
-            key: ValueKey('w$tries'), label: 'Нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', fill: Z.mint, obscure: !show, bad: bad['pass'] == true, error: err['pass'] ?? 'Нууц үг хамгийн багадаа 6 тэмдэгттэй байна.',
+          _Box(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', keyboard: TextInputType.emailAddress, bad: bad['email'] == true, error: err['email'] ?? 'Имэйл хаяг буруу байна. Жишээ: bolor@mail.mn', autofill: const [AutofillHints.email], onChanged: (_) => setState(() => bad['email'] = false)),
+          _Box(
+            key: ValueKey('w$tries'), label: 'Нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', obscure: !show, bad: bad['pass'] == true, error: err['pass'] ?? 'Нууц үг хамгийн багадаа 6 тэмдэгттэй байна.',
             autofill: const [AutofillHints.newPassword], onChanged: (_) => setState(() => bad['pass'] = false), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
-            suffix: IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
+            suffix: Row(mainAxisSize: MainAxisSize.min, children: [
+              ValueListenableBuilder(valueListenable: pass, builder: (_, v, _) => _Strength(v.text)),
+              IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
+            ]),
           ),
-          const SizedBox(height: 6),
-          SwipeButton('Үргэлжлүүлэх', busy: busy, onConfirm: submit),
-          _Google(or: false),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          _Go('Бүртгүүлэх', busy: busy, onTap: submit),
+          const _Google(),
+          const SizedBox(height: 14),
           const _Consent(),
-          TextLink('Бүртгэлтэй юу? ', bold: 'Нэвтрэх', onTap: () => st.go('login')),
         ]),
       ),
     );
@@ -747,33 +934,32 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) => _AuthFrame(
-        title: 'Нэвтрэх',
-        text: 'Дахин тавтай морил! Бүртгэлтэй имэйл, нууц үгээ оруулна уу.',
+        title: 'Тавтай морил!',
+        text: 'Имэйл, нууц үгээ оруулна уу.',
+        ask: 'Бүртгэлгүй юу?',
+        other: 'Бүртгүүлэх',
+        onOther: () => st.go('signup'),
         form: AutofillGroup(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ZField(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', fill: Z.mint, keyboard: TextInputType.emailAddress, bad: badK == 'email', error: msg, autofill: const [AutofillHints.email], onChanged: (_) => setState(() => badK = '')),
-            ZField(
-              key: ValueKey('p$tries'), label: 'Нууц үг', controller: pass, hint: 'Нууц үгээ оруулна уу', fill: Z.mint, obscure: !show, bad: badK == 'pass', error: msg,
+            _Box(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', keyboard: TextInputType.emailAddress, bad: badK == 'email', error: msg, autofill: const [AutofillHints.email], onChanged: (_) => setState(() => badK = '')),
+            _Box(
+              key: ValueKey('p$tries'), label: 'Нууц үг', controller: pass, hint: 'Нууц үгээ оруулна уу', obscure: !show, bad: badK == 'pass', error: msg,
               autofill: const [AutofillHints.password], onChanged: (_) => setState(() => badK = ''), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
               suffix: IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Transform.translate(
-                offset: const Offset(0, -6),
-                child: Press(
-                  onTap: () {
-                    Forgot.prefill = email.text.trim();
-                    st.go('forgot');
-                  },
-                  child: Padding(padding: const EdgeInsets.fromLTRB(12, 5, 4, 7), child: Text('Нууц үгээ мартсан уу?', style: Z.ui(size: 13, weight: FontWeight.w700, color: Z.pine))),
-                ),
+            const SizedBox(height: 4),
+            _Go('Нэвтрэх', busy: busy, onTap: submit),
+            const SizedBox(height: 6),
+            Center(
+              child: Press(
+                onTap: () {
+                  Forgot.prefill = email.text.trim();
+                  st.go('forgot');
+                },
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: Text('Нууц үгээ мартсан уу?', style: Z.ui(size: 14, weight: FontWeight.w700, color: Z.muted))),
               ),
             ),
-            SwipeButton('Нэвтрэх', busy: busy, onConfirm: submit),
-            _Google(),
-            const SizedBox(height: 8),
-            TextLink('Бүртгэлгүй юу? ', bold: 'Бүртгэл үүсгэх', onTap: () => st.go('signup')),
+            const _Google(),
           ]),
         ),
       );
@@ -1169,31 +1355,31 @@ class _ForgotState extends State<Forgot> {
   Widget build(BuildContext context) => _AuthFrame(
         title: sent ? 'Шинэ нууц үг' : 'Нууц үг сэргээх',
         text: who != null ? 'Код зөв байна. Одоо шинэ нууц үгээ оруулна уу.' : sent ? '${email.text.trim()} хаягаар бүртгэлтэй бол удахгүй код очно. Spam хавтсаа ч шалгаарай.' : 'Бүртгэлтэй имэйлээ оруулна уу. Бид тийш нь код илгээнэ.',
-        steps: sent ? 2 : 1,
+        ask: 'Нууц үгээ санасан уу?',
+        other: 'Нэвтрэх',
+        onOther: () => st.go('login', back: true),
         onBack: () => sent && who == null ? setState(() => sent = false) : st.go('login', back: true),
         form: sent
             ? AutofillGroup(
                 key: const ValueKey('code'),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (who == null)
-                    ZField(key: ValueKey('c$tries'), label: 'Имэйлээр ирсэн код', controller: code, hint: '123456', fill: Z.mint, keyboard: TextInputType.number, maxLength: 10, formatters: [FilteringTextInputFormatter.digitsOnly], bad: badK == 'code', error: msg, autofill: const [AutofillHints.oneTimeCode], action: TextInputAction.next, onChanged: (_) => setState(() => badK = '')),
-                  ZField(
-                    key: ValueKey('w$tries'), label: 'Шинэ нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', fill: Z.mint, obscure: !show, bad: badK == 'pass', error: msg,
+                    _Box(key: ValueKey('c$tries'), label: 'Имэйлээр ирсэн код', controller: code, hint: '123456', keyboard: TextInputType.number, maxLength: 10, formatters: [FilteringTextInputFormatter.digitsOnly], bad: badK == 'code', error: msg, autofill: const [AutofillHints.oneTimeCode], action: TextInputAction.next, onChanged: (_) => setState(() => badK = '')),
+                  _Box(
+                    key: ValueKey('w$tries'), label: 'Шинэ нууц үг', controller: pass, hint: 'Хамгийн багадаа 6 тэмдэгт', obscure: !show, bad: badK == 'pass', error: msg,
                     autofill: const [AutofillHints.newPassword], onChanged: (_) => setState(() => badK = ''), action: TextInputAction.go, onSubmit: (_) => busy ? null : submit(),
                     suffix: IconButton(tooltip: show ? 'Нууц үг нуух' : 'Нууц үг харуулах', onPressed: () => setState(() => show = !show), icon: Ico(show ? 'eyeOff' : 'eye', color: Z.muted)),
                   ),
                   const SizedBox(height: 6),
-                  SwipeButton('Нууц үг солих', busy: busy, onConfirm: submit),
+                  _Go('Нууц үг солих', busy: busy, onTap: submit),
                   const SizedBox(height: 8),
                   if (who == null) wait > 0 ? TextLink('Код дахин авах: $wait сек', color: Z.muted, onTap: () {}) : TextLink('Код ирээгүй юу? ', bold: 'Дахин илгээх', onTap: () => busy ? null : send()),
                 ]),
               )
             : Column(key: const ValueKey('mail'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                ZField(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', fill: Z.mint, keyboard: TextInputType.emailAddress, bad: badK == 'email', error: msg, autofill: const [AutofillHints.email], action: TextInputAction.go, onSubmit: (_) => busy ? null : send(), onChanged: (_) => setState(() => badK = '')),
+                _Box(key: ValueKey('e$tries'), label: 'Имэйл', controller: email, hint: 'bolor@mail.mn', keyboard: TextInputType.emailAddress, bad: badK == 'email', error: msg, autofill: const [AutofillHints.email], action: TextInputAction.go, onSubmit: (_) => busy ? null : send(), onChanged: (_) => setState(() => badK = '')),
                 const SizedBox(height: 6),
-                SwipeButton('Код авах', busy: busy, onConfirm: send),
-                const SizedBox(height: 8),
-                TextLink('Нууц үгээ санасан уу? ', bold: 'Нэвтрэх', onTap: () => st.go('login', back: true)),
+                _Go('Код авах', busy: busy, onTap: send),
               ]),
       );
 }
