@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'config.dart';
+import 'status_look.dart';
 import 'util.dart';
 
 String _s(Object? v) => v == null ? '' : v.toString();
@@ -175,12 +176,13 @@ class ChatGroup {
 class ChatStatus {
   ChatStatus(Map r)
       : id = _s(r['id']), mine = _b(r['mine']), who = _s(r['who']), kind = _s(r['kind']), text = _s(r['body']), time = parseTime(_s(r['created_at'])),
-        media = r['media'] is Map ? Map<String, dynamic>.from(r['media'] as Map) : null, seen = _b(r['seen']), views = [for (final v in (r['views'] as List? ?? [])) _s(v)],
+        media = r['media'] is Map ? Map<String, dynamic>.from(r['media'] as Map) : null, look = StatusLook.from(r['look']), seen = _b(r['seen']), views = [for (final v in (r['views'] as List? ?? [])) _s(v)],
         card = PetCard.fromServer({'id': r['pet'], 'name': r['pet_name'], 'kind': r['pet_kind'], 'photo_path': r['photo_path'], 'owner_name': r['owner_name']});
   final String id, who, kind, text;
   final bool mine;
   final int time;
   final Map<String, dynamic>? media;
+  final StatusLook? look; // words placed on it
   final List<String> views;
   final PetCard card;
   bool seen;

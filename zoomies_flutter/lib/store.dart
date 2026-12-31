@@ -13,6 +13,7 @@ import 'art.dart' show artKinds;
 import 'config.dart';
 import 'models.dart';
 import 'platform/platform.dart';
+import 'status_look.dart';
 import 'util.dart';
 
 part 'store_chat.dart';

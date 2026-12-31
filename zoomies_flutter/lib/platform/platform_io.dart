@@ -112,6 +112,11 @@ Future<Map<String, dynamic>> videoInfo(String path, Uint8List bytes, String mime
 }
 
 /// where a voice recording is written
+Future<(VideoPlayerController, void Function())> bytesVideo(Uint8List bytes, String ext, String mime) async {
+  final f = await File('${Directory.systemTemp.path}/zoomies-status-${DateTime.now().millisecondsSinceEpoch}.$ext').writeAsBytes(bytes);
+  return (VideoPlayerController.file(f), () => f.delete().ignore());
+}
+
 String recordPath() => '${Directory.systemTemp.path}/zoomies-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
 
 void buzz(List<int> pattern) => HapticFeedback.vibrate();

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 
+import 'package:video_player/video_player.dart';
 import 'package:web/web.dart' as web;
 
 /// the part of the address after '#' when the app was opened (a friend link #p=… or a collar #t=…)
@@ -249,6 +250,12 @@ Future<Map<String, dynamic>> videoInfo(String path, Uint8List bytes, String mime
   v.removeAttribute('src');
   web.URL.revokeObjectURL(url);
   return out;
+}
+
+/// a video that is not sent yet, ready to play; call the second one when it is no longer needed
+Future<(VideoPlayerController, void Function())> bytesVideo(Uint8List bytes, String ext, String mime) async {
+  final url = web.URL.createObjectURL(web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime)));
+  return (VideoPlayerController.networkUrl(Uri.parse(url)), () => web.URL.revokeObjectURL(url));
 }
 
 /// where a voice recording is written (the browser keeps it in memory)

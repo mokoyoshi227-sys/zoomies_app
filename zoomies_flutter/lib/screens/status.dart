@@ -9,12 +9,14 @@ import 'package:video_player/video_player.dart';
 import '../chat_media.dart';
 import '../icons.dart';
 import '../models.dart';
+import '../status_look.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
 import 'chat.dart';
 import 'chats.dart';
+import 'status_edit.dart';
 
 /* ---------- statuses: a photo, a video or a few words that friends see for 24 hours ---------- */
 
@@ -120,26 +122,31 @@ class _Arcs extends CustomPainter {
   bool shouldRepaint(_Arcs o) => true;
 }
 
+void _edit(ChatFile? f) {
+  closeSheet();
+  navKey.currentState?.push(chatRoute(StatusEditor(file: f)));
+}
+
 /// what the new status is made of
 class _Pick extends StatelessWidget {
   const _Pick();
 
   Future<void> add(Future<ChatFile?> Function() pick) async {
     final f = await pick();
-    if (f != null) openSheet('status-add', (_) => _Add(file: f));
+    if (f != null) _edit(f);
   }
 
   @override
   Widget build(BuildContext context) {
     return SheetBody(title: 'Төлөв нэмэх', children: [
-      Text('Зураг, бичлэг эсвэл бичвэр. Таны найзууд 24 цагийн турш харна.', style: Z.ui(size: 13.5, color: Z.muted, height: 1.45)),
+      Text('Зураг, бичлэг дээрээ бичиж, найзуудтайгаа хуваалцаарай. 24 цагийн турш харагдана.', style: Z.ui(size: 13.5, color: Z.muted, height: 1.45)),
       const SizedBox(height: 14),
       Row(children: [
-          for (final (i, (icon, text, go)) in <(String, String, VoidCallback)>[
-            ('image', 'Зураг', () => add(pickPhoto)),
-            ('camera', 'Камер', () => add(() => pickPhoto(camera: true))),
-            ('video', 'Бичлэг', () => add(pickVideo)),
-            ('edit', 'Бичвэр', () => openSheet('status-add', (_) => const _Add())),
+          for (final (i, (icon, text, back, go)) in <(String, String, int, VoidCallback)>[
+            ('image', 'Зураг', 0, () => add(pickPhoto)),
+            ('camera', 'Камер', 5, () => add(() => pickPhoto(camera: true))),
+            ('video', 'Бичлэг', 4, () => add(pickVideo)),
+            ('type', 'Бичвэр', 6, () => _edit(null)),
           ].indexed) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
@@ -148,12 +155,12 @@ class _Pick extends StatelessWidget {
                 child: Press(
                   onTap: go,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(20)),
-                    child: Column(children: [
-                      Container(width: 42, height: 42, decoration: const BoxDecoration(color: Z.chatFill, shape: BoxShape.circle), alignment: Alignment.center, child: Ico(icon, size: 20, color: Colors.white)),
-                      const SizedBox(height: 7),
-                      Text(text, style: Z.ui(size: 12, weight: FontWeight.w700)),
+                    height: 136,
+                    padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: statusBacks[back]), borderRadius: BorderRadius.circular(22)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Container(width: 46, height: 46, decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle), alignment: Alignment.center, child: Ico(icon, size: 22, color: Colors.white)),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(text, style: Z.ui(size: 13.5, weight: FontWeight.w800, color: Colors.white))),
                     ]),
                   ),
                 ),
@@ -163,49 +170,6 @@ class _Pick extends StatelessWidget {
         ]),
     ]);
   }
-}
-
-class _Add extends StatefulWidget {
-  const _Add({this.file});
-  final ChatFile? file;
-  @override
-  State<_Add> createState() => _AddState();
-}
-
-class _AddState extends State<_Add> {
-  final ctl = TextEditingController();
-  late String pet = st.curPet!.id;
-  bool busy = false;
-
-  @override
-  void dispose() {
-    ctl.dispose();
-    super.dispose();
-  }
-
-  Future<void> go() async {
-    setState(() => busy = true);
-    if (await st.postStatus(pet, text: ctl.text, file: widget.file)) {
-      closeSheet();
-      toast('Төлөв нэмэгдлээ. Найзууд тань 24 цаг харна.');
-    } else if (mounted) {
-      setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SheetBody(title: 'Төлөв нэмэх', onBack: openAddStatus, children: [
-        if (widget.file != null) ...[FilePreview(widget.file!), const SizedBox(height: 14)],
-        ZField(label: widget.file == null ? 'Юу болж байна?' : 'Тайлбар (заавал биш)', controller: ctl, lines: widget.file == null ? 4 : 1, maxLength: 300, caps: TextCapitalization.sentences, onChanged: (_) => setState(() {})),
-        if (st.profiles.length > 1) ...[
-          const SizedBox(height: 14),
-          Text('Хэний нэрээр', style: Z.lbl()),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final p in st.profiles) Opt(label: p.name, on: pet == p.id, leading: PetPic(photo: p.photo, k: p.k, size: 28), onTap: () => setState(() => pet = p.id))]),
-        ],
-        const SizedBox(height: 16),
-        ZButton('Нийтлэх', busy: busy, onTap: widget.file == null && ctl.text.trim().isEmpty ? null : go),
-      ]);
 }
 
 /// one after another on the whole screen: tap right or left to move, hold to stop
@@ -252,7 +216,7 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
     url = null;
     bad = false;
     WidgetsBinding.instance.addPostFrameCallback((_) => r == run ? st.seeStatus(s) : null);
-    if (s.kind == 'text') return play(5);
+    if (s.kind == 'text') return play(s.text.length > 120 ? 8 : 5);
     final u = await st.fileUrl((s.media?['path'] ?? '').toString());
     if (r != run) return;
     setState(() {
@@ -303,13 +267,29 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
     open();
   }
 
+  Widget _media(String? thumb) => Stack(fit: StackFit.expand, children: [
+        if (bad)
+          Center(child: Text('Нээж чадсангүй.', style: Z.ui(size: 15, color: Colors.white)))
+        else if (s.kind == 'image' && url != null)
+          Image.network(url!, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, _, _) => const SizedBox())
+        else if (v != null)
+          Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!)))
+        else ...[
+          if (thumb != null) Opacity(opacity: .5, child: Image.memory(base64Decode(thumb), fit: BoxFit.contain, gaplessPlayback: true)),
+          const Center(child: Spinner(color: Colors.white, size: 30)),
+        ],
+      ]);
+
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context), list = widget.people[who], thumb = s.media?['thumb'] as String?;
     final friend = s.mine ? null : st.convoList().where((c) => c.other?.id == s.card.id).firstOrNull;
+    final look = s.look;
     return Material(
       color: s.kind == 'text' ? _backOf(s.id) : Colors.black,
-      child: Center(
+      child: Stack(fit: StackFit.expand, children: [
+        if (s.kind != 'text' || look != null) StatusBack(key: ValueKey('back${s.id}'), thumb: thumb, back: s.kind == 'text' ? look!.back : null),
+        Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: Stack(children: [
@@ -320,20 +300,11 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
                 onLongPressStart: (_) => hold(true),
                 onLongPressEnd: (_) => hold(false),
                 onVerticalDragEnd: (d) => (d.primaryVelocity ?? 0) > 500 ? Navigator.of(context).maybePop() : null,
-                child: s.kind == 'text'
+                child: look != null
+                    ? StatusStage(media: s.kind == 'text' ? null : _media(thumb), texts: look.texts)
+                    : s.kind == 'text'
                     ? Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 110), child: Text(s.text, textAlign: TextAlign.center, style: Z.ui(size: s.text.length > 120 ? 21 : 28, weight: FontWeight.w800, color: Colors.white, height: 1.35))))
-                    : Stack(fit: StackFit.expand, children: [
-                        if (bad)
-                          Center(child: Text('Нээж чадсангүй.', style: Z.ui(size: 15, color: Colors.white)))
-                        else if (s.kind == 'image' && url != null)
-                          Image.network(url!, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, _, _) => const SizedBox())
-                        else if (v != null)
-                          Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!)))
-                        else ...[
-                          if (thumb != null) Opacity(opacity: .5, child: Image.memory(base64Decode(thumb), fit: BoxFit.contain, gaplessPlayback: true)),
-                          const Center(child: Spinner(color: Colors.white, size: 30)),
-                        ],
-                      ]),
+                    : _media(thumb),
               ),
             ),
             Positioned(
@@ -386,7 +357,7 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
             Positioned(
               left: 20, right: 20, bottom: pad.bottom + 20,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (s.kind != 'text' && s.text.isNotEmpty)
+                if (s.kind != 'text' && look == null && s.text.isNotEmpty)
                   Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(18)), child: Text(s.text, textAlign: TextAlign.center, style: Z.ui(size: 15, color: Colors.white, height: 1.4))),
                 if (s.mine)
                   Padding(padding: const EdgeInsets.only(top: 12), child: Text(s.views.isEmpty ? 'Одоогоор хэн ч үзээгүй' : 'Үзсэн: ${s.views.join(', ')}', textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13, weight: FontWeight.w600, color: const Color(0xE6FFFFFF)))),
@@ -403,6 +374,7 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
           ]),
         ),
       ),
+      ]),
     );
   }
 }

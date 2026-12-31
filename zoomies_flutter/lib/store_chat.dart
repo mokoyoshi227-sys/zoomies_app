@@ -464,7 +464,7 @@ extension StoreChat on Store {
   }
 
   /* ---------- statuses ---------- */
-  Future<bool> postStatus(String pet, {String text = '', ChatFile? file}) async {
+  Future<bool> postStatus(String pet, {ChatFile? file, StatusLook? look}) async {
     String r = 'offline';
     String? path;
     if (file != null) {
@@ -475,8 +475,16 @@ extension StoreChat on Store {
       path = await _putFile('status', file);
     }
     if (file == null || path != null) {
+      final p = {'p_id': uuid(), 'p_pet': pet, 'p_kind': file?.kind ?? 'text', 'p_body': look?.plain ?? '', 'p_media': file == null ? null : {'path': path, 'name': file.name, ...file.info}};
       try {
-        r = (await sb.rpc('post_status', params: {'p_id': uuid(), 'p_pet': pet, 'p_kind': file?.kind ?? 'text', 'p_body': text.trim(), 'p_media': file == null ? null : {'path': path, 'name': file.name, ...file.info}})).toString();
+        r = (await sb.rpc('post_status', params: {...p, if (look != null) 'p_look': look.toJson()})).toString();
+      } on PostgrestException catch (e) {
+        // the server does not know about placed words yet: they go as plain words under the picture
+        if (look != null && const ['PGRST202', '42883'].contains(e.code)) {
+          try {
+            r = (await sb.rpc('post_status', params: p)).toString();
+          } catch (_) {}
+        }
       } catch (_) {}
     }
     if (r == 'sent') {

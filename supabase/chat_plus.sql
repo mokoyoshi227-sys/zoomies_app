@@ -270,11 +270,33 @@ revoke all on public.chat_statuses, public.chat_status_views from anon, authenti
 drop trigger if exists chat_file_gone on public.chat_statuses;
 create trigger chat_file_gone after delete on public.chat_statuses for each row execute function private.on_file_gone();
 
--- returns: 'sent' | 'closed' (not my pet) | 'banned' | 'busy' (30 in a day) | 'empty' | 'nofile'
-create or replace function public.post_status(p_id uuid, p_pet uuid, p_kind text, p_body text, p_media jsonb) returns text
-language plpgsql security definer set search_path = '' as $$
-declare md jsonb; txt text := left(btrim(coalesce(p_body, ''), E' \t\r\n'), 300); x record;
+-- words placed on the picture: where, how big, turned how much, which colour and font (numbers only; the app knows what they mean)
+alter table public.chat_statuses add column if not exists look jsonb;
+create or replace function private.num_in(j jsonb, lo numeric, hi numeric, dflt numeric) returns numeric
+language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(j) = 'number' then least(greatest(round(j::text::numeric, 4), lo), hi) else dflt end
+$$;
+create or replace function private.clean_look(l jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare t jsonb; n int;
 begin
+  if jsonb_typeof(l) is distinct from 'object' or jsonb_typeof(l->'t') is distinct from 'array' or jsonb_array_length(l->'t') > 10 then return null; end if;
+  select jsonb_agg(jsonb_build_object('s', x.v->>'s', 'x', private.num_in(x.v->'x', 0, 1, .5), 'y', private.num_in(x.v->'y', 0, 1, .5), 'z', private.num_in(x.v->'z', 6, 110, 30),
+           'r', private.num_in(x.v->'r', -7, 7, 0), 'c', private.num_in(x.v->'c', 0, 50, 0), 'b', private.num_in(x.v->'b', 0, 9, 0), 'a', private.num_in(x.v->'a', 0, 2, 1), 'f', private.num_in(x.v->'f', 0, 50, 0)) order by x.i),
+         sum(char_length(x.v->>'s') + 1) - 1
+    into t, n from jsonb_array_elements(l->'t') with ordinality x(v, i) where btrim(coalesce(x.v->>'s', ''), E' \t\r\n') <> '';
+  if t is null or n > 300 then return null; end if;
+  return jsonb_build_object('g', private.num_in(l->'g', 0, 50, 0), 't', t);
+end $$;
+
+-- returns: 'sent' | 'closed' (not my pet) | 'banned' | 'busy' (30 in a day) | 'empty' | 'nofile'
+-- with placed words (p_look) the plain text is made from them here, so a report always shows what was really written
+drop function if exists public.post_status(uuid, uuid, text, text, jsonb);
+create or replace function public.post_status(p_id uuid, p_pet uuid, p_kind text, p_body text, p_media jsonb, p_look jsonb default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare md jsonb; lk jsonb := private.clean_look(p_look); txt text; x record;
+begin
+  txt := left(btrim(coalesce((select string_agg(e.v->>'s', E'\n' order by e.i) from jsonb_array_elements(lk->'t') with ordinality e(v, i)), p_body, ''), E' \t\r\n'), 300);
   if auth.uid() is null then raise exception 'sign in first'; end if;
   if not exists (select 1 from public.pets where id = p_pet and owner_id = auth.uid()) then return 'closed'; end if;
   if exists (select 1 from public.chat_bans where user_id = auth.uid()) then return 'banned'; end if;
@@ -287,19 +309,20 @@ begin
     if md is null then return 'nofile'; end if;
   else return 'empty';
   end if;
-  insert into public.chat_statuses (id, user_id, pet, kind, body, media) values (p_id, auth.uid(), p_pet, p_kind, txt, md);
+  insert into public.chat_statuses (id, user_id, pet, kind, body, media, look) values (p_id, auth.uid(), p_pet, p_kind, txt, md, lk);
   for x in select f.user_id from private.friends_of(auth.uid()) f loop perform private.signal(x.user_id, 'status', '{}'); end loop;
   return 'sent';
 end $$;
 
 -- mine and my friends', oldest first; who has seen them is told only for mine
+drop function if exists public.my_statuses();
 create or replace function public.my_statuses()
 returns table (id uuid, mine boolean, who text, pet uuid, pet_name text, pet_kind text, photo_path text, owner_name text, kind text, body text, media jsonb,
-               created_at timestamptz, seen boolean, views text[])
+               created_at timestamptz, seen boolean, views text[], look jsonb)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.user_id = auth.uid(), md5(s.user_id::text || auth.uid()::text), p.id, p.name, p.kind, p.photo_path, split_part(pr.name, ' ', 1), s.kind, s.body, s.media, s.created_at,
          s.user_id = auth.uid() or exists (select 1 from public.chat_status_views v where v.status = s.id and v.user_id = auth.uid()),
-         case when s.user_id = auth.uid() then array(select split_part(q.name, ' ', 1) from public.chat_status_views v join public.profiles q on q.id = v.user_id where v.status = s.id order by v.at) end
+         case when s.user_id = auth.uid() then array(select split_part(q.name, ' ', 1) from public.chat_status_views v join public.profiles q on q.id = v.user_id where v.status = s.id order by v.at) end, s.look
     from public.chat_statuses s
     join public.pets p on p.id = s.pet
     join public.profiles pr on pr.id = s.user_id
@@ -674,7 +697,7 @@ declare f record;
 begin
   -- nothing in "private" is for the app; the app's functions are for people who are signed in
   for f in select p.oid::regprocedure as sig, n.nspname, p.prorettype = 'trigger'::regtype as trig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where (n.nspname = 'private' and p.proname in ('on_member_gone', 'convo_people', 'in_convo', 'friends_of', 'signal', 'reported_file', 'as_uuid', 'clean_media', 'on_file_gone', 'group_note', 'group_join', 'person_in', 'on_report_gone', 'on_pet_message'))
+            where (n.nspname = 'private' and p.proname in ('on_member_gone', 'convo_people', 'in_convo', 'friends_of', 'signal', 'reported_file', 'as_uuid', 'clean_media', 'num_in', 'clean_look', 'on_file_gone', 'group_note', 'group_join', 'person_in', 'on_report_gone', 'on_pet_message'))
                or (n.nspname = 'public' and p.proname in ('my_group', 'chat_pref', 'chat_ping', 'chat_typing', 'my_convos', 'chat_file', 'chat_file_mine', 'post_status', 'my_statuses', 'see_status', 'delete_status', 'my_chat_trash',
                    'send_chat', 'read_convo', 'delete_pet_message', 'make_group', 'change_group', 'my_groups', 'block_in', 'report_in', 'report_friend', 'admin_chat_trash', 'my_call', 'start_call', 'answer_call', 'call_beat', 'call_signal', 'end_call')) loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
