@@ -126,6 +126,7 @@ class ShopTab extends StatelessWidget {
         ),
       ),
       _SecRow('Бүтээгдэхүүнүүд', key: _arrivalsKey),
+      if (list.isEmpty) const NoGoods(),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: LayoutBuilder(builder: (context, c) {
@@ -144,6 +145,29 @@ class ShopTab extends StatelessWidget {
     st.filter = f;
     st.changed();
   }
+}
+
+/// in place of the goods, when there are none to show
+class NoGoods extends StatelessWidget {
+  const NoGoods({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26)),
+          child: Text(
+            !st.shopKnown
+                ? 'Бараа ачаалж байна…'
+                : st.products.isEmpty
+                    ? 'Одоогоор бараа алга. Удахгүй нэмэгдэнэ.'
+                    : 'Энэ ангилалд одоогоор бараа алга.',
+            textAlign: TextAlign.center,
+            style: Z.ui(size: 14, weight: FontWeight.w600, color: Z.muted),
+          ),
+        ),
+      );
 }
 
 class _SecRow extends StatelessWidget {
@@ -718,7 +742,7 @@ class _SearchState extends State<_Search> {
                   })),
           ]),
         ),
-      Padding(padding: const EdgeInsets.only(top: 18, bottom: 10), child: Text((s.isEmpty ? 'Танд санал болгох' : hits.isEmpty ? '' : '${hits.length} бараа олдлоо').toUpperCase(), style: Z.lbl())),
+      Padding(padding: const EdgeInsets.only(top: 18, bottom: 10), child: Text((s.isEmpty && hits.isEmpty ? '' : s.isEmpty ? 'Танд санал болгох' : hits.isEmpty ? '' : '${hits.length} бараа олдлоо').toUpperCase(), style: Z.lbl())),
       if (s.isNotEmpty && hits.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 20),

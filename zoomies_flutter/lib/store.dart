@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,6 +63,7 @@ class Store extends ChangeNotifier {
   List<PetType> petTypes = builtinPets.toList();
   Map<String, PetType> petAll = {for (final p in builtinPets) p.k: p};
   List<Product> products = [];
+  bool shopKnown = false; // the server has said what the shop holds, now or on an earlier visit
   List<Map<String, dynamic>> clinics = [], vets = [], adopt = [], shelters = [];
 
   // services (supabase/features.sql)
@@ -125,13 +125,11 @@ class Store extends ChangeNotifier {
     } catch (_) {}
     try {
       final c = jsonDecode(prefs.getString('zoomies.catalog.v1') ?? 'null');
-      if (c is Map && c['products'] is List) products = _toProducts(c['products'] as List);
+      if (c is Map && c['products'] is List) {
+        products = _toProducts(c['products'] as List);
+        shopKnown = true;
+      }
     } catch (_) {}
-    if (products.isEmpty) {
-      try {
-        products = _toProducts(jsonDecode(await rootBundle.loadString('assets/products.json')) as List);
-      } catch (_) {}
-    }
     try {
       final c = jsonDecode(prefs.getString('zoomies.clinics.v1') ?? 'null');
       if (c is Map) {
@@ -860,6 +858,7 @@ class Store extends ChangeNotifier {
       try {
         final data = await sb.from('products').select(cols).order('sort').order('created_at');
         products = _toProducts(data.where((x) => x['active'] == true).toList());
+        shopKnown = true;
         prefs.setString('zoomies.catalog.v1', jsonEncode({'products': products.map((p) => p.toJson()).toList(), 'at': DateTime.now().millisecondsSinceEpoch}));
         return;
       } on PostgrestException catch (_) {

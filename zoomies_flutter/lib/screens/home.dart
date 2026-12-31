@@ -50,9 +50,9 @@ class HomeTab extends StatelessWidget {
             ]),
           ),
           SizedBox(
-            height: 228,
+            height: recs.isEmpty ? 44 : 228,
             child: recs.isEmpty
-                ? Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Text('Одоогоор бараа алга.', style: Z.ui(size: 13, color: Z.muted)))
+                ? Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Text(st.shopKnown ? 'Одоогоор бараа алга.' : 'Бараа ачаалж байна…', style: Z.ui(size: 13, color: Z.muted)))
                 : ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
