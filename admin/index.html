@@ -67,6 +67,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn-ghost:hover{box-shadow:inset 0 0 0 1.5px var(--navy)}
 .btn-danger{background:transparent; color:var(--danger); box-shadow:inset 0 0 0 1.5px #F3C6BA}
 .btn-danger.sure,.btn.sure{background:var(--danger); color:#fff; box-shadow:none}
+/* deleting is done by holding for two seconds, as in the app: red runs in with a wavy edge and runs back when let go */
+.hold{position:relative; isolation:isolate; overflow:hidden; background:var(--navy); color:#fff; box-shadow:none; border-radius:14px; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+.hold:hover{box-shadow:none}
+.hold::before{content:''; position:absolute; z-index:-1; inset:-1px -14px -1px 0; background:#DC3745; transform:translateX(-101%); transition:transform .2s ease-out;
+  -webkit-mask:linear-gradient(#000 0 0) left/calc(100% - 13px) 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='24'%3E%3Cpath d='M0 0h7c7 6 7 6 0 12s-7 6 0 12H0z'/%3E%3C/svg%3E") right top/14px 24px repeat-y; mask:linear-gradient(#000 0 0) left/calc(100% - 13px) 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='24'%3E%3Cpath d='M0 0h7c7 6 7 6 0 12s-7 6 0 12H0z'/%3E%3C/svg%3E") right top/14px 24px repeat-y}
+.hold.on{transform:scale(.97); box-shadow:0 6px 20px rgba(220,55,69,.4); transition:transform .2s, box-shadow 2s}
+.hold.on::before{transform:none; transition:transform 2s linear}
 .spin{width:18px; height:18px; border-radius:50%; border:3px solid rgba(7,15,54,.25); border-top-color:var(--navy); animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -440,7 +447,7 @@ const OS = { new:['Шинэ', '#4A5FD9'], paid:['Төлөгдсөн', '#2E7D32']
 const PAY = { cod:'Хүргэлтээр төлөх', transfer:'Дансаар шилжүүлэх', qpay:'QPay' };
 const NEXT = { new:[['paid', '💰 Төлөгдсөн'], ['cancelled', 'Цуцлах']], paid:[['delivering', '🚚 Хүргэлтэд гаргах'], ['cancelled', 'Цуцлах']], delivering:[['done', '✅ Хүргэгдсэн']], done:[], cancelled:[] };
 const TAB_ORDER = () => ROLE.admin ? ['orders', 'tag_orders', 'appointments', 'organizations', 'products', 'pet_types', 'clinics', 'vets', 'shelters', 'adoptions', 'adoption_requests', 'found_reports', 'chat_reports', 'start'] : ['adoptions', 'adoption_requests', 'shelters'];
-const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'], organizations:['org', 'Байгууллагын хүсэлт'], chat_reports:['flag', 'Чатын гомдол'], start:['photo', 'Эхлэл дэлгэц'] };
+const LIST_TABS = { orders:['receipt', 'Захиалга'], tag_orders:['tag', 'QR хүзүүвч'], appointments:['cal', 'Цаг захиалга'], adoption_requests:['mail', 'Үрчлэх хүсэлт'], found_reports:['search', 'Олдсон, төөрсөн'], organizations:['org', 'Байгууллагын хүсэлт'], chat_reports:['flag', 'Гомдол'], start:['photo', 'Эхлэл дэлгэц'] };
 /* the side menu: sections grouped by the job they are for, each with one line saying what it holds */
 const ICONS = {
   receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
@@ -476,7 +483,7 @@ const DESC = {
   adoption_requests:'Амьтан үрчлэх хүсэлтүүд. Холбогдсоны дараа зөвшөөрөх эсвэл татгалзана.',
   found_reports:'Төөрсөн амьтад болон QR хүзүүвч уншуулж эзэнд илгээсэн мэдээнүүд.',
   organizations:'Апп-аас бүртгүүлэх хүсэлт илгээсэн эмнэлэг, асрамжийн газрууд. Баталгаажуулсны дараа апп дээр гарч, өөрсдөө мэдээллээ засна.',
-  chat_reports:'Найзуудын чатаас ирсэн гомдлууд. Зөвхөн гомдолтой чатын сүүлийн 30 мессеж энд харагдана, бусад чат энд гарахгүй.',
+  chat_reports:'Чат болон Сарвуугаас ирсэн гомдлууд. Чатаас зөвхөн гомдолтой хэсгийн сүүлийн 30 мессеж харагдана, бусад чат энд гарахгүй.',
   products:'Дэлгүүрт зарагдах бараа. Картан дээр дарж засна, нүдэн товчоор апп дээрээс нууна.',
   pet_types:'Апп дээр сонгох амьтны төрлүүд. Бараа бүр аль амьтанд зориулсныг эндээс сонгоно.',
   clinics:'Малын эмнэлгүүд: хаяг, утас, байршил, цаг захиалгын хуваарь.',
@@ -820,7 +827,7 @@ const renderFound = () => {
 };
 const svcAction = async b => {
   const { act, id } = b.dataset;
-  const risky = act === 'del-found' || (act === 'chat' && ['ban', 'delete'].includes(b.dataset.v)) || (act === 'status' && ['cancelled', 'declined'].includes(b.dataset.v));
+  const risky = act === 'del-found' || act === 'feed-drop' || (act === 'chat' && ['ban', 'delete'].includes(b.dataset.v)) || (act === 'status' && ['cancelled', 'declined'].includes(b.dataset.v));
   if (risky && !b.classList.contains('sure')) { const t0 = b.textContent; b.classList.add('sure'); b.textContent = 'Дахин дарж баталгаажуулна'; setTimeout(() => { b.classList.remove('sure'); b.textContent = t0; }, 3000); return; }
   b.disabled = true;
   let res;
@@ -828,10 +835,11 @@ const svcAction = async b => {
   if (act === 'adopted') res = await sb.from('adoptions').update({ status:'adopted' }).eq('id', id);
   if (act === 'chat') res = await sb.rpc('admin_chat_decide', { p_id:id, p_action:b.dataset.v });
   if (act === 'del-found') res = await sb.from('found_reports').delete().eq('id', id);
+  if (act === 'feed-drop') { res = await sb.rpc('admin_feed_drop', { p_post:b.dataset.p || null, p_comment:b.dataset.c || null }); if (!res.error) { b.textContent = res.data ? 'Устгагдлаа' : 'Аль хэдийн устсан'; sweepFeedFiles(); return toast(res.data ? 'Апп дээрээс устгалаа.' : 'Энэ аль хэдийн устсан байна.'); } }
   if (res && res.error) { b.disabled = false; return toast('Өөрчилж чадсангүй: ' + res.error.message, true); }
   await Promise.all([act === 'chat' ? loadReports() : loadSvcLists(), act === 'adopted' ? sb.from('adoptions').select('*').order('sort').order('created_at').then(r => { if (!r.error) st.rows.adoptions = r.data; }) : null]);
   renderTabs(); render();
-  toast(act === 'chat' ? { done:'Шийдсэн гэж тэмдэглэлээ.', ban:'Чатлах эрхийг хаалаа.', unban:'Чатлах эрхийг нээлээ.', delete:'Гомдлыг устгалаа.' }[b.dataset.v] : act === 'del-found' ? 'Устгалаа.' : act === 'adopted' ? 'Үрчлэгдсэн гэж тэмдэглэлээ. Апп дээрээс хасагдлаа.' : 'Шинэчиллээ. Хэрэглэгчид шууд мэдэгдлээ.');
+  toast(act === 'chat' ? { done:'Шийдсэн гэж тэмдэглэлээ.', ban:'Чатлах, пост бичих эрхийг хаалаа.', unban:'Чатлах, пост бичих эрхийг нээлээ.', delete:'Гомдлыг устгалаа.' }[b.dataset.v] : act === 'del-found' ? 'Устгалаа.' : act === 'adopted' ? 'Үрчлэгдсэн гэж тэмдэглэлээ. Апп дээрээс хасагдлаа.' : 'Шинэчиллээ. Хэрэглэгчид шууд мэдэгдлээ.');
 };
 const liveSvc = ch => {
   const upd = (table, row) => { const cur = st.rows[table].find(x => x.id === row.id); if (cur) Object.assign(cur, row); else st.rows[table].unshift(row); renderTabs(); if (st.tab === table) render(); };
@@ -861,11 +869,17 @@ const sweepChatFiles = async () => {
   const paths = (data || []).map(x => typeof x === 'string' ? x : Object.values(x)[0]);
   if (paths.length) await sb.storage.from('chat').remove(paths);
 };
+// files of newsfeed posts that are gone (supabase/feed.sql); one in a report stays until the report is deleted
+const sweepFeedFiles = async () => {
+  const { data } = await sb.rpc('admin_feed_trash');
+  const paths = (data || []).map(x => typeof x === 'string' ? x : Object.values(x)[0]);
+  if (paths.length) await sb.storage.from('feed').remove(paths);
+};
 // a file in a report is opened only when asked for: the link works for ten minutes
 const MK = { image:'🖼️ Зураг харах', video:'🎬 Бичлэг үзэх', voice:'🎤 Дуу сонсох', file:'📎 Файл татах' };
 const showChatFile = async b => {
   const kind = b.dataset.k; b.disabled = true;
-  const { data, error } = await sb.storage.from('chat').createSignedUrl(b.dataset.p, 600, kind === 'file' ? { download:b.dataset.n || true } : undefined);
+  const { data, error } = b.dataset.b === 'feed' ? { data:{ signedUrl:sb.storage.from('feed').getPublicUrl(b.dataset.p).data.publicUrl } } : await sb.storage.from('chat').createSignedUrl(b.dataset.p, 600, kind === 'file' ? { download:b.dataset.n || true } : undefined);
   b.disabled = false;
   if (error) return toast('Файл олдсонгүй. Устсан байж магадгүй.', true);
   if (kind === 'file') return void window.open(data.signedUrl, '_blank', 'noopener');
@@ -873,23 +887,24 @@ const showChatFile = async b => {
   el.src = data.signedUrl; el.className = 'cr-m'; if (kind === 'image') el.alt = 'Гомдолтой зураг'; else el.controls = true;
   b.replaceWith(el);
 };
-const crLine = (m, r) => `<div class="${m.me || m.by ? '' : 'bad'}"><i>${esc(m.me ? r.reporter_name : m.by ? m.by : r.reported_name)}${m.status ? ' · төлөв' : ''} · ${when(m.at)}</i>${m.deleted ? '<em>Устгасан мессеж</em>'
+const crLine = (m, r) => `<div class="${m.me || m.by ? '' : 'bad'}"><i>${esc(m.me ? r.reporter_name : m.by ? m.by : r.reported_name)}${m.status ? ' · төлөв' : m.comment ? ' · сэтгэгдэл' : m.post ? ' · пост' : ''} · ${when(m.at)}</i>${m.deleted ? '<em>Устгасан мессеж</em>'
   : m.kind === 'call' ? '<em>📞 Дуудлага</em>' : m.kind === 'note' ? `<em>${esc(m.text)}</em>`
-  : `${m.media && m.media.path ? `<button class="cr-f" data-act="chat-file" data-k="${esc(m.kind)}" data-p="${esc(m.media.path)}" data-n="${esc(m.media.name || '')}">${MK[m.kind] || MK.file}${m.kind === 'file' ? `: ${esc(m.media.name || '')}` : ''}</button>` : ''}${esc(m.text)}`}</div>`;
+  : `${m.media && m.media.path ? `<button class="cr-f" data-act="chat-file" data-k="${esc(m.kind)}" data-p="${esc(m.media.path)}" data-n="${esc(m.media.name || '')}">${MK[m.kind] || MK.file}${m.kind === 'file' ? `: ${esc(m.media.name || '')}` : ''}</button>` : ''}${esc(m.text)}${m.feed && m.feed.path ? `${m.text ? "<br>" : ""}<button class="cr-f" data-act="chat-file" data-b="feed" data-k="${esc(m.kind)}" data-p="${esc(m.feed.path)}">${MK[m.kind] || MK.file}</button>` : ''}`}</div>`;
 const renderReports = () => {
-  $('#title').textContent = 'Чатын гомдол';
-  const F = [['new', 'Шинэ', r => r.status === 'new'], ['banned', 'Чат хаасан', r => r.banned], ['all', 'Бүгд', () => true]];
+  $('#title').textContent = 'Гомдол';
+  const F = [['new', 'Шинэ', r => r.status === 'new'], ['banned', 'Эрх хаасан', r => r.banned], ['all', 'Бүгд', () => true]];
   const rows = filterBar(st.rows.chat_reports, F).filter(r => !st.q || `${r.reported_name} ${r.reported_pet} ${r.reporter_name} ${r.reporter_pet} ${r.note}`.toLowerCase().includes(st.q));
-  $('#grid').innerHTML = rows.length ? rows.map((r, i) => { const col = r.status === 'new' ? '#C7361B' : '#070F36';
+  $('#grid').innerHTML = rows.length ? rows.map((r, i) => { const col = r.status === 'new' ? '#C7361B' : '#070F36', fp = (r.messages || []).find(m => m.post);
     return `<div class="ord" style="--i:${i}; --c:${col}">
       <div class="oh"><b>${esc(r.reported_name)}</b><span class="ost" style="color:${col}; background:${col}1A">${r.status === 'new' ? 'Шинэ' : 'Шийдсэн'}</span><time>${when(r.created_at)}</time></div>
-      <div class="ow">${esc(r.reported_pet)}-ийн эзэн · <b>${CR[r.reason] || CR.other}</b>${r.times > 1 ? ` · нийт ${r.times} гомдол` : ''}${r.banned ? ' · 🔒 чат хаалттай' : ''}</div>
+      <div class="ow">${esc(r.reported_pet)}-ийн эзэн · <b>${CR[r.reason] || CR.other}</b>${r.times > 1 ? ` · нийт ${r.times} гомдол` : ''}${r.banned ? ' · 🔒 чат, пост хаалттай' : ''}</div>
       <div class="ow">Гомдол гаргасан: ${esc(r.reporter_name)} (${esc(r.reporter_pet)})</div>${r.note ? `<div class="ow">💬 ${esc(r.note)}</div>` : ''}
-      <details class="cr"><summary>Сүүлийн ${(r.messages || []).length} мессеж</summary><div class="cr-l">${(r.messages || []).map(m => crLine(m, r)).join('') || 'Мессеж байхгүй.'}</div></details>
+      <details class="cr"><summary>${fp ? (fp.comment ? 'Гомдолтой сэтгэгдэл' : 'Гомдолтой пост') : `Сүүлийн ${(r.messages || []).length} мессеж`}</summary><div class="cr-l">${(r.messages || []).map(m => crLine(m, r)).join('') || 'Мессеж байхгүй.'}</div></details>
       <div class="oa">${r.status === 'new' ? `<button class="btn btn-dark" data-act="chat" data-v="done" data-id="${r.id}">Зөрчилгүй</button>` : ''}
-        ${r.banned ? `<button class="btn btn-dark" data-act="chat" data-v="unban" data-id="${r.id}">Чат нээх</button>` : `<button class="btn btn-danger" data-act="chat" data-v="ban" data-id="${r.id}">Чат хаах</button>`}
+        ${fp ? `<button class="btn btn-danger" data-act="feed-drop" data-id="${r.id}" data-p="${esc(fp.post)}" data-c="${esc(fp.comment || '')}">${fp.comment ? 'Сэтгэгдлийг устгах' : 'Постыг устгах'}</button>` : ''}
+        ${r.banned ? `<button class="btn btn-dark" data-act="chat" data-v="unban" data-id="${r.id}">Чат, пост нээх</button>` : `<button class="btn btn-danger" data-act="chat" data-v="ban" data-id="${r.id}">Чат, пост хаах</button>`}
         ${r.status === 'done' && !r.banned ? `<button class="btn btn-danger" data-act="chat" data-v="delete" data-id="${r.id}">Гомдлыг устгах</button>` : ''}</div></div>`; }).join('')
-    : emptyList('Гомдол алга', 'Хэрэглэгч найзынхаа тухай гомдол илгээвэл энд гарч ирнэ.');
+    : emptyList('Гомдол алга', 'Чат, пост, сэтгэгдлийн тухай гомдол энд гарч ирнэ.');
 };
 
 /* ═══════════ organisations (supabase/orgs.sql): a clinic or a shelter applies in the app, is approved here, then runs its own page ═══════════ */
@@ -1017,7 +1032,7 @@ const loadAll = async () => {
   await loadOrders(); await loadTags();
   if (HAS_SVC) await loadSvcLists();
   await Promise.all([loadOrgs(), loadReports()]);
-  if (HAS_CHAT) sweepChatFiles().catch(() => {});
+  if (HAS_CHAT) { sweepChatFiles().catch(() => {}); sweepFeedFiles().catch(() => {}); }
 };
 
 /* ---------- alerts for orders: sound + message + desktop notification + count in the tab title ---------- */
@@ -1081,7 +1096,7 @@ const live = () => {
   if (HAS_SVC) liveSvc(chan);
   if (HAS_ORGS && ROLE.admin) liveOrgs(chan);
   if (HAS_CHAT && ROLE.admin) chan.on('postgres_changes', { event:'INSERT', schema:'public', table:'chat_reports' }, async () => {
-    await loadReports(); const r = st.rows.chat_reports[0]; if (r) alertOrder('🚩 Чатын гомдол', `${r.reported_name} · ${CR[r.reason] || CR.other}`, 'chat_reports');
+    await loadReports(); const r = st.rows.chat_reports[0]; if (r) alertOrder('🚩 Шинэ гомдол', `${r.reported_name} · ${CR[r.reason] || CR.other}`, 'chat_reports');
     renderTabs(); if (st.tab === 'chat_reports') render();
   });
   chan.subscribe();
@@ -1478,6 +1493,25 @@ $('#del').onclick = async () => {
   st.rows[st.tab] = st.rows[st.tab].filter(x => x.id !== r.id);
   closeEditor(); renderTabs(); render(); toast('Устгалаа. Апп дээрээс хасагдлаа.');
 };
+
+/* ---------- deleting: hold for two seconds ---------- */
+const HOLD = '#del, #wpReset, #unpick, [data-act="del-found"], [data-act="chat"][data-v="delete"], [data-act="feed-drop"]';
+const dressHold = () => document.querySelectorAll(HOLD).forEach(b => {
+  if (b.classList.contains('hold')) return;
+  b.classList.add('hold'); b.classList.remove('btn-ghost'); b.title = 'Дараад 2 секунд барина';
+});
+new MutationObserver(dressHold).observe(document.body, { childList:true, subtree:true }); dressHold();
+let held = null, holdT = 0, holdOk = null;
+const letGo = () => { clearTimeout(holdT); held?.classList.remove('on'); held = null; };
+const holdOn = b => { letGo(); held = b; b.classList.add('on'); holdT = setTimeout(() => { letGo(); if (!b.isConnected) return; holdOk = b; b.classList.add('sure'); b.click(); b.classList.remove('sure'); holdOk = null; }, 2000); };
+document.addEventListener('pointerdown', e => { const b = e.target.closest(HOLD); if (b && !b.disabled && !e.button) holdOn(b); });
+['pointerup', 'pointercancel', 'blur'].forEach(t => window.addEventListener(t, letGo));
+document.addEventListener('pointerout', e => { if (held && e.target.closest(HOLD) === held && !held.contains(e.relatedTarget)) letGo(); });
+document.addEventListener('keydown', e => { const b = e.target.closest?.(HOLD); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) holdOn(b); } });
+document.addEventListener('keyup', e => { if (held && (e.key === 'Enter' || e.key === ' ')) letGo(); });
+document.addEventListener('contextmenu', e => { if (held) e.preventDefault(); });
+// a plain click does nothing but say how
+document.addEventListener('click', e => { const b = e.target.closest(HOLD); if (b && b !== holdOk) { e.preventDefault(); e.stopImmediatePropagation(); toast('Устгах бол дараад 2 секунд барина уу.'); } }, true);
 
 /* ---------- start ---------- */
 sb.auth.getSession().then(({ data }) => data.session ? enter(data.session) : showLogin());

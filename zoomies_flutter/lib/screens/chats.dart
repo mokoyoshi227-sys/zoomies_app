@@ -11,6 +11,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import 'chat.dart';
 import 'share.dart';
 import 'status.dart';
@@ -173,7 +174,7 @@ class _ChatsPageState extends State<ChatsPage> {
       if (st.hasPlus) menuItem('pin', 'thumbtack', pin ? 'Дээд талаас болих' : 'Дээд талд тогтоох'),
       if (st.hasPlus) menuItem('mute', mute ? 'bell' : 'mute', mute ? 'Дууг нь нээх' : 'Дууг нь хаах'),
       if (st.chatUnread.containsKey(c.id)) menuItem('read', 'check', 'Уншсан болгох'),
-      menuItem('info', c.group ? 'users' : 'user', c.group ? 'Бүлгийн мэдээлэл' : 'Найзын карт'),
+      menuItem('info', c.group ? 'users' : 'user', c.group ? 'Бүлгийн мэдээлэл' : 'Найзын профайл'),
     ]);
     switch (v) {
       case 'pin':
@@ -611,7 +612,7 @@ class _GroupInfo extends StatelessWidget {
                           final v = await chatMenu(ctx, box.localToGlobal(Offset(box.size.width, box.size.height)), [
                             menuItem('report', 'flag', 'Гомдол мэдүүлэх'),
                             menuItem('block', 'block', 'Блоклох'),
-                            if (g.admin) menuItem('remove', 'close', 'Бүлгээс хасах', Z.danger),
+                            if (g.admin) const HoldMenuItem('remove', 'close', 'Бүлгээс хасах'),
                           ]);
                           if (v == 'report') openReport(id, pet: p.card.id);
                           if (v == 'block') openBlock(id, pet: p.card.id);
@@ -630,10 +631,9 @@ class _GroupInfo extends StatelessWidget {
         ZButton('Нэрийг солих', icon: 'edit', kind: BtnKind.ghost, onTap: () => openSheet('group-name', (_) => _Rename(g))),
         const SizedBox(height: 10),
       ],
-      SureButton(
-        text: 'Бүлгээс гарах',
-        sureText: 'Дахин дарж гарна',
-        onSure: () async {
+      HoldButton(
+        'Бүлгээс гарах',
+        onHold: () async {
           if (await st.changeGroup(id, 'leave')) {
             closeSheet();
             closeChat(id);
@@ -643,11 +643,10 @@ class _GroupInfo extends StatelessWidget {
       ),
       if (g.admin) ...[
         const SizedBox(height: 10),
-        SureButton(
-          text: 'Бүлгийг устгах',
-          sureText: 'Дахин дарж устгана',
+        HoldButton(
+          'Бүлгийг устгах',
           note: 'Бүх мессеж, файл бүх гишүүнээс бүрмөсөн устна.',
-          onSure: () async {
+          onHold: () async {
             if (await st.changeGroup(id, 'delete')) {
               closeSheet();
               closeChat(id);

@@ -42,7 +42,22 @@ Future<ChatFile?> pickPhoto({bool camera = false}) async {
     toast(camera ? 'Камер нээж чадсангүй. Утасны тохиргооноос зөвшөөрнө үү.' : 'Зураг нээж чадсангүй.');
     return null;
   }
-  if (f == null) return null;
+  return f == null ? null : _photo(f);
+}
+
+/// up to [most] photos from the gallery at once
+Future<List<ChatFile>> pickPhotos(int most) async {
+  if (most < 2) return [?await pickPhoto()];
+  try {
+    final l = await _picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 82, limit: most);
+    return [for (final f in l.take(most)) ?await _photo(f)];
+  } catch (_) {
+    toast('Зураг нээж чадсангүй.');
+    return const [];
+  }
+}
+
+Future<ChatFile?> _photo(XFile f) async {
   final b = await f.readAsBytes();
   final (ext, mime) = _starts(b, [0x89, 0x50, 0x4E, 0x47])
       ? ('png', 'image/png')

@@ -10,12 +10,16 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../widgets/bell_toggle.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import 'chat.dart';
 import 'home.dart';
 import 'qr.dart';
 import 'share.dart';
 import 'shop.dart';
+import 'feed_pet.dart' show openPetPage;
+import 'feed_post.dart' show openPost;
 
 /* ---------- notifications ---------- */
 void openNotes() => openSheet('notes', (_) => ListenableBuilder(listenable: st, builder: (_, _) => _Notes()));
@@ -44,6 +48,12 @@ class _Notes extends StatelessWidget {
       toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.');
     } else if (a.startsWith('chat:')) {
       later(() => openChat(a.substring(5)));
+    } else if (a.startsWith('post:')) {
+      closeSheet();
+      later(() => openPost(a.substring(5)));
+    } else if (a.startsWith('feedpet:')) {
+      closeSheet();
+      later(() => openPetPage(a.substring(8)));
     } else if (a.startsWith('freq:')) {
       later(() => openRequest(a.substring(5)));
     } else if (a.startsWith('fpet:')) {
@@ -180,8 +190,8 @@ class _Profile extends StatelessWidget {
             if (u.phone.isNotEmpty) Text(u.phone, style: sub),
             if (u.photo.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: TextLink('', bold: 'Зургийг устгах', color: Z.danger, onTap: () {
+                padding: const EdgeInsets.only(top: 8),
+                child: HoldButton('Зургийг барьж устгах', small: true, doneText: 'Устгалаа', onHold: () {
                   u
                     ..photo = ''
                     ..avatarDirty = true;
@@ -273,21 +283,34 @@ class _PushRowState extends State<_PushRow> {
 
   @override
   Widget build(BuildContext context) {
-    final s = st.push;
-    return SwitchRow(
-      icon: const Ico('bell', size: 20),
-      iconColor: Z.pine,
-      title: 'Утасны мэдэгдэл',
-      sub: busy
-          ? 'Түр хүлээнэ үү…'
-          : switch (s) {
-              'on' => 'Апп хаалттай үед ч мессеж, дуудлага, захиалга, сануулга ирнэ',
-              'denied' => 'Утас, хөтчийнхөө тохиргооноос Zoomies-ийн мэдэгдлийг зөвшөөрнө үү',
-              'install' => 'iPhone дээр Safari-ийн Share → «Add to Home Screen»-ээр суулгаад, тэндээс нээж асаана',
-              _ => 'Апп хаалттай үед мессеж, дуудлага ирснийг мэдэх',
-            },
-      value: s == 'on',
-      onChanged: busy || s == 'denied' || s == 'install' ? null : flip,
+    final s = st.push, off = s == 'denied' || s == 'install';
+    final sub = switch (s) {
+      'on' => 'Апп хаалттай үед ч мессеж, дуудлага, захиалга, сануулга ирнэ.',
+      'denied' => 'Утас, хөтчийнхөө тохиргооноос Zoomies-ийн мэдэгдлийг зөвшөөрнө үү.',
+      'install' => 'iPhone дээр Safari-ийн Share → «Add to Home Screen»-ээр суулгаад, тэндээс нээж асаана.',
+      _ => 'Асаавал апп хаалттай үед ч мессеж, дуудлага ирснийг мэднэ.',
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Утасны мэдэгдэл', style: Z.ui(size: 14.5, weight: FontWeight.w700, color: Z.pine)),
+            const SizedBox(height: 2),
+            AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: Text(sub, key: ValueKey(sub), style: Z.ui(size: 12.5, color: Z.muted, height: 1.4))),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        BellToggle(
+          on: s == 'on',
+          count: st.unread,
+          label: busy ? 'Түр хүлээнэ үү…' : s == 'on' ? 'Мэдэгдэл асаалттай' : 'Мэдэгдэл асаах',
+          onTap: busy || off ? null : () => flip(s != 'on'),
+        ),
+      ]),
     );
   }
 }
@@ -544,7 +567,7 @@ class _DeleteState extends State<_Delete> {
         },
       ),
       const SizedBox(height: 8),
-      ZButton('Бүртгэлээ бүрмөсөн устгах', kind: BtnKind.danger, busy: busy, onTap: busy ? null : go),
+      HoldButton('Бүртгэлээ бүрмөсөн устгах', onHold: go),
       const SizedBox(height: 10),
       ZButton('Болих', kind: BtnKind.ghost, onTap: closeSheet),
     ]);

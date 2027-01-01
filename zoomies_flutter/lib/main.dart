@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'call.dart';
 import 'config.dart';
 import 'platform/platform.dart';
+import 'screens/feed_post.dart' show openPost, postLink;
 import 'screens/shell.dart';
 import 'screens/org.dart';
 import 'screens/call_screen.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
   st.pendingChat = chatLink(hash); // a call's link needs nothing here: a call that is ringing is found once the chats are loaded
+  st.pendingPost = postLink(hash);
   if (hash.isNotEmpty) clearHash();
   final back = await takeAuthReturn(); // coming back from Google
   // a phone that used the old web app: its login and saved data move over before anything reads them
@@ -37,6 +39,8 @@ Future<void> main() async {
   onNotificationTap((url) {
     final c = chatLink(url);
     if (c != null && st.cloudOn) showChat(c);
+    final post = postLink(url);
+    if (post != null && st.cloudOn) openPost(post);
     if (url.contains('#call=')) calls.look();
   });
   calls.show = showCall;
@@ -83,6 +87,7 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
     if (st.profiles.isNotEmpty && st.screen == 'pets' && !st.editPets) st.enterApp(); // a new phone: pets arrive from the server
     if (st.pendingCode != null && st.profiles.isNotEmpty) Future.delayed(const Duration(milliseconds: 800), showIncoming);
     if (st.pendingChat != null) showChat(st.pendingChat!);
+    if (st.pendingPost != null) openPost(st.pendingPost!);
   } else if (wasIn && (su['id'] ?? '').toString().isEmpty) {
     // an account from before the server: choose a password once, everything on the phone is kept
     st.go('signup');

@@ -269,3 +269,20 @@ void buzz(List<int> pattern) {
     web.window.navigator.vibrate(pattern.map((x) => x.toJS).toList().toJS);
   } catch (_) {}
 }
+
+/// how the phone is held: which way is up, measured along its right side, its top and out of the screen.
+/// An iPhone's browser sends nothing unless it is asked with a question on the screen, and this app does not ask
+Stream<(double, double, double)> tilts() {
+  late final StreamController<(double, double, double)> out;
+  final hear = ((web.DeviceOrientationEvent e) {
+    final b = e.beta, g = e.gamma;
+    if (b == null || g == null) return; // a computer
+    final x = b * pi / 180, y = g * pi / 180;
+    out.add((-cos(x) * sin(y), sin(x), cos(x) * cos(y)));
+  }).toJS;
+  out = StreamController(
+    onListen: () => web.window.addEventListener('deviceorientation', hear),
+    onCancel: () => web.window.removeEventListener('deviceorientation', hear),
+  );
+  return out.stream;
+}

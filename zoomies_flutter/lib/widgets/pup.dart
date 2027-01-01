@@ -6,8 +6,6 @@ import 'package:flutter/scheduler.dart';
 
 import '../theme.dart';
 
-part 'pup_body.dart';
-
 /// The puppy from the app icon, peeking over the edge of the sign-in card.
 ///
 /// It rises from behind the card and rests its paws on the edge. Then it blinks now and then, flicks an

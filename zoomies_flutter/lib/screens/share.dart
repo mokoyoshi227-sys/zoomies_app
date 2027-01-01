@@ -12,6 +12,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
+import '../feed.dart';
 import '../icons.dart';
 import '../models.dart';
 import '../platform/platform.dart';
@@ -19,7 +20,9 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import 'chat.dart';
+import 'feed_pet.dart' show openPetPage;
 import 'home.dart';
 
 /* ---------- share a pet: friend code, QR, link, picture card ---------- */
@@ -389,6 +392,11 @@ void openFriendCloud(String reqId, {VoidCallback? onBack}) {
   if (it == null) return;
   final (req, f) = it;
   final pending = req['status'] == 'pending';
+  if (!pending && feed.ready != false) {
+    // a friend has a page in the newsfeed; the card stays for requests, and for a server without the newsfeed
+    closeSheet();
+    return openPetPage(f.id, card: f);
+  }
   final since = ((req['responded_at'] ?? req['created_at'] ?? '').toString());
   openSheet('friend', (_) => SheetBody(title: pending ? 'Хүсэлт илгээсэн' : 'Найз', onBack: onBack, children: [
         PCard(f, foot: _Since(pending ? '${p.name}-ийн хүсэлт хариу хүлээж байна' : '${p.name}-тэй ${prettyDate(since.length >= 10 ? since.substring(0, 10) : since)}-нөөс хойш найз')),
@@ -403,11 +411,10 @@ void openFriendCloud(String reqId, {VoidCallback? onBack}) {
           ]),
           const SizedBox(height: 10),
         ],
-        SureButton(
+        HoldButton(
+          pending ? 'Хүсэлтээ цуцлах' : 'Найзаас хасах',
           note: pending || !st.hasChat ? null : 'Та хоёрын чат хоёр талаасаа бүрмөсөн устна.',
-          text: pending ? 'Хүсэлтээ цуцлах' : 'Найзаас хасах',
-          sureText: pending ? 'Дахин дарж цуцална' : 'Дахин дарж ${f.n}-г хасна',
-          onSure: () async {
+          onHold: () async {
             if (await st.removeReq(req['id'].toString())) {
               closeSheet();
               toast(pending ? 'Хүсэлтийг цуцаллаа.' : '${f.n} найзуудаас хасагдлаа. Тэдний талаас ч мөн хасагдсан.');

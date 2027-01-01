@@ -1276,42 +1276,7 @@ class IconTile extends StatelessWidget {
   final Color fg, bg;
   final double size, radius;
   @override
-  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: Z.tint(bg), borderRadius: BorderRadius.circular(radius)), alignment: Alignment.center, child: Ico(icon, size: size * .55, color: Z.dark && bg.a < 1 && fg == Z.navy ? Z.pine : fg));
-}
-
-/// A two-tap delete: the first tap arms it, the second does it.
-class SureButton extends StatefulWidget {
-  const SureButton({super.key, required this.text, required this.sureText, required this.onSure, this.note});
-  final String text, sureText;
-  final VoidCallback onSure;
-  final String? note;
-  @override
-  State<SureButton> createState() => _SureButtonState();
-}
-
-class _SureButtonState extends State<SureButton> {
-  bool sure = false;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ZButton(sure ? widget.sureText : widget.text, kind: BtnKind.danger, onTap: () {
-          if (!sure) {
-            setState(() => sure = true);
-            return;
-          }
-          widget.onSure();
-        }),
-        if (sure && widget.note != null)
-          Rise(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Ico('alert', size: 18, color: Z.danger),
-                const SizedBox(width: 8),
-                Expanded(child: Text(widget.note!, style: Z.ui(size: 12.5, weight: FontWeight.w600, color: Z.danger, height: 1.4))),
-              ]),
-            ),
-          ),
-      ]);
+  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: Z.tint(bg), borderRadius: BorderRadius.circular(radius)), alignment: Alignment.center, child: Ico(icon, size: size * (filledIcons.contains(icon) ? .68 : .55), color: Z.dark && bg.a < 1 && fg == Z.navy ? Z.pine : fg));
 }
 
 /// switch dark mode on or off, remember it, and redraw every screen with the new colours (keeping where you are)

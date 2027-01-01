@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../week.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import '../widgets/place_card.dart';
 import 'shell.dart';
 import 'places_map.dart';
@@ -513,7 +514,7 @@ class _AdoptSheetState extends State<_AdoptSheet> {
         Text(lab, style: Z.ui(size: 16, weight: FontWeight.w800, color: c)),
         const SizedBox(height: 4),
         Text('${sent != null ? prettyDate(ymd(sent)) : ''}-нд илгээсэн. Асрамжийн газар тантай холбогдоно.', textAlign: TextAlign.center, style: Z.ui(size: 13, color: Z.muted, height: 1.4)),
-        if (mine['status'] == 'new') Padding(padding: const EdgeInsets.only(top: 8), child: TextLink('', bold: 'Хүсэлтээ цуцлах', onTap: () => withdraw(mine))),
+        if (mine['status'] == 'new') Padding(padding: const EdgeInsets.only(top: 8), child: HoldButton('Хүсэлтийг барьж цуцлах', small: true, onHold: () => withdraw(mine))),
       ]),
     );
   }

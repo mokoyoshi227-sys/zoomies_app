@@ -83,7 +83,7 @@ void main() {
   /// taps, then lets the made-up server answer
   Future<void> send(WidgetTester t, Finder f) async {
     await t.tap(f);
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 18; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await t.pump(const Duration(milliseconds: 60));
     }
@@ -118,10 +118,41 @@ void main() {
     await t.tap(find.text('5 · Өөрчлөх'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
+    await tapStar(t, 5); // the chosen star again: taken back
+    expect(sent.last['p_stars'], isNull);
+    expect(find.text('Үнэлэх'), findsOneWidget);
+
+    await t.tap(find.text('Үнэлэх'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    await tapStar(t, 4);
+    await t.tap(find.text('4 · Өөрчлөх'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     await send(t, find.textContaining('Үнэлгээгээ буцаах', findRichText: true));
     expect(sent.last['p_stars'], isNull);
     expect(find.text('Үнэлэх'), findsOneWidget);
-    expect(said, ['Үнэлгээ өгсөнд баярлалаа!', 'Үнэлгээ өгсөнд баярлалаа!', 'Үнэлгээгээ буцаалаа.']);
+    expect(said, ['Үнэлгээ өгсөнд баярлалаа!', 'Үнэлгээ өгсөнд баярлалаа!', 'Үнэлгээгээ буцаалаа.', 'Үнэлгээ өгсөнд баярлалаа!', 'Үнэлгээгээ буцаалаа.']);
+  });
+
+  testWidgets('a finger slides along the stars, and the word for the one under it shows', (t) async {
+    await show(t);
+    await t.tap(find.text('Үнэлэх'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    Finder star(int n) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '$n од');
+    final g = await t.startGesture(t.getCenter(star(1)));
+    await t.pump(const Duration(milliseconds: 150));
+    expect(find.text('Муу'), findsOneWidget);
+    await g.moveTo(t.getCenter(star(2)));
+    await g.moveTo(t.getCenter(star(4)));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Маш сайн'), findsOneWidget);
+    expect(sent, isEmpty); // nothing is sent until the finger lets go
+    await g.up();
+    await send(t, find.text('Мэс заслын эмч').first);
+    expect(sent.single['p_stars'], 4);
+    expect(find.text('4 · Өөрчлөх'), findsOneWidget);
   });
 
   testWidgets('nobody rates their own page, and a signed-out visitor is asked to sign in', (t) async {

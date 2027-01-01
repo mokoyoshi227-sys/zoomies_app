@@ -12,7 +12,11 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
-import 'care_screen.dart';
+import '../widgets/depth.dart';
+import '../widgets/glass_icon.dart';
+import '../widgets/hold_button.dart';
+import '../widgets/simple_graph.dart';
+import '../widgets/stay.dart';
 import 'chat.dart';
 import 'share.dart';
 import 'shell.dart';
@@ -31,10 +35,14 @@ class HomeTab extends StatelessWidget {
         if (st.cloudOn) await st.cloudLoad().catchError((_) => false);
       },
       head: _HomeHead(),
-      children: [
-        _PetTabs(),
-        if (p != null) ...[
+      // the pets and the picture stay where they are, the rest slides over them
+      stay: [
+        Frost(most: 7, child: _PetTabs()),
+        if (p != null)
           Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Rise(key: ValueKey('card${p.id}'), child: PetHero(p))),
+      ],
+      children: [
+        if (p != null) ...[
           HealthSection(key: ValueKey('h${p.id}'), pet: p),
           FoodSection(pet: p),
           MemoSection(key: ValueKey('m${p.id}'), pet: p),
@@ -67,7 +75,7 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-/// the greeting that stays at the top: the user's photo, hello and name, the game, dark mode and the bell
+/// the greeting that stays at the top: the user's photo, hello and name, the QR collars, dark mode and the bell
 class _HomeHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -83,7 +91,7 @@ class _HomeHead extends StatelessWidget {
             Text(st.user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: slim ? 18 : 20, weight: FontWeight.w800, spacing: -.5, height: 1.2)),
           ]),
         ),
-        CircleBtn(icon: 'game', size: slim ? 42 : 46, label: 'Тоглоом', onTap: openCare),
+        CircleBtn(icon: 'qr', size: slim ? 42 : 46, label: 'QR хүзүүвч', badge: st.found.where((r) => r['seen'] != true).length, onTap: () => st.go('qr')),
         SizedBox(width: slim ? 5 : 8),
         DarkBtn(size: slim ? 42 : 46),
         SizedBox(width: slim ? 5 : 8),
@@ -217,11 +225,11 @@ class _PetHeroState extends State<PetHero> {
             Text(text, style: Z.ui(size: 12.5, weight: FontWeight.w700, color: fg)),
           ]),
         );
-    final drawing = ColoredBox(
+    Widget drawing(DepthLook look) => ColoredBox(
       color: Z.lime,
       child: Stack(children: [
-        const Positioned.fill(child: PawDrift()),
-        Center(child: FractionallySizedBox(widthFactor: .56, heightFactor: .5, child: PetTypePic(d.k))),
+        Positioned.fill(child: look.behind(const PawDrift())),
+        Center(child: look.behind(FractionallySizedBox(widthFactor: .56, heightFactor: .5, child: PetTypePic(d.k)), by: .4)),
       ]),
     );
     return Container(
@@ -230,8 +238,9 @@ class _PetHeroState extends State<PetHero> {
         borderRadius: BorderRadius.circular(32),
         child: AspectRatio(
           aspectRatio: .96,
-          child: Stack(fit: StackFit.expand, children: [
-            if (lit) drawing else GestureDetector(onTap: () => openViewer(photo, d.n), child: Hero(tag: 'pet-$photo', child: netOrData(photo, fallback: drawing))),
+          child: Frost(child: Depth(builder: (_, look) => Stack(fit: StackFit.expand, children: [
+            if (lit) drawing(look) else GestureDetector(onTap: () => openViewer(photo, d.n), child: look.behind(Hero(tag: 'pet-$photo', child: netOrData(photo, fallback: drawing(look))))),
+            look.rim(32),
             // shade the top and bottom so white text reads on any photo
             if (!lit)
               const IgnorePointer(
@@ -247,11 +256,11 @@ class _PetHeroState extends State<PetHero> {
               ),
             Positioned(
               left: 22, top: 20, right: 80,
-              child: Text(d.n, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 34, weight: FontWeight.w800, color: fg, spacing: -1.2, height: 1.05)),
+              child: look.front(Text(d.n, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 34, weight: FontWeight.w800, color: fg, spacing: -1.2, height: 1.05))),
             ),
             Positioned(
               right: 16, top: 16,
-              child: Column(children: [
+              child: look.front(Column(children: [
                 glass('edit', '${p.name}-ийн мэдээлэл засах', () => openPetEdit(p.id)),
                 const SizedBox(height: 8),
                 Opacity(
@@ -264,16 +273,16 @@ class _PetHeroState extends State<PetHero> {
                 ),
                 const SizedBox(height: 8),
                 glass('share', '${p.name}-г хуваалцах', () => openShare(p)),
-              ]),
+              ])),
             ),
             Positioned(
               left: 16, right: 16, bottom: 16,
-              child: Wrap(spacing: 6, runSpacing: 6, children: [
+              child: look.front(Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final t in tags) pill(t),
                 if (missing) Press(onTap: () => openPetEdit(p.id), child: pill(any ? 'Мэдээлэл нэмэх' : 'Нас, үүлдэр, жин нэмэх', add: true)),
-              ]),
+              ])),
             ),
-          ]),
+          ]))),
         ),
       ),
     );
@@ -644,11 +653,7 @@ class HealthSection extends StatefulWidget {
 }
 
 class _HealthSectionState extends State<HealthSection> {
-  int? bar;
-  void set(VoidCallback f) => setState(() {
-        f();
-        bar = null;
-      });
+  void set(VoidCallback f) => setState(f);
 
   Widget logRow(HealthLog l, {Color? bg}) {
     bg ??= Z.mint;
@@ -660,7 +665,7 @@ class _HealthSectionState extends State<HealthSection> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
-          IconTile(icon: t.i, fg: Color(t.c), bg: Color(t.bg), size: 34, radius: 11),
+          HealthGlass(l.type, size: 36, on: bg),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -729,16 +734,13 @@ class _HealthSectionState extends State<HealthSection> {
                 AnimatedRotation(turns: hp.open ? .5 : 0, duration: const Duration(milliseconds: 380), curve: Z.spring, child: Ico('chev', size: 16, color: Z.pine)),
               ]),
             )),
-        // a 2×2 bento of pastel tiles, sky blue and periwinkle in a checker
-        for (var r = 0; r < 2; r++) ...[
-          if (r > 0) const SizedBox(height: 10),
-          Row(children: [
-            for (var c = 0; c < 2; c++) ...[
-              if (c > 0) const SizedBox(width: 10),
-              Expanded(child: _QuickBtn(k: hkeys[r * 2 + c], value: todayVal[hkeys[r * 2 + c]]!, bg: (r + c).isEven ? Z.limeSoft : Z.blueSoft)),
-            ],
-          ]),
-        ],
+        // the four in one row, sky blue and periwinkle in turn
+        Row(children: [
+          for (final (i, k) in hkeys.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: _QuickBtn(k: k, value: todayVal[k]!, bg: i.isEven ? Z.limeSoft : Z.blueSoft, order: i)),
+          ],
+        ]),
         ?dueNote,
         AnimatedSize(
           duration: const Duration(milliseconds: 460),
@@ -805,20 +807,20 @@ class _HealthSectionState extends State<HealthSection> {
                                   })),
                         ]),
                       ),
-                      GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.55,
-                        padding: EdgeInsets.zero,
-                        children: [
-                          for (final k in hkeys) _StatTile(k: k, value: nums[k]!, unit: units[k]!, sub: subs[k]!),
-                        ],
-                      ),
+                      // as tall as what is in them; the two side by side are equally tall
+                      for (var r = 0; r < 4; r += 2) ...[
+                        if (r > 0) const SizedBox(height: 8),
+                        IntrinsicHeight(
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            for (final k in hkeys.sublist(r, r + 2)) ...[
+                              if (k != hkeys[r]) const SizedBox(width: 8),
+                              Expanded(child: _StatTile(k: k, value: nums[k]!, unit: units[k]!, sub: subs[k]!)),
+                            ],
+                          ]),
+                        ),
+                      ],
                       if (many) Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 0), child: Text(s.elapsed > 0 ? '${s.elapsed} өдрөөс ${s.days} өдөр бүртгэлтэй' : 'Энэ хугацаа хараахан эхлээгүй', style: Z.ui(size: 11.5, weight: FontWeight.w600, color: Z.muted))),
-                      if (many) _Chart(logs: p.logs, per: per, bar: bar, onBar: (i) => setState(() => bar = i), onMetric: (m) => set(() => hp.metric = m)),
+                      if (many) _Chart(logs: p.logs, per: per, onMetric: (m) => set(() => hp.metric = m)),
                       if (!many)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
@@ -837,6 +839,21 @@ class _HealthSectionState extends State<HealthSection> {
   }
 }
 
+const glassOf = {'food': glassOrange, 'walk': glassGreen, 'med': glassRed, 'vaccine': glassIndigo};
+
+/// the glass icon of a kind of log, in a square of [size]: the same everywhere
+class HealthGlass extends StatelessWidget {
+  const HealthGlass(this.k, {super.key, required this.size, required this.on});
+  final String k;
+  final double size;
+  final Color on; // what it stands on
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size, height: size,
+        child: Align(alignment: Alignment.bottomLeft, child: GlassIcon(ht[k]!.i, glassOf[k] ?? glassIndigo, size: size * .74, on: on, calm: true)),
+      );
+}
+
 class _VacNote extends StatelessWidget {
   const _VacNote({required this.child, this.late = false});
   final Widget child;
@@ -847,49 +864,91 @@ class _VacNote extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: late ? const Color(0xFFFFF1EC) : Z.card, borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
-          IconTile(icon: 'syringe', fg: late ? Z.danger : Color(ht['vaccine']!.c), bg: late ? const Color(0xFFFFE0D6) : Color(ht['vaccine']!.bg)),
+          HealthGlass('vaccine', size: 38, on: late ? const Color(0xFFFFF1EC) : Z.card),
           const SizedBox(width: 10),
           Expanded(child: DefaultTextStyle(style: Z.ui(size: 13, weight: FontWeight.w600, color: late ? Z.danger : Z.ink, height: 1.4), child: child)),
         ]),
       );
 }
 
-/// a pastel bento tile: the type on top with its icon in a white circle, today's amount big,
-/// and a dark + to log another one
-class _QuickBtn extends StatelessWidget {
-  const _QuickBtn({required this.k, required this.value, required this.bg});
+/// one of four narrow pastel tiles in a row: a glass icon with a small + on it,
+/// today's amount under it, then what it is; a tap logs another one
+class _QuickBtn extends StatefulWidget {
+  const _QuickBtn({required this.k, required this.value, required this.bg, required this.order});
   final String k, value;
   final Color bg;
+  final int order;
+  @override
+  State<_QuickBtn> createState() => _QuickBtnState();
+}
+
+class _QuickBtnState extends State<_QuickBtn> {
+  bool down = false, over = false;
+  Offset drift = Offset.zero;
+
   @override
   Widget build(BuildContext context) {
-    final t = ht[k]!;
+    final k = widget.k, value = widget.value, bg = widget.bg, t = ht[k]!;
+    final cut = value.lastIndexOf(' ');
     return Semantics(
       button: true,
       label: '${t.n} бүртгэх, өнөөдөр $value',
-      child: Press(
-        onTap: () => openLog(k, null),
-        scale: .95,
-        child: Container(
-          height: 132,
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(26)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.n.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 10.5, weight: FontWeight.w800, color: Z.muted, spacing: .6)))),
-              Container(width: 38, height: 38, decoration: BoxDecoration(color: Z.card, shape: BoxShape.circle), alignment: Alignment.center, child: Ico(t.i, size: 19, color: Z.pine)),
-            ]),
-            const Spacer(),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, alignment: Alignment.centerLeft, child: c),
-              child: Text(value, key: ValueKey(value), maxLines: 1, style: Z.ui(size: 25, weight: FontWeight.w800, color: Z.ink, spacing: -1, height: 1.1)),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => over = true),
+        onHover: (e) => setState(() => drift = Offset((e.localPosition.dx / (context.size?.width ?? 1) * 2 - 1).clamp(-1, 1), (e.localPosition.dy / 63 - 1).clamp(-1, 1))),
+        onExit: (_) => setState(() {
+          over = false;
+          drift = Offset.zero;
+        }),
+        child: Listener(
+          onPointerDown: (_) => setState(() => down = true),
+          onPointerUp: (_) => setState(() => down = false),
+          onPointerCancel: (_) => setState(() => down = false),
+          child: Press(
+            onTap: () => openLog(k, null),
+            scale: .95,
+            child: Container(
+              height: 126,
+              padding: const EdgeInsets.fromLTRB(5, 12, 5, 12),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(24)),
+              child: Column(children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 64, height: 50,
+                    child: Stack(children: [
+                      Positioned(left: 4, bottom: 0, child: GlassIcon(t.i, glassOf[k] ?? glassIndigo, down: down || over, drift: drift, order: widget.order, on: bg)),
+                      Positioned(
+                        right: 0, bottom: 0,
+                        child: Container(
+                          width: 19, height: 19,
+                          decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle, border: Border.all(color: bg, width: 2, strokeAlign: BorderSide.strokeAlignOutside)),
+                          alignment: Alignment.center,
+                          child: Ico('plus', size: 10.5, color: Z.onPine),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+                const Spacer(),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                    child: Text.rich(
+                      TextSpan(text: value.substring(0, cut), children: [TextSpan(text: value.substring(cut), style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted))]),
+                      key: ValueKey(value),
+                      maxLines: 1,
+                      style: Z.ui(size: 21, weight: FontWeight.w800, color: Z.ink, spacing: -.6, height: 1.1),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(t.n, maxLines: 1, style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.muted, spacing: -.2, height: 1.2))),
+              ]),
             ),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(child: Text('Өнөөдөр', style: Z.ui(size: 11.5, weight: FontWeight.w600, color: Z.muted))),
-              Container(width: 28, height: 28, decoration: BoxDecoration(color: Z.pine, shape: BoxShape.circle), alignment: Alignment.center, child: Ico('plus', size: 15, color: Z.onPine)),
-            ]),
-          ]),
+          ),
         ),
       ),
     );
@@ -938,35 +997,37 @@ class _StatTile extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (_, v, _) => Text('${num0(v.round(), 0)} $unit', style: Z.ui(size: 20, weight: FontWeight.w800, spacing: -.4)),
           ),
-          Expanded(child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, color: Z.muted, height: 1.35))),
+          Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 11.5, color: Z.muted, height: 1.35)),
         ]),
       );
 }
 
 /// one series at a time (single hue), so no legend: the metric chips name it
 class _Chart extends StatelessWidget {
-  const _Chart({required this.logs, required this.per, required this.bar, required this.onBar, required this.onMetric});
+  const _Chart({required this.logs, required this.per, required this.onMetric});
   final List<HealthLog> logs;
   final Period per;
-  final int? bar;
-  final ValueChanged<int?> onBar;
   final ValueChanged<String> onMetric;
   @override
   Widget build(BuildContext context) {
     final k = hp.metric;
     final pp = parts(per.from);
-    final n = hp.mode == 'month' ? daysIn(pp[0], pp[1]) : 12;
+    final month = hp.mode == 'month';
+    final n = month ? daysIn(pp[0], pp[1]) : 12;
+    final now = todayStr(), np = parts(now);
+    // the line stops at today
+    final sofar = per.from.compareTo(now) > 0 ? 0 : per.to.compareTo(now) < 0 ? n : month ? np[2] : np[1];
     final vals = List<double>.filled(n, 0);
     for (final l in logs) {
       if (l.type != k || l.date.compareTo(per.from) < 0 || l.date.compareTo(per.to) > 0) continue;
       final q = parts(l.date);
-      vals[hp.mode == 'month' ? q[2] - 1 : q[1] - 1] += metricVal(l, k);
+      vals[month ? q[2] - 1 : q[1] - 1] += metricVal(l, k);
     }
     final mx = vals.reduce(max);
-    final top = mx > 0 ? niceMax(mx) : (k == 'food' ? 100.0 : k == 'walk' ? 30.0 : 2.0);
+    final top = mx > 0 ? niceMax(k == 'food' || k == 'walk' ? mx : max(mx, 2)) : (k == 'food' ? 100.0 : k == 'walk' ? 30.0 : 2.0);
     final total = vals.fold(0.0, (a, b) => a + b);
     final u = ht[k]!.unit;
-    final when = bar == null ? '' : hp.mode == 'month' ? '${mon(pp[1])}ын ${bar! + 1}' : '${pp[0]} оны ${mon(bar! + 1)}';
+    String when(int i) => month ? '${mon(pp[1])}ын ${i + 1}' : '${pp[0]} оны ${mon(i + 1)}';
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -993,85 +1054,24 @@ class _Chart extends StatelessWidget {
         SizedBox(
           height: 20,
           child: Text.rich(
-            bar == null
-                ? TextSpan(children: [const TextSpan(text: 'Нийт: '), TextSpan(text: '${num0(total, 2)} $u', style: TextStyle(color: Z.ink, fontWeight: FontWeight.w800)), const TextSpan(text: ' · баганыг дарж харна')])
-                : TextSpan(children: [TextSpan(text: '$when: '), TextSpan(text: '${num0(vals[bar!], 2)} $u', style: TextStyle(color: Z.ink, fontWeight: FontWeight.w800))]),
+            TextSpan(children: [const TextSpan(text: 'Нийт: '), TextSpan(text: '${num0(total, 2)} $u', style: TextStyle(color: Z.ink, fontWeight: FontWeight.w800)), const TextSpan(text: ' · график дээр дарж харна')]),
             style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.muted),
           ),
         ),
-        LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth, h = w * 132 / 320;
-          return GestureDetector(
-            onTapDown: (d) {
-              final sc = w / 320, cw = (320 - 30 - 8) / n;
-              final i = ((d.localPosition.dx / sc - 30) / cw).floor();
-              onBar(i >= 0 && i < n ? (i == bar ? null : i) : null);
-            },
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey('${hp.mode}${per.from}$k'),
-              tween: Tween(begin: 0, end: 1),
-              duration: Duration(milliseconds: 700 + n * (hp.mode == 'month' ? 12 : 30)),
-              builder: (_, g, _) => CustomPaint(size: Size(w, h), painter: _Bars(vals, top, _mark(k), bar, g, hp.mode == 'month' ? [1, 5, 10, 15, 20, 25, n] : List.generate(12, (i) => i + 1))),
-            ),
-          );
-        }),
+        const SizedBox(height: 4),
+        SimpleGraph(
+          key: ValueKey('${hp.mode}${per.from}$k'),
+          values: vals.sublist(0, sofar),
+          count: n,
+          top: top,
+          ticks: month ? [1, 5, 10, 15, 20, 25, n] : List.generate(12, (i) => i + 1),
+          color: Z.chatInk,
+          tip: (i) => (when(i), '${num0(vals[i], 2)} $u'),
+          label: '${ht[k]!.n}, график. Нийт ${num0(total, 2)} $u',
+        ),
       ]),
     );
   }
-}
-
-class _Bars extends CustomPainter {
-  _Bars(this.vals, this.top, this.color, this.on, this.grow, this.ticks);
-  final List<double> vals;
-  final double top, grow;
-  final Color color;
-  final int? on;
-  final List<int> ticks;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sc = size.width / 320;
-    canvas.scale(sc);
-    const l = 30.0, r = 8.0, t = 10.0, b = 18.0, h = 132.0, w = 320.0;
-    const ch = h - t - b;
-    final n = vals.length, cw = (w - l - r) / n, bw = max(2.0, cw - 2);
-    final grid = Paint()..color = Z.pine.withValues(alpha: .1);
-    canvas.drawLine(const Offset(l, t), const Offset(w, t), grid);
-    canvas.drawLine(const Offset(l, t + ch / 2), const Offset(w, t + ch / 2), grid);
-    canvas.drawLine(const Offset(l, t + ch), const Offset(w, t + ch), grid..color = Z.pine.withValues(alpha: .2));
-    void label(String s, double x, double y, TextAlign a) {
-      final tp = TextPainter(text: TextSpan(text: s, style: Z.ui(size: 9, color: Z.pine.withValues(alpha: .6))), textDirection: TextDirection.ltr)..layout();
-      final dx = a == TextAlign.right ? x - tp.width : x - tp.width / 2;
-      tp.paint(canvas, Offset(dx, y - tp.height + 2));
-    }
-
-    label(num0(top, 0), l - 4, t + 4, TextAlign.right);
-    label(num0(top / 2, 1), l - 4, t + ch / 2 + 4, TextAlign.right);
-    label('0', l - 4, t + ch + 4, TextAlign.right);
-    for (var i = 0; i < n; i++) {
-      final v = vals[i];
-      if (v <= 0) continue;
-      // bars spring up from the baseline one after another
-      final local = ((grow * (n * .04 + 1) - i * .04)).clamp(0.0, 1.0);
-      final e = Z.spring.transform(local);
-      final full = max(2.0, v / top * ch);
-      final hh = full * e;
-      if (hh <= 0) continue;
-      final x = l + i * cw + (cw - bw) / 2, yb = t + ch;
-      final rad = min(4.0, min(bw / 2, hh));
-      final rr = RRect.fromRectAndCorners(Rect.fromLTWH(x, yb - hh, bw, hh), topLeft: Radius.circular(rad), topRight: Radius.circular(rad));
-      canvas.drawRRect(rr, Paint()..color = color.withValues(alpha: on == null || on == i ? 1 : .35));
-    }
-    if (on != null) {
-      final x = l + on! * cw + cw / 2;
-      canvas.drawLine(Offset(x, t), Offset(x, t + ch), Paint()..color = Z.ink.withValues(alpha: .12));
-    }
-    for (final tk in ticks) {
-      label('$tk', l + (tk - 1) * cw + cw / 2, h - 4, TextAlign.center);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Bars o) => true;
 }
 
 /* ---------- add / edit one log entry ---------- */
@@ -1189,7 +1189,7 @@ class _LogSheetState extends State<_LogSheet> {
       children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final x in hkeys)
-            Opt(label: ht[x]!.n, on: x == k, leading: IconTile(icon: ht[x]!.i, fg: Color(ht[x]!.c), bg: Color(ht[x]!.bg), size: 28, radius: 9), onTap: () => setState(() {
+            Opt(label: ht[x]!.n, on: x == k, leading: HealthGlass(x, size: 32, on: x == k ? Z.pine : Z.card), onTap: () => setState(() {
                   k = x;
                   badF = '';
                   if (openP == 'due') openP = '';
@@ -1272,10 +1272,10 @@ class _LogSheetState extends State<_LogSheet> {
         ZButton(old != null ? 'Хадгалах' : 'Бүртгэх', kind: BtnKind.book, onTap: submit),
         if (old != null) ...[
           const SizedBox(height: 10),
-          SureButton(
-            text: 'Энэ бүртгэлийг устгах',
-            sureText: 'Дахин дарж устгана',
-            onSure: () {
+          HoldButton(
+            'Энэ бүртгэлийг устгах',
+            doneText: 'Устгалаа',
+            onHold: () {
               final p = widget.pet;
               p.logs.removeWhere((l) => l.id == old!.id);
               st.dropItem('health_logs', id: old!.id, synced: old!.synced);
@@ -1519,7 +1519,7 @@ class _FoodSheetState extends State<_FoodSheet> {
       }),
       if (cur != null) ...[
         const SizedBox(height: 10),
-        ZButton('Хоолны нөөцийг устгах', kind: BtnKind.ghost, onTap: () {
+        HoldButton('Хоолны нөөцийг устгах', doneText: 'Устгалаа', onHold: () {
           st.saveFood(p, null);
           closeSheet();
           toast('Хоолны нөөцийг устгалаа.');
@@ -1541,7 +1541,6 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
   final input = TextEditingController();
   late final shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   String f = 'all';
-  final sure = <String>{};
   final fresh = <String>{};
 
   @override
@@ -1649,7 +1648,6 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
 
   Widget _memoItem(Memo x) {
     final p = widget.pet;
-    final armed = sure.contains(x.id);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
@@ -1691,31 +1689,18 @@ class _MemoSectionState extends State<MemoSection> with SingleTickerProviderStat
             Text('${prettyDate(x.date)} нэмсэн${x.done && x.doneDate.isNotEmpty ? ' · ${prettyDate(x.doneDate)} чагталсан' : ''}', style: Z.ui(size: 11, color: Z.muted)),
           ]),
         ),
-        Semantics(
-          button: true,
-          label: armed ? 'Дахин дарж устгана' : 'Устгах',
-          child: Press(
-            onTap: () {
-              if (!armed) {
-                setState(() => sure.add(x.id));
-                Future.delayed(const Duration(milliseconds: 2500), () {
-                  if (mounted) setState(() => sure.remove(x.id));
-                });
-                return;
-              }
-              st.dropItem('memos', id: x.id, synced: x.synced);
-              setState(() => p.memos.removeWhere((m) => m.id == x.id));
-              st.save();
-              st.pushItems();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: 34, height: 34,
-              decoration: BoxDecoration(color: armed ? Z.danger : Colors.transparent, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Ico('close', size: 16, color: armed ? Colors.white : Z.muted),
-            ),
-          ),
+        HoldIcon(
+          key: ValueKey('x${x.id}'),
+          icon: 'close',
+          label: 'Тэмдэглэлийг устгах',
+          tip: 'Устгах бол дараад 2 секунд барина уу.',
+          onHold: () {
+            st.dropItem('memos', id: x.id, synced: x.synced);
+            p.memos.removeWhere((m) => m.id == x.id);
+            st.save();
+            st.pushItems();
+            if (mounted) setState(() {});
+          },
         ),
       ]),
     );
@@ -1925,7 +1910,7 @@ class _PetEditState extends State<_PetEdit> {
       ZButton(p != null ? 'Хадгалах' : 'Нэмэх', kind: BtnKind.book, onTap: save),
       if (p != null && p.photo.isNotEmpty) ...[
         const SizedBox(height: 10),
-        ZButton('Зургийг устгах', kind: BtnKind.ghost, onTap: () {
+        HoldButton('Зургийг устгах', doneText: 'Устгалаа', onHold: () {
           final oldPath = p.photoPath;
           p.photo = '';
           p.photoPath = '';
@@ -1940,11 +1925,11 @@ class _PetEditState extends State<_PetEdit> {
       ],
       if (p != null && st.profiles.length > 1) ...[
         const SizedBox(height: 10),
-        SureButton(
-          text: 'Энэ тэжээврийг устгах',
-          sureText: 'Дахин дарж ${p.name}-г устгана',
+        HoldButton(
+          'Энэ тэжээврийг устгах',
+          doneText: 'Устгалаа',
           note: '${p.name}-ийн зураг, эрүүл мэндийн хөтлөл, тэмдэглэл, найзууд бүгд бүрмөсөн устна. Дахин нэмсэн ч сэргэхгүй.',
-          onSure: () {
+          onHold: () {
             st.profiles.removeWhere((x) => x.id == p.id);
             st.cur = st.profiles.first.id;
             st.pets = st.profiles.map((x) => x.k).toSet();

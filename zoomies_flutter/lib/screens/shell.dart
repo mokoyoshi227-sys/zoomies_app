@@ -6,9 +6,11 @@ import '../icons.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/stay.dart';
 import 'account.dart';
 import 'adopt.dart';
 import 'chats.dart' show openChats;
+import 'feed.dart';
 import 'home.dart';
 import 'qr.dart';
 import 'shop.dart';
@@ -17,7 +19,7 @@ import 'vets.dart';
 /// one scroll controller per tab, so tapping the tab you are on scrolls it back to the top
 final tabScroll = {for (final t in Store.tabs) t: ScrollController()};
 
-/// the signed-in app: the five tabs and the bottom bar
+/// the signed-in app: the tabs, four in the bottom bar beside Home; the QR collars open from the button at the top of Home
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -34,6 +36,7 @@ class _ShellState extends State<Shell> {
       shown = st.tab;
     }
     final Widget page = switch (st.tab) {
+      'feed' => FeedTab(key: ValueKey('feed')),
       'shop' => ShopTab(key: ValueKey('shop')),
       'qr' => QrTab(key: ValueKey('qr')),
       'vets' => VetsTab(key: ValueKey('vets')),
@@ -62,7 +65,7 @@ class _ShellState extends State<Shell> {
         right: max(16, (MediaQuery.sizeOf(context).width - 640) / 2 + 16), // on a wide screen: at the edge of the page's own column
         bottom: NavBar.height + MediaQuery.of(context).padding.bottom * .75 + 14,
         // the clinics' map and the adoption page have their own things in this corner
-        child: FloatBtn(show: st.hasChat && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab), icon: 'chat', label: st.chatNew > 0 ? 'Чат, уншаагүй ${st.chatNew}' : 'Чат', count: st.chatNew, onTap: openChats),
+        child: FloatBtn(show: st.hasChat && st.cloudOn && const ['home', 'feed', 'shop', 'qr'].contains(st.tab), icon: 'chat', label: st.chatNew > 0 ? 'Чат, уншаагүй ${st.chatNew}' : 'Чат', count: st.chatNew, onTap: openChats),
       ),
       // the same on the other side, only for somebody who runs a clinic or a shelter
       Positioned(
@@ -86,7 +89,7 @@ class _ShellState extends State<Shell> {
 /// the bottom bar: the full width of the screen, round at the top, with a dip in the middle where the violet Home button sits
 class NavBar extends StatelessWidget {
   const NavBar({super.key});
-  static const items = [('shop', 'shop', 'Дэлгүүр', 'Дэлгүүр'), ('qr', 'qr', 'QR', 'QR хүзүүвч'), ('vets', 'clinic', 'Эмнэлэг', 'Малын эмнэлэг, эмч'), ('adopt', 'adopt', 'Үрчлэлт', 'Үрчлэлт')];
+  static const items = [('feed', 'feed', 'Сарвуу', 'Сарвуу'), ('shop', 'shop', 'Дэлгүүр', 'Дэлгүүр'), ('vets', 'clinic', 'Эмнэлэг', 'Малын эмнэлэг, эмч'), ('adopt', 'adopt', 'Үрчлэлт', 'Үрчлэлт')];
 
   /// the bar without the phone's own strip below it, and how far the button stands out above it
   static const height = 64.0, rise = 30.0, button = 62.0;
@@ -104,8 +107,7 @@ class NavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final low = MediaQuery.of(context).padding.bottom * .75; // the home line of a phone without buttons may sit close to the names
-    final unseen = st.found.where((r) => r['seen'] != true).length;
-    Widget item(int k) => Expanded(child: _NavItem(icon: items[k].$2, text: items[k].$3, label: items[k].$4, on: st.tab == items[k].$1, badge: k == 1 ? unseen : 0, onTap: () => tap(items[k].$1)));
+    Widget item(int k) => Expanded(child: _NavItem(icon: items[k].$2, text: items[k].$3, label: items[k].$4, on: st.tab == items[k].$1, onTap: () => tap(items[k].$1)));
     return SizedBox(
       height: rise + height + low,
       child: CustomPaint(
@@ -116,8 +118,8 @@ class NavBar extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 560),
             child: Stack(alignment: Alignment.topCenter, children: [
               Positioned(
-                left: 4, right: 4, top: rise, height: height,
-                child: Row(children: [item(0), item(1), const SizedBox(width: 86), item(2), item(3)]),
+                left: 3, right: 3, top: rise, height: height,
+                child: Row(children: [item(0), item(1), const SizedBox(width: 80), item(2), item(3)]),
               ),
               Positioned(top: 0, child: _HomeBtn(on: st.tab == 'home', onTap: () => tap('home'))),
             ]),
@@ -170,6 +172,7 @@ class _BarShape extends CustomPainter {
 
 /// the icons of the open tab are filled; `BG` is the bar's colour, for the marks inside them
 const _filled = {
+  'feed': '<rect x="3.5" y="4" width="17" height="16" rx="4" fill="currentColor" stroke="currentColor"/><path d="M7.5 8.5h4M7.5 12h9M7.5 15.5h6" fill="none" stroke="BG"/>',
   'shop': '<g fill="currentColor" stroke="currentColor"><path d="M4 9l1.5-5h13L20 9a2.7 2.7 0 0 1-1.5 2.4V20h-13v-8.6A2.7 2.7 0 0 1 4 9z"/></g><path d="M5.6 12.1a3 3 0 0 0 3.7-1.5 3 3 0 0 0 5.4 0 3 3 0 0 0 3.7 1.5" fill="none" stroke="BG" stroke-width="1.5"/><path d="M10 21v-4.8h4V21z" fill="BG"/>',
   'qr': '<g fill="currentColor" stroke="currentColor"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z"/><path d="M14 20h1M20 14v1"/></g><path d="M7 6.99v.02M17 6.99v.02M7 16.99v.02" stroke="BG" stroke-width="2.4" stroke-linecap="round"/>',
   'clinic': '<path d="M4 20.5V9.5L12 4l8 5.5v11z" fill="currentColor" stroke="currentColor"/><path d="M12 10v6.5M8.75 13.25h6.5" stroke="BG"/>',
@@ -187,8 +190,7 @@ class _NavIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: const Duration(milliseconds: 320),
-        switchInCurve: Z.spring,
-        transitionBuilder: (c, a) => FadeTransition(opacity: a.drive(CurveTween(curve: const Interval(0, .6))), child: ScaleTransition(scale: Tween(begin: .7, end: 1.0).animate(a), child: c)),
+        transitionBuilder: (c, a) => FadeTransition(opacity: a.drive(CurveTween(curve: const Interval(0, .6))), child: ScaleTransition(scale: Tween(begin: .7, end: 1.0).chain(CurveTween(curve: Z.spring)).animate(a), child: c)),
         child: on
             ? SvgArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_filled[name]!.replaceAll('currentColor', colorHex(color)).replaceAll('BG', colorHex(back))}</svg>', key: ValueKey('on$color'), width: size, height: size)
             : Ico(name, key: ValueKey('off$color'), size: size, color: color),
@@ -196,10 +198,9 @@ class _NavIcon extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.text, required this.label, required this.on, required this.onTap, this.badge = 0});
+  const _NavItem({required this.icon, required this.text, required this.label, required this.on, required this.onTap});
   final String icon, text, label;
   final bool on;
-  final int badge;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -214,25 +215,9 @@ class _NavItem extends StatelessWidget {
           child: ColoredBox(
             color: Colors.transparent, // the whole cell takes the touch
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Stack(clipBehavior: Clip.none, children: [
-                _NavIcon(icon, on: on, size: 24, color: Z.pine, back: Z.bar),
-                Positioned(
-                  top: -6, right: -12,
-                  child: AnimatedScale(
-                    scale: badge > 0 ? 1 : 0,
-                    duration: const Duration(milliseconds: 400),
-                    curve: Z.spring,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 17), height: 17, padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(color: Z.chatFill, borderRadius: BorderRadius.circular(9)),
-                      alignment: Alignment.center,
-                      child: Text('$badge', style: Z.ui(size: 10, weight: FontWeight.w800, color: Colors.white, height: 1)),
-                    ),
-                  ),
-                ),
-              ]),
+              _NavIcon(icon, on: on, size: 24, color: Z.pine, back: Z.bar),
               const SizedBox(height: 4),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: Z.ui(size: 11, weight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Z.pine : Z.muted, height: 1.2)))),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 2.5), child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: Z.ui(size: 11, weight: on ? FontWeight.w800 : FontWeight.w600, color: on ? Z.pine : Z.muted, height: 1.2)))),
             ]),
           ),
         ),
@@ -416,10 +401,10 @@ class TabHeader extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (hi.isNotEmpty) Text(hi, style: Z.ui(size: 13.5, weight: FontWeight.w600, color: Z.muted)),
                 if (hi.isNotEmpty) const SizedBox(height: 2),
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 30, weight: FontWeight.w800, color: Z.pine, spacing: -1, height: 1.12)),
+                title.contains(" ") ? Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 30, weight: FontWeight.w800, color: Z.pine, spacing: -1, height: 1.12)) : FittedBox(fit: BoxFit.scaleDown, child: Text(title, maxLines: 1, style: Z.ui(size: 30, weight: FontWeight.w800, color: Z.pine, spacing: -1, height: 1.12))),
               ]),
             ),
-            ?trailing,
+            if (trailing != null) ...[const SizedBox(width: 10), trailing!],
           ]),
           ?bottom,
         ]),
@@ -484,32 +469,56 @@ class MeBtn extends StatelessWidget {
   }
 }
 
-/// a scrolling tab body that leaves room for the bottom bar; [head] stays in its place above it
-class TabScroll extends StatelessWidget {
-  const TabScroll({super.key, required this.tab, required this.children, this.onRefresh, this.head});
+/// a scrolling tab body that leaves room for the bottom bar; [head] stays in its place above it,
+/// and [stay] stays under [head] while the rest slides over it
+class TabScroll extends StatefulWidget {
+  const TabScroll({super.key, required this.tab, required this.children, this.onRefresh, this.head, this.stay});
   final String tab;
   final Widget? head;
+  final List<Widget>? stay;
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   @override
+  State<TabScroll> createState() => _TabScrollState();
+}
+
+class _TabScrollState extends State<TabScroll> {
+  late final link = StayLink(tabScroll[widget.tab]!);
+
+  Widget _mid(Widget c) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: c));
+
+  @override
   Widget build(BuildContext context) {
-    final list = ListView(
-      controller: tabScroll[tab],
-      padding: EdgeInsets.only(bottom: 154 + MediaQuery.of(context).padding.bottom),
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      children: [
-        for (final c in children) Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: c)),
-      ],
-    );
-    final body = onRefresh == null ? list : RefreshIndicator(color: Z.pine, onRefresh: onRefresh!, child: list);
-    return head == null ? body : _FixedHead(head: head!, child: body);
+    final head = widget.head, stay = widget.stay, onRefresh = widget.onRefresh;
+    final end = EdgeInsets.only(bottom: 154 + MediaQuery.of(context).padding.bottom);
+    const physics = AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
+    final rows = [for (final c in widget.children) _mid(c)];
+    final list = stay == null
+        ? ListView(controller: tabScroll[widget.tab], padding: end, physics: physics, children: rows)
+        : LayoutBuilder(
+            builder: (_, box) {
+              link.room = box.maxHeight - NavBar.height - MediaQuery.paddingOf(context).bottom; // what the bottom bar leaves
+              return CustomScrollView(
+                controller: tabScroll[widget.tab],
+                physics: physics,
+                paintOrder: SliverPaintOrder.lastIsTop,
+                slivers: [
+                  SliverToBoxAdapter(child: Stay(link: link, child: _mid(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: stay)))),
+                  StaySheet(link: link, sliver: SliverPadding(padding: end, sliver: SliverList.list(children: rows))),
+                ],
+              );
+            },
+          );
+    final body = onRefresh == null ? list : RefreshIndicator(color: Z.pine, onRefresh: onRefresh, child: list);
+    return head == null ? body : _FixedHead(head: head, from: stay == null ? null : () => link.end - 10, child: body);
   }
 }
 
 /// [head] above a scrolling page: it never moves, and what scrolls fades away under it
 class _FixedHead extends StatefulWidget {
-  const _FixedHead({required this.head, required this.child});
+  const _FixedHead({required this.head, required this.child, this.from});
   final Widget head, child;
+  final double Function()? from; // scrolled this far, the page reaches [head]
   @override
   State<_FixedHead> createState() => _FixedHeadState();
 }
@@ -518,7 +527,7 @@ class _FixedHeadState extends State<_FixedHead> {
   bool away = false; // the page is scrolled down
 
   bool _see(ScrollMetrics m, int depth) {
-    final now = m.pixels > 1;
+    final now = m.pixels > max(1, widget.from?.call() ?? 1);
     if (depth == 0 && m.axis == Axis.vertical && now != away) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) setState(() => away = now);

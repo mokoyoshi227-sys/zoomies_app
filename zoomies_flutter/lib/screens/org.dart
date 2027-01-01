@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../week.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import '../widgets/schedule.dart';
 import 'account.dart' show openProfile;
 import 'adopt.dart' show openShelter;
@@ -765,7 +766,7 @@ class _ApptCardState extends State<_ApptCard> {
     openSheet('orgno', (_) => SheetBody(title: 'Цаг цуцлах', children: [
           ZField(label: 'Шалтгаан (хэрэглэгчид харагдана)', controller: why, hint: 'Энэ цаг боломжгүй боллоо. Өөр цаг сонгоно уу.', maxLength: 300, lines: 3),
           const SizedBox(height: 6),
-          ZButton('Цаг цуцлах', kind: BtnKind.danger, onTap: () {
+          HoldButton('Цаг цуцлах', onHold: () {
             closeSheet();
             set('cancelled', why.text);
           }),
@@ -1146,7 +1147,7 @@ class _RowSheetState extends State<_RowSheet> {
                 final src = await pickPhoto(max: 1000);
                 if (src != null && mounted) setState(() => photo = src);
               }),
-              if (photo.isNotEmpty) _link('Устгах', () => setState(() => photo = ''), color: Z.danger),
+              if (photo.isNotEmpty) HoldButton('Барьж устгах', small: true, onHold: () => setState(() => photo = '')),
             ]),
           ),
         ]),
@@ -1183,7 +1184,7 @@ class _RowSheetState extends State<_RowSheet> {
         ZButton('Хадгалах', busy: busy, onTap: save),
         if (widget.row != null && !busy) ...[
           const SizedBox(height: 10),
-          SureButton(text: 'Устгах', sureText: 'Тийм, устгана', note: vet ? null : 'Энэ амьтантай холбоотой үрчлэх хүсэлтүүд мөн устна.', onSure: remove),
+          HoldButton(vet ? 'Эмчийг устгах' : 'Амьтныг устгах', note: vet ? null : 'Энэ амьтантай холбоотой үрчлэх хүсэлтүүд мөн устна.', onHold: remove),
         ],
       ]);
 }

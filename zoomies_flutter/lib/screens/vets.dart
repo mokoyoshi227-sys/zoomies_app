@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../week.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import '../widgets/place_card.dart';
 import '../widgets/schedule.dart';
 import 'map.dart';
@@ -298,16 +299,7 @@ class _Appts extends StatefulWidget {
 }
 
 class _ApptsState extends State<_Appts> {
-  final sure = <String>{};
   Future<void> cancel(String id) async {
-    if (!sure.contains(id)) {
-      setState(() => sure.add(id));
-      toast('Дахин дарвал цаг цуцлагдана.');
-      Future.delayed(const Duration(seconds: 3), () {
-        if (mounted) setState(() => sure.remove(id));
-      });
-      return;
-    }
     try {
       await sb.rpc('cancel_appointment', params: {'p_id': id});
     } catch (_) {
@@ -339,7 +331,6 @@ class _ApptsState extends State<_Appts> {
     final p = parts(_s(a['day']));
     final d = DateTime(p[0], p[1], p[2]);
     final id = _s(a['id']);
-    final armed = sure.contains(id);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
@@ -364,21 +355,7 @@ class _ApptsState extends State<_Appts> {
             StatusPill(lab, col),
           ]),
         ),
-        Semantics(
-          button: true,
-          label: 'Цаг цуцлах',
-          child: Press(
-            scale: .85,
-            onTap: () => cancel(id),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: 36, height: 36,
-              decoration: BoxDecoration(color: armed ? Z.danger : Z.mint, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Ico('close', size: 15, color: armed ? Colors.white : Z.muted),
-            ),
-          ),
-        ),
+        HoldIcon(key: ValueKey('x$id'), icon: 'close', label: 'Цаг цуцлах', tip: 'Цуцлах бол дараад 2 секунд барина уу.', size: 36, iconSize: 15, back: Z.mint, onHold: () => cancel(id)),
       ]),
     );
   }

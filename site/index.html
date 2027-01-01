@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zoomies · Тэжээвэр амьтдад зориулсан апп</title>
 <meta name="description" content="Тэжээвэр амьтныхаа эрүүл мэндийг хөтөлж, малын эмчид цаг авч, хоол хэрэгслийг нь захиалаарай. Бүгд Zoomies апп дотор. Үнэгүй.">
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="Zoomies · Тэжээвэр амьтдад зориулсан апп">
 <meta property="og:description" content="Тэжээвэр амьтны тань арчилгаа нэг дор. Үнэгүй.">
 <meta property="og:image" content="https://mokoyoshi227-sys.github.io/zoomies_app/icons/icon-512.png">
@@ -16,338 +16,655 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap">
 <style>
-/* The app's own look: light grey page, white boxes, navy ink, sky blue and periwinkle tiles, violet accent, Manrope.
-   The values come from zoomies_flutter/lib/theme.dart; the phone shots are the app itself with made-up pets. */
+/* White page, navy and grey headlines, big tilted phones and small floating cards. The colours are the app's own
+   (zoomies_flutter/lib/theme.dart); the phone shots are the app itself with made-up pets. */
 :root{
-  --bg:#F5F5F7; --card:#FFFFFF; --navy:#070F36; --muted:rgba(7,15,54,.68); --line:rgba(7,15,54,.08);
-  --sky:#BEF0FF; --sky-soft:#DDF7FF; --blue:#899DFE; --blue-soft:#E5E9FF; --violet:#564CD6; --violet-soft:#ECEAFD;
+  --navy:#070F36; --ink2:#858BA2; --muted:#5C6280; --line:#E8EAF1; --soft:#F4F5F8; --tile:#FAFBFD;
+  --sky:#BEF0FF; --sky-soft:#DDF7FF; --blue:#899DFE; --blue-soft:#E5E9FF; --violet:#564CD6;
   --f-ui:"Manrope", "Segoe UI", system-ui, sans-serif; --f-logo:"Fredoka", "Manrope", system-ui, sans-serif;
-  --ease:cubic-bezier(.22,1,.36,1); --r:26px; --max:1160px;
+  --ease:cubic-bezier(.22,1,.36,1); --max:1120px; --big:40px;
+  --lift:0 1px 2px rgba(7,15,54,.05), 0 14px 34px rgba(7,15,54,.12);
   color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth; scroll-padding-top:88px; -webkit-text-size-adjust:100%}
-body{margin:0; background:var(--bg); color:var(--navy); font-family:var(--f-ui); font-size:16px; font-weight:500; line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+html{scroll-behavior:smooth; scroll-padding-top:96px; -webkit-text-size-adjust:100%}
+body{margin:0; background:#fff; color:var(--navy); font-family:var(--f-ui); font-size:16px; font-weight:500; line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden}
 img{max-width:100%; display:block}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--violet); outline-offset:3px; border-radius:10px}
-.wrap{max-width:var(--max); margin:0 auto; padding-left:max(20px, env(safe-area-inset-left)); padding-right:max(20px, env(safe-area-inset-right))}
-section{padding-block:88px}
-h1,h2,h3{margin:0; line-height:1.18; letter-spacing:-.03em; text-wrap:balance}
-p{margin:0; text-wrap:pretty}
-.eyebrow{display:block; font-size:14px; font-weight:700; color:var(--violet)}
-.lead{font-size:18px; color:var(--muted); max-width:54ch}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--blue); outline-offset:3px}
+.wrap{max-width:calc(var(--max) + 48px); margin:0 auto; padding-left:max(24px, env(safe-area-inset-left)); padding-right:max(24px, env(safe-area-inset-right))}
+h1,h2,h3,p,ul,ol{margin:0; padding:0}
+h1,h2{font-weight:600; line-height:1.16; letter-spacing:-.04em; text-wrap:balance}
+h1 span,h2 span{color:var(--ink2)}
+h2{font-size:clamp(32px, 4.3vw, 50px)}
+h3{font-weight:700; line-height:1.3; letter-spacing:-.02em; font-size:19px}
+p{text-wrap:pretty}
+.btn{display:inline-flex; align-items:center; justify-content:center; height:54px; padding:0 30px; border-radius:27px; border:0; background:var(--violet); color:#fff; font-weight:700; font-size:16.5px; text-decoration:none; white-space:nowrap; cursor:pointer; transition:transform .3s var(--ease), background .2s}
+.btn:hover{transform:translateY(-2px); background:#473DC4}
+/* a light that runs round the edge of the button; a press sends a ring out from it */
+.btn{position:relative}
+.orbit{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
+.orbit rect{x:3px; y:3px; width:calc(100% - 6px); height:calc(100% - 6px); rx:24px; ry:24px; fill:none; stroke:#fff; stroke-width:1.5; stroke-linecap:round; stroke-dasharray:var(--l) calc(100px - var(--l)); animation:orbit 4s linear infinite}
+@keyframes orbit{from{stroke-dashoffset:var(--l)} to{stroke-dashoffset:calc(var(--l) - 100px)}}
+.btn::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; box-shadow:0 0 0 2px var(--violet)}
+.btn.pulse::after{animation:pulse .6s var(--ease)}
+@keyframes pulse{from{opacity:.7; transform:none} to{opacity:0; transform:scale(1.14, 1.42)}}
+@media (prefers-reduced-motion: reduce){ .orbit{display:none} }
+.ic{width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none}
+.ic:has([href="#i-bowl"]),.ic:has([href="#i-walk"]){scale:1.22}
 
 /* wordmark: the app's "Zoomies" with two eyes for the o's */
-.wordmark{font-family:var(--f-logo); font-weight:700; display:inline-flex; align-items:center; line-height:1; color:var(--navy); text-decoration:none; font-size:28px}
+.wordmark{font-family:var(--f-logo); font-weight:700; display:inline-flex; align-items:center; line-height:1; color:var(--navy); text-decoration:none; font-size:27px}
 .wordmark .oo{display:inline-flex; gap:.04em; margin:0 .02em; position:relative; top:.04em}
 .wordmark .oo i{width:.56em; height:.56em; border-radius:50%; background:#fff; box-shadow:inset 0 0 0 .07em currentColor; position:relative; display:block}
 .wordmark .oo i:first-child{top:.05em} .wordmark .oo i:last-child{top:-.06em}
 .wordmark .oo i::after{content:""; position:absolute; width:.24em; height:.24em; border-radius:50%; background:currentColor; left:.16em; top:.16em; animation:look 5s var(--ease) infinite}
 @keyframes look{0%,20%{transform:translate(0,0)}26%,44%{transform:translate(.09em,-.03em)}50%,68%{transform:translate(-.09em,.02em)}74%,100%{transform:translate(0,.07em)}}
 
-/* header */
-.top{position:sticky; top:0; z-index:50; background:rgba(245,245,247,.86); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-bottom:1px solid transparent; transition:border-color .3s}
-.top.scrolled{border-bottom-color:var(--line)}
-.top .wrap{display:flex; align-items:center; gap:28px; height:72px}
-.top nav{display:flex; gap:28px; margin-left:auto}
-.top nav a{text-decoration:none; font-weight:600; font-size:15px; color:var(--muted); transition:color .2s}
-.top nav a:hover{color:var(--navy)}
-.pill{display:inline-flex; align-items:center; height:46px; padding:0 24px; border-radius:23px; background:var(--navy); color:#fff; font-weight:700; font-size:15px; text-decoration:none; transition:transform .3s var(--ease)}
-.pill:hover{transform:translateY(-1px)}
-@media (max-width:760px){ .top nav{display:none} .top .pill{margin-left:auto} }
-
-/* hero: the soft silver light of the store pictures */
-.hero{padding-block:56px 72px}
-.hero .wrap{display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center}
-.hero h1{font-size:clamp(38px, 5.2vw, 64px); font-weight:800; margin:0 0 22px}
-.hero h1 em{font-style:normal; color:var(--violet)}
-.stores{display:flex; flex-wrap:wrap; align-items:center; gap:26px 12px; margin-top:32px}
-.weblink{order:-1; display:inline-flex; align-items:center; gap:10px; height:56px; padding:0 26px; border-radius:28px; background:var(--violet); color:#fff; font-weight:700; font-size:16px; text-decoration:none; transition:transform .3s var(--ease)}
-.weblink:hover{transform:translateY(-2px)}
-.weblink svg{transition:transform .3s var(--ease)} .weblink:hover svg{transform:translateX(3px)}
-.badge{display:block; position:relative; border-radius:12px}
-.badge img{height:50px; width:auto}
-.badge .tag{position:absolute; left:50%; bottom:-15px; transform:translateX(-50%); background:var(--sky); color:var(--navy); font-size:11.5px; font-weight:800; border-radius:12px; padding:2px 10px; white-space:nowrap}
-.fine{font-size:14px; color:var(--muted); margin-top:32px}
-.stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:620px; perspective:1600px}
-.phone{position:relative; width:280px; flex:none; border-radius:46px; padding:9px; background:#05070F; box-shadow:0 0 0 1.5px #6D7696, 0 30px 60px rgba(7,15,54,.2)}
-.phone img{border-radius:37px; width:100%; height:auto; aspect-ratio:390/844; object-fit:cover}
-.stage .front{z-index:2; margin-left:96px; transform:rotateY(-9deg) rotateX(3deg) rotate(3deg)}
-.stage .back{position:absolute; left:50%; margin-left:-252px; width:244px; border-radius:40px; transform:translateY(-14px) rotateY(9deg) rotateX(3deg) rotate(-7deg)}
-.stage .back img{border-radius:32px}
-@media (max-width:960px){
-  .hero{padding-block:36px 48px}
-  .hero .wrap{grid-template-columns:1fr; text-align:center; gap:36px}
-  .hero .lead{margin-inline:auto}
-  .stores{justify-content:center}
+/* header: one grey pill */
+.top{position:sticky; top:0; z-index:50; padding-top:14px}
+.bar{display:flex; align-items:center; height:62px; padding:0 6px 0 22px; border-radius:31px; background:rgba(240,241,245,.88); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px)}
+.bar nav{display:flex; gap:6px; margin:0 auto}
+.bar nav a{text-decoration:none; font-weight:600; font-size:15px; color:#454B6B; padding:10px 14px; border-radius:20px; transition:background .2s, color .2s}
+.bar nav a:hover{background:#fff; color:var(--navy)}
+.bar .acts{display:flex; gap:6px}
+.bar .btn,.bar .ghost{height:50px; padding:0 22px; font-size:15px; border-radius:25px}
+.bar .orbit rect{rx:22px; ry:22px}
+.bar .ghost{display:inline-flex; align-items:center; border:1.5px solid var(--navy); font-weight:700; text-decoration:none; background:#fff}
+.burger{display:none; width:50px; height:50px; border:0; border-radius:25px; background:none; cursor:pointer; place-items:center; font-size:24px}
+@media (max-width:920px){
+  .bar .acts{display:none} .burger{display:grid; margin-left:auto}
+  .bar nav{display:none; position:absolute; left:24px; right:24px; top:84px; margin:0; padding:12px; flex-direction:column; gap:2px; background:#fff; border-radius:28px; box-shadow:var(--lift)}
+  .bar.open nav{display:flex}
+  .bar nav a{font-size:17px; padding:13px 16px}
 }
-@media (max-width:560px){
-  .stage{min-height:500px}
-  .stage .front{width:222px; border-radius:38px; padding:7px; margin-left:88px} .stage .front img{border-radius:31px}
-  .stage .back{width:196px; border-radius:33px; padding:7px; margin-left:-164px} .stage .back img{border-radius:26px}
-  .badge img{height:46px} .lead{font-size:17px}
-  .weblink{flex-basis:100%; justify-content:center}
+@media (min-width:921px){ .bar nav .only-small{display:none} }
+
+/* phones: a thin metal side makes them look thick when turned */
+.phone{position:relative; width:var(--w, 300px); flex:none; border-radius:calc(var(--w, 300px) * .158); padding:calc(var(--w, 300px) * .03); background:#05070F; box-shadow:0 0 0 2px #7C86A6}
+.phone img{width:100%; height:auto; aspect-ratio:390/844; object-fit:cover; border-radius:calc(var(--w, 300px) * .128)}
+.phone.r{box-shadow:0 0 0 2px #8D95B1, 3px 1px 0 2px #6B7391, 6px 2px 0 2px #59617D, 9px 3px 0 1.5px #434A64, 26px 40px 70px rgba(7,15,54,.2)}
+.float{background:#fff; border-radius:18px; box-shadow:var(--lift)}
+
+/* hero */
+.hero{text-align:center; padding-top:64px; overflow:hidden; background:radial-gradient(46% 42% at 34% 78%, #EAF8FF 0, transparent 100%), radial-gradient(40% 40% at 70% 62%, #F0F1FF 0, transparent 100%)}
+.hero h1{font-size:clamp(34px, 5.3vw, 62px)}
+.hero h1 span{display:block}
+.hero .btn{margin-top:30px}
+.stage{position:relative; height:min(560px, 52vw); margin-top:44px}
+.stage .phone{--w:clamp(270px, 32vw, 372px); position:absolute; left:50%; top:10px; margin-left:calc(var(--w) / -2); transform:perspective(1500px) rotateY(-13deg) rotateX(4deg) rotate(2deg)}
+.shot{position:absolute; border:5px solid #fff; border-radius:24px; box-shadow:var(--lift); overflow:hidden}
+.shot img{width:100%; height:100%; object-fit:cover}
+.s1{left:0; top:64px; width:210px; height:140px}
+.s2{right:0; top:0; width:204px; height:146px; background:linear-gradient(150deg, var(--sky-soft), #C9D2FF)}
+.s2 img{object-fit:contain; object-position:50% 100%; padding-top:8px}
+.appicon{position:absolute; left:182px; top:36px; width:60px; height:60px; border-radius:17px; box-shadow:var(--lift); transform:rotate(8deg)}
+.visit{position:absolute; right:150px; top:112px; width:226px; padding:14px 18px; font-size:13.5px; text-align:left}
+.visit div{display:flex; justify-content:space-between; gap:10px; padding:4px 0; color:var(--muted)}
+.visit div:last-child{border-top:1px solid var(--line); margin-top:7px; padding-top:10px}
+.visit b{color:var(--navy); font-weight:700}
+.ok{background:#D9F8E1; color:#176A31; font-weight:700; font-size:12.5px; border-radius:7px; padding:1px 8px}
+.logs{position:absolute; left:64px; bottom:62px; width:272px; text-align:left}
+.log{display:flex; align-items:center; gap:12px; padding:11px 16px 11px 12px}
+.log .ico{width:40px; height:40px; border-radius:13px; display:grid; place-items:center; background:var(--sky-soft); font-size:21px}
+.log b{display:block; font-size:14.5px; line-height:1.35} .log small{font-size:12.5px; color:var(--muted)} .log strong{margin-left:auto; font-size:15px; white-space:nowrap}
+.logs .log:last-child{position:absolute; left:8px; top:34px; width:100%; z-index:-1; transform:rotate(-4deg); padding-top:30px}
+.logs .log:last-child .ico{background:var(--blue-soft)}
+.soon{position:absolute; right:0; bottom:54px; text-align:right}
+.soon b{display:block; font-size:14.5px; margin-bottom:9px}
+.chips{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+.chip{border:1.5px solid var(--line); border-radius:12px; padding:8px 14px; font-weight:700; font-size:14px; background:#fff; text-decoration:none}
+@media (max-width:1080px){ .visit{right:40px} .logs{left:0} }
+@media (max-width:860px){
+  .hero{padding-top:48px}
+  .stage{height:520px; margin-top:36px}
+  .s1,.s2,.appicon{display:none}
+  .stage .phone{--w:min(296px, 76vw); top:26px}
+  .visit{right:max(-8px, calc(50% - 230px)); top:300px; width:206px; z-index:2}
+  .logs{left:max(-8px, calc(50% - 240px)); bottom:34px; width:236px; z-index:2}
+  .soon{left:max(-4px, calc(50% - 220px)); right:auto; top:-8px; bottom:auto; z-index:2; text-align:left; background:#fff; border-radius:18px; padding:12px 14px; box-shadow:var(--lift)}
+  .soon b{font-size:13px; margin-bottom:7px} .chips{justify-content:flex-start; gap:6px} .chip{font-size:12.5px; padding:5px 10px; border-radius:9px}
 }
 
-/* what the app does */
-.head{max-width:680px; margin-bottom:40px}
-.head h2{font-size:clamp(28px, 3.4vw, 42px); font-weight:800; margin:0 0 14px}
-.grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:14px}
-.card{background:var(--card); border-radius:var(--r); padding:26px; display:grid; gap:10px; align-content:start}
-.card .ic{width:54px; height:54px; border-radius:18px; background:var(--sky-soft); display:grid; place-items:center; margin-bottom:6px}
-.card:nth-child(even) .ic{background:var(--blue-soft)}
-.card h3{font-size:19px; font-weight:800; letter-spacing:-.02em}
-.card p{color:var(--muted); font-size:15.5px}
-@media (max-width:900px){ .grid{grid-template-columns:1fr 1fr} }
-@media (max-width:600px){ .grid{grid-template-columns:1fr} section{padding-block:64px} }
+/* how it works */
+.how{background:var(--navy); color:#fff; border-radius:0 0 var(--big) var(--big); padding-block:96px 100px; overflow:hidden; position:relative; z-index:1}
+.how .paws{position:absolute; inset:0; width:100%; height:100%; pointer-events:none} .how .wrap{position:relative}
+.how h2{text-align:center} .how h2 span{color:#9AA1C4}
+.flow{position:relative; display:grid; grid-template-columns:1fr auto 1fr; gap:0 64px; align-items:center; margin-top:64px; list-style:none}
+.flow .phone{--w:286px; grid-column:2; grid-row:1 / 3; transform:perspective(1500px) rotateY(-12deg) rotateX(3deg) rotate(2deg)}
+.flow .phone.r{box-shadow:0 0 0 2px #8D95B1, 3px 1px 0 2px #6B7391, 6px 2px 0 2px #59617D, 9px 3px 0 1.5px #434A64}
+.flow .phone img{position:relative; transition:opacity .45s} .flow .phone img + img{position:absolute; left:calc(var(--w) * .03); top:calc(var(--w) * .03); width:calc(var(--w) * .94)}
+.flow .phone img:not(.on){opacity:0}
+.step{position:relative; width:100%; text-align:left; background:#111A45; border:1.5px solid transparent; border-radius:22px; padding:20px 22px; cursor:pointer; color:#C6CBE6; transition:border-color .3s, background .3s, color .3s}
+.step small{display:block; font-size:13.5px; font-weight:700; letter-spacing:.04em}
+.step b{display:block; font-size:19px; font-weight:600; letter-spacing:-.02em; line-height:1.35; margin-top:6px}
+.step .more{display:grid; grid-template-rows:0fr; transition:grid-template-rows .45s var(--ease)}
+.step .more span{overflow:hidden; font-size:15px; line-height:1.55}
+.step .more span::before{content:""; display:block; height:8px}
+.step[aria-pressed=true]{border-color:var(--blue); background:#141E52; color:#fff}
+.step[aria-pressed=true] .more{grid-template-rows:1fr}
+.step::after{content:""; position:absolute; top:50%; width:58px; height:1.5px; background:#2B3568; transition:background .3s}
+.step[aria-pressed=true]::after{background:var(--blue)}
+.st1{grid-column:3; grid-row:1} .st2{grid-column:1; grid-row:1 / 3} .st3{grid-column:3; grid-row:2}
+.st1::after,.st3::after{right:100%} .st2::after{left:100%}
+@media (max-width:900px){
+  .how{padding-block:72px 0}
+  .flow{grid-template-columns:1fr; gap:12px; margin-top:40px; max-width:520px; margin-inline:auto}
+  .flow .step{grid-column:1; grid-row:auto} .step::after{display:none}
+  .flow .phone{--w:min(270px, 72vw); grid-column:1; grid-row:4; justify-self:center; margin-top:34px; margin-bottom:calc(var(--w) * -.7)}
+}
 
-/* showcases */
-.show{padding-block:36px}
-.show .wrap{display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:center}
-.show.flip .text{order:2}
-.show .panel{background:var(--blue-soft); border-radius:36px; display:grid; place-items:center; padding:52px 24px; overflow:hidden}
-.show .panel.sky{background:var(--sky-soft)}
-.show .panel.deep{background:var(--blue)}
-.show h2{font-size:clamp(27px, 3vw, 38px); font-weight:800; margin:8px 0 16px}
-.ticks{list-style:none; padding:0; margin:24px 0 0; display:grid; gap:13px}
-.ticks li{display:flex; gap:12px; align-items:flex-start; font-size:16px; font-weight:600}
-.ticks li::before{content:""; flex:none; width:24px; height:24px; margin-top:1px; border-radius:50%; background:var(--sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23070F36' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-8.5'/%3E%3C/svg%3E") center/15px no-repeat}
-@media (max-width:900px){ .show .wrap{grid-template-columns:1fr; gap:32px} .show.flip .text{order:0} }
+/* what it gives: five boxes */
+.gives{padding-block:104px}
+.gives h2{text-align:center}
+.bento{display:grid; grid-template-columns:repeat(6, 1fr); gap:18px; margin-top:60px}
+.box{position:relative; grid-column:span 2; height:366px; border:1.5px solid var(--line); border-radius:28px; background:var(--tile); overflow:hidden; box-shadow:0 8px 22px rgba(7,15,54,.05)}
+.box.wide{grid-column:span 3; height:372px}
+.box .txt{position:relative; z-index:3; padding:30px 28px; text-align:center}
+.box .txt p{color:var(--muted); font-size:15.5px; line-height:1.5; margin-top:8px}
+.box.low .txt{position:absolute; left:0; right:0; bottom:0}
+.box.wide .txt{text-align:left; max-width:372px}
+.box.dark{background:var(--navy); border-color:var(--navy); color:#fff} .box.dark .txt p{color:#BBC1DF}
+.t{position:absolute; width:140px; height:148px; border-radius:26px; padding:18px; display:grid; align-content:space-between; justify-items:start; box-shadow:var(--lift); font-size:14.5px; line-height:1.3}
+.t i{width:40px; height:40px; border-radius:13px; display:grid; place-items:center; font-size:22px}
+.t b{display:block; font-size:21px; letter-spacing:-.03em}
+.t1{left:calc(50% - 138px); top:34px; background:#fff; transform:rotate(9deg); z-index:2} .t1 i{background:var(--sky-soft)}
+.t2{left:calc(50% - 8px); top:38px; background:var(--navy); color:#fff; transform:rotate(-7deg)} .t2 i{background:#fff; color:var(--navy)}
+.card{position:absolute; width:248px; height:146px; border-radius:22px; padding:18px 20px; box-shadow:var(--lift); text-align:left; font-size:14px; line-height:1.4}
+.c1{left:calc(50% - 142px); top:168px; background:var(--blue); transform:rotate(-13deg)}
+.c2{left:calc(50% - 108px); top:190px; background:var(--navy); color:#fff; transform:rotate(-5deg); display:flex; flex-direction:column; justify-content:space-between}
+.c2 em{font-style:normal; align-self:flex-start; background:#fff; color:var(--navy); border-radius:8px; font-weight:800; font-size:12px; padding:3px 9px}
+.c2 b{display:block; font-size:16.5px; letter-spacing:-.01em}
+.box .phone{--w:196px; position:absolute; left:50%; margin-left:-98px; top:160px; box-shadow:0 0 0 2px #7C86A6}
+.found{position:absolute; left:calc(50% - 158px); top:206px; z-index:2; padding:12px 14px; font-size:12.5px; line-height:1.35; color:var(--muted); text-align:left; width:128px}
+.found b{display:block; color:var(--navy); font-size:13.5px}
+.found i{position:absolute; left:-12px; top:-18px; width:38px; height:38px; border-radius:12px; background:var(--navy); color:var(--sky); display:grid; place-items:center; font-size:20px; transform:rotate(-8deg)}
+.buy{position:absolute; right:42px; bottom:34px; width:268px; padding:16px 18px; font-size:14px}
+.buy div{display:flex; align-items:center; gap:10px; padding:9px 0; line-height:1.3}
+.buy div + div{border-top:1px solid var(--line)}
+.buy strong{margin-left:auto; white-space:nowrap}
+.buy .ico{width:34px; height:34px; border-radius:11px; background:var(--sky-soft); display:grid; place-items:center; font-size:18px} .buy div:nth-child(even) .ico{background:var(--blue-soft)}
+.sq{position:absolute; width:56px; height:56px; border-radius:17px; display:grid; place-items:center; font-size:27px; box-shadow:var(--lift); z-index:2}
+.q1{right:84px; bottom:192px; background:var(--sky); transform:rotate(-8deg)} .q2{right:286px; bottom:62px; background:var(--navy); color:var(--sky); transform:rotate(8deg)}
+.box.dark .phone{--w:226px; left:auto; right:54px; top:118px; margin:0; transform:perspective(1100px) rotateX(26deg) rotateZ(-15deg); box-shadow:0 0 0 2px #7C86A6, 0 0 90px rgba(137,157,254,.55)}
+.bubble{position:absolute; z-index:2; left:30px; bottom:44px; padding:11px 15px; background:#fff; color:var(--navy); border-radius:18px 18px 18px 5px; font-size:14px; font-weight:600}
+.bubble.two{left:78px; bottom:96px; background:var(--violet); color:#fff; border-radius:18px 18px 5px 18px}
+@media (max-width:980px){ .box{grid-column:span 3} .box:nth-child(3){grid-column:span 6} .box.wide{grid-column:span 6} .box.wide .txt{max-width:400px} }
+@media (max-width:660px){
+  .gives{padding-block:76px} .bento{margin-top:40px; gap:14px}
+  .box,.box.wide,.box:nth-child(3){grid-column:span 6}
+  .box.wide{height:416px} .buy{right:50%; margin-right:-134px} .q1{right:calc(50% - 130px)} .q2{right:calc(50% + 104px)}
+  .box.dark .phone{right:20px; top:190px; --w:200px} .bubble{left:18px} .bubble.two{left:30px}
+}
 
-/* steps */
-.steps{display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; counter-reset:s; list-style:none; margin:0; padding:0}
-.step{border-radius:var(--r); padding:26px; background:var(--card)}
-.step b{display:block; font-size:19px; font-weight:800; letter-spacing:-.02em; margin:18px 0 6px}
-.step p{color:var(--muted); font-size:15.5px}
-.step::before{counter-increment:s; content:counter(s); width:44px; height:44px; border-radius:16px; background:var(--navy); color:#fff; display:grid; place-items:center; font-weight:800; font-size:18px}
-@media (max-width:760px){ .steps{grid-template-columns:1fr} }
+/* everyday moments: a row that slides */
+.when{background:var(--soft); border-radius:var(--big); padding-block:84px 92px; overflow:hidden}
+.rail{display:flex; align-items:stretch; gap:18px; margin-top:22px; padding:26px max(24px, calc((100% - var(--max)) / 2)) 50px; overflow-x:auto; scrollbar-width:none; list-style:none}
+.rail::-webkit-scrollbar{display:none}
+.rail li{position:relative; flex:0 0 calc((100% - 36px) / 3); background:#fff; border-radius:26px; padding:26px; box-shadow:0 8px 24px rgba(7,15,54,.07); transition:transform .45s var(--ease), box-shadow .45s var(--ease)}
+@media (hover:hover){ .rail li:hover{transform:scale(1.07); z-index:1; box-shadow:0 12px 30px rgba(7,15,54,.15)} }
+@media (hover:none){ .rail{scroll-snap-type:x mandatory; scroll-padding-left:24px} .rail li{scroll-snap-align:start} }
+.rail .ico{width:52px; height:52px; border-radius:17px; display:grid; place-items:center; font-size:27px; background:var(--sky-soft)} .rail li:nth-child(even) .ico{background:var(--blue-soft)}
+.rail h3{margin:20px 0 8px} .rail p{color:var(--muted); font-size:15.5px}
+.track{height:4px; border-radius:2px; background:#E0E3EC; overflow:hidden} .track i{display:block; height:100%; width:30%; border-radius:2px; background:var(--violet)}
+@media (max-width:980px){ .rail li{flex-basis:calc((100% - 18px) / 2)} }
+@media (max-width:660px){ .when{padding-block:64px 68px} .rail li{flex-basis:84%} }
 
-/* open the app */
-.dl{padding-block:12px 80px}
-.dl .box{background:var(--navy); color:#fff; border-radius:36px; padding:56px; display:grid; grid-template-columns:1fr auto; gap:48px; align-items:center}
-.dl h2{font-size:clamp(29px, 3.6vw, 44px); font-weight:800}
-.dl .lead{color:rgba(238,241,255,.76); margin-top:14px}
-.dl .weblink{background:var(--sky); color:var(--navy)}
-.dl .badge img{box-shadow:0 0 0 1px rgba(255,255,255,.25); border-radius:12px}
-.qr{background:#fff; color:var(--navy); border-radius:28px; padding:22px; display:grid; gap:12px; justify-items:center; text-align:center}
-.qr svg,.qr img{width:176px; height:176px}
-.qr small{font-size:13.5px; font-weight:600; color:var(--muted); max-width:19ch; line-height:1.4}
-.install{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:30px}
-.install div{background:#161D3E; border-radius:20px; padding:16px 18px; font-size:14.5px; color:rgba(238,241,255,.76); line-height:1.55}
-.install b{color:#fff; display:block; margin-bottom:3px; font-size:15px}
-@media (max-width:900px){ .dl .box{grid-template-columns:1fr; padding:40px 22px; text-align:center} .dl .lead{margin-inline:auto} .qr{display:none} .install{grid-template-columns:1fr; text-align:left} }
+/* privacy */
+.safe{padding-block:120px}
+.safe .wrap{display:grid; grid-template-columns:1fr 1fr; gap:88px; align-items:center}
+.pic{position:relative} .pic .shot{position:static; aspect-ratio:1050/720; background:linear-gradient(150deg, var(--sky-soft), #D5DBFF); border-radius:30px} .pic .shot img{mix-blend-mode:multiply}
+.pic .float{position:absolute; right:-26px; top:-30px; padding:14px 18px; transform:rotate(10deg); font-size:12.5px; line-height:1.35; color:var(--muted)}
+.pic .float b{display:block; color:var(--navy); font-size:15px}
+.pic .float i{width:32px; height:32px; border-radius:50%; background:var(--violet); color:#fff; display:grid; place-items:center; font-size:18px; margin-bottom:8px}
+.safe p{margin-top:22px; font-size:17px; color:#3B4163; max-width:46ch}
+.safe a{color:var(--violet); font-weight:700; text-underline-offset:4px}
+@media (max-width:900px){ .safe{padding-block:84px} .safe .wrap{grid-template-columns:1fr; gap:44px} .pic{order:2} .pic .float{right:-6px} }
 
 /* questions */
-.faq{max-width:800px}
-details{background:var(--card); border-radius:22px; padding:4px 22px; margin-bottom:10px}
-summary{cursor:pointer; list-style:none; font-weight:700; font-size:17px; padding:16px 0; display:flex; justify-content:space-between; align-items:center; gap:16px}
+/* what the app has, running past in one endless line */
+.loop{overflow:hidden; margin-bottom:108px; padding-block:12px; -webkit-mask:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)}
+.loop{cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none} .loop.held{cursor:grabbing} .loop.held a{pointer-events:none}
+.loop .belt{display:flex; width:max-content; will-change:transform}
+.loop-name{margin:0 24px 22px; text-align:center; font-size:17px; font-weight:600; color:var(--ink2)} .loop-name[hidden]{display:none}
+.loop.logos li{margin-right:72px; min-height:56px} .loop img{height:48px; width:auto; max-width:190px; object-fit:contain; filter:grayscale(1); opacity:.6; transition:filter .25s, opacity .25s} .loop a{display:block} .loop li:hover img,.loop a:focus-visible img{filter:none; opacity:1}
+.loop ul{display:flex; margin:0; padding:0; list-style:none}
+.loop li{display:flex; align-items:center; gap:14px; margin-right:56px; font-size:19px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; color:var(--ink2); transition:transform .35s var(--ease), color .25s}
+.loop li i{width:48px; height:48px; border-radius:16px; display:grid; place-items:center; font-size:25px; color:var(--navy); background:var(--sky-soft); transition:background .25s, color .25s} .loop li:nth-child(even) i{background:var(--blue-soft)}
+@media (hover:hover){ .loop li:hover{transform:scale(1.12); color:var(--navy)} .loop li:hover i{background:var(--violet); color:#fff} }
+@media (max-width:900px){ .loop{margin-bottom:72px} .loop li{margin-right:36px; font-size:17px} }
+@media (prefers-reduced-motion: reduce){ .loop{overflow-x:auto; touch-action:auto} }
+
+.faq{padding-bottom:210px}
+.faq .wrap{display:grid; grid-template-columns:.72fr 1fr; gap:64px; align-items:start}
+details{border-bottom:1.5px solid var(--line)}
+summary{cursor:pointer; list-style:none; font-weight:600; font-size:18px; letter-spacing:-.015em; padding:22px 0; display:flex; justify-content:space-between; align-items:center; gap:18px}
+details:first-of-type summary{padding-top:6px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+"; font-size:24px; font-weight:600; line-height:1; color:var(--violet); transition:transform .3s var(--ease)}
+summary::after{content:"+"; flex:none; width:36px; height:36px; border-radius:50%; background:var(--soft); display:grid; place-items:center; font-size:21px; line-height:1; color:var(--violet); transition:transform .3s var(--ease)}
 details[open] summary::after{transform:rotate(45deg)}
-details p{color:var(--muted); padding-bottom:18px; font-size:15.5px}
-details a{color:var(--violet); font-weight:700; text-underline-offset:3px}
+details p{color:var(--muted); padding:0 54px 24px 0}
+details a{color:var(--violet); font-weight:700; text-underline-offset:3px; overflow-wrap:anywhere}
+@media (max-width:900px){ .faq .wrap{grid-template-columns:1fr; gap:34px} }
+
+/* download */
+.get{position:relative; background:var(--violet); color:#fff; border-radius:var(--big)}
+.get .big{position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none}
+.get .big span{position:absolute; left:50%; top:50%; transform:translate(-50%, -54%); font:700 clamp(150px, 31vw, 480px)/1 var(--f-logo); letter-spacing:-.03em; color:rgba(255,255,255,.075)}
+.get .wrap{position:relative; min-height:440px; display:flex; align-items:center}
+.get .txt{max-width:600px; padding-block:72px}
+.get .txt > b{font-size:17px; font-weight:700; color:#DDDBFF}
+.get h2{margin-top:12px}
+.get .txt > p{margin-top:16px; color:#E4E2FF; font-size:17px; max-width:44ch}
+.stores{display:flex; flex-wrap:wrap; gap:32px 14px; margin-top:30px; padding-bottom:17px}
+.badge{display:block; position:relative; border-radius:12px}
+.badge img{height:54px; width:auto}
+.badge .tag{position:absolute; left:50%; bottom:-17px; transform:translateX(-50%); background:var(--sky); color:var(--navy); font-size:12px; font-weight:800; border-radius:12px; padding:2px 11px; white-space:nowrap}
+.get .phone{--w:276px; position:absolute; right:84px; bottom:-34px; transform:perspective(1500px) rotateY(-16deg) rotateX(5deg) rotate(9deg)}
+@media (max-width:1000px){ .get .phone{right:52px; --w:232px; bottom:-20px} .get .txt{max-width:54%} }
+@media (max-width:760px){
+  .faq{padding-bottom:84px}
+  .get{overflow:hidden; text-align:center} .get .wrap{display:block; padding-bottom:0} .get .txt{max-width:none; padding-block:64px 44px} .get .txt > p{margin-inline:auto} .stores{justify-content:center; gap:32px 10px} .badge img{height:min(48px, 12vw)}
+  .get .phone{position:relative; right:auto; bottom:auto; margin:0 auto calc(var(--w) * -.62); --w:min(262px, 70vw)}
+}
 
 /* footer */
-footer{border-top:1px solid var(--line); padding-block:36px 48px}
-footer .wrap{display:flex; flex-wrap:wrap; gap:20px 32px; align-items:center}
-footer nav{display:flex; flex-wrap:wrap; gap:12px 24px; margin-left:auto}
-footer a{text-decoration:none; color:var(--muted); font-weight:600; font-size:15px}
-footer a:hover{color:var(--navy)}
-footer .wordmark{color:var(--navy); font-weight:700; font-size:24px}
-footer small{color:var(--muted); font-size:14px; width:100%}
-@media (max-width:760px){ footer nav{margin-left:0; width:100%} }
+footer{padding-block:84px 36px}
+.foot{display:flex; flex-wrap:wrap; gap:36px 72px; align-items:flex-start}
+.foot .wordmark{font-size:46px}
+.foot p{margin-top:12px; color:#3B4163}
+.foot ul{list-style:none; display:grid; gap:14px; font-weight:600; font-size:15.5px} .foot ul:first-of-type{margin-left:auto}
+.foot a{text-decoration:none} .foot ul a:hover{color:var(--violet)}
+.end{display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 24px; border-top:1.5px solid var(--line); margin-top:64px; padding-top:24px; color:var(--muted); font-size:14.5px}
+@media (max-width:760px){ footer{padding-top:64px} .foot > div{width:100%} .foot ul:first-of-type{margin-left:0} .end{margin-top:44px} }
 
-/* reveal on scroll (only once the script runs; without it everything is simply visible) */
-.js .rv{opacity:0; transform:translateY(20px); transition:opacity .7s var(--ease), transform .7s var(--ease)}
-.js .rv.in{opacity:1; transform:none}
-@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important; transition:none !important} .js .rv{opacity:1; transform:none} html{scroll-behavior:auto} }
+/* things rise into place as they arrive (only once the script runs; without it everything is simply visible) */
+.js .rv{opacity:0; translate:0 24px; transition:opacity .8s var(--ease), translate .8s var(--ease)}
+.js .rv.in{opacity:1; translate:none}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important; transition:none !important} .js .rv{opacity:1; translate:none} html{scroll-behavior:auto} }
 </style>
 </head>
 <body>
 <script>document.documentElement.classList.add('js')</script>
 
-<header class="top" id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-bowl" viewBox="92.8 92.8 326.4 326.4"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M141 200.5L144.5 199.6L367.5 199.6L370.5 200.1L372.9 202.5L373.5 204.5L373 207.5L371.7 209.5L369.5 210.8L361.5 211L360.6 211.5L397.8 341.5L398.2 344.5L397.5 344.8L114.5 344.8L113.8 344.5L114.2 341.5L151.4 211.5L150.5 211L142.5 210.8L140.3 209.5L139 207.5L138.5 204.8L139.1 202.5zM105.1 356.5L108.5 356.1L404.5 356.1L406.5 356.3L410.5 358L412.5 359.7L414.7 362.5L415.8 365.5L416 367.5L415.9 381.5L414.6 385.5L412.2 388.5L408.5 391L404.5 391.8L107.5 391.8L103.5 391L99.8 388.5L97.4 385.5L96.1 381.5L96.2 365.5L97.3 362.5L99.5 359.7L102.5 357.4zM190.5 243.4L186.5 244.2L181.5 246.2L178.5 248.2L175 251.5L172.1 255.5L170.1 259.5L169.1 262.5L168.3 267.5L169.2 275.5L171.1 280.5L172.9 283.5L172.8 284.5L170.1 289.5L169 293.5L168.6 299.5L169.2 304.5L171.4 310.5L174.5 315.2L179.5 320L184.5 322.7L188.5 323.9L193.5 324.4L200.5 323.9L204.5 322.9L207.5 321.9L213.5 318.7L217.5 315.8L223.5 310L288.5 310L295.5 316.7L301.5 320.5L310.5 323.8L318.5 324.6L324.5 323.7L331.5 320.5L336.5 316.3L340.7 310.5L342.9 304.5L343.4 297.5L342.8 292.5L341.9 289.5L339.2 284.5L339.1 283.5L341.8 278.5L342.9 274.5L343.4 269.5L342.9 263.5L340.8 257.5L336.7 251.5L331.5 247.1L327.5 245.1L321.5 243.4L317.5 243.1L309.5 244.1L305.5 245.4L301.5 247.1L296.5 250.2L288.5 257.7L223.5 257.7L215.5 250.3L208.5 246.3L202.5 244.2L197.5 243.3zM258.1 120.5L264.5 120.3L269.5 121.1L275.5 123.3L282.5 128.1L285.8 131.5L289.7 137.5L291.9 143.5L293.3 153.5L294.8 155.5L296.5 156.6L299.5 156.9L302.5 155.4L303.9 153.5L304.3 147.5L305.5 146.3L306.5 146.1L315.5 146.1L321.5 147.2L327.5 149.2L334.5 153L337.5 155.2L342.9 160.5L347.9 167.5L349.9 171.5L351.9 177.5L353 183.5L353.1 187.5L352.5 188L163.5 188L162.5 188L161.9 187.5L165 182.5L171.5 176.2L177.5 173.1L181.5 171.9L183.1 170.5L187.2 162.5L190.1 158.5L193.5 155.1L197.5 152.2L203.5 149.3L207.5 148.2L212.5 147.7L220.5 148.3L226.5 150.3L231.5 153.1L238.5 159.6L240.5 160.7L243.5 160.8L245.5 159.8L246.8 158.5L247.8 156.5L247.9 154.5L247.1 152.5L244.7 149.5L241.5 146.4L237.5 143.3L233.5 141L233 140.5L233.2 139.5L237.1 132.5L243.5 126.2L250.5 122.4zM189.2 255.5L194.5 254.6L199.5 255.2L202.5 256.1L208.5 259.2L216.5 267L220.5 268.9L288.5 269.1L291.5 268.9L294.5 267.6L303.5 259.2L309.5 256.1L312.5 255.2L317.5 254.6L322.5 255.3L324.5 256.2L328.6 259.5L330.6 262.5L331.8 265.5L331.8 272.5L330 276.5L326.5 281.5L326 284.5L327.1 287.5L330.7 292.5L331.8 295.5L332.1 299.5L331.7 302.5L329.9 306.5L325.5 310.9L321.5 312.8L317.5 313.1L313.5 312.8L309.5 311.7L305.5 309.8L301.5 307L295.5 300.9L291.5 299L222.5 298.8L219.5 299.2L217.5 300.1L209.5 307.8L204.5 310.8L197.5 312.9L193.5 313.1L190.5 312.6L186.5 310.7L183.1 307.5L181.3 304.5L180 299.5L180.3 295.5L181.2 292.5L182.3 290.5L184.9 287.5L186 284.5L185.9 282.5L185 280.5L182 276.5L180.2 272.5L180.2 265.5L181.3 262.5L183.4 259.5L187.5 256.2z"/></symbol>
+  <symbol id="i-walk" viewBox="3.6 2.9 505.5 505.5"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M119.5 110.4L114.5 111.2L103.5 114.3L90.5 119.4L84.5 122.2L82.6 123.5L74.1 132.5L66.3 142.5L58.2 154.5L52.2 164.5L44.2 180.5L40.2 190.5L37.2 199.5L34.2 212.5L33.1 219.5L32.1 235.5L32.2 244.5L33.2 260.5L35.3 278.5L39.3 306.5L40 310.5L41.5 313.5L44.5 316.9L47.5 318.9L50.5 320L55.5 320.3L58.5 319.9L62.5 317.8L65.8 314.5L66.9 312.5L67.8 310.5L68.4 305.5L62.2 259.5L61.1 243.5L61.4 227.5L63.2 213.5L67.3 198.5L71.1 189.5L77.5 177.6L78.3 178.5L78.2 210.5L70.7 254.5L72.2 271.5L76.8 301.5L76.9 309.5L75 315.5L70.9 321.5L65.5 325.9L57.2 329.5L54.3 348.5L55 349.5L58.5 351.8L73.5 359.7L83.5 363.9L95.5 367.7L104.5 369.8L117.5 371.8L127.5 372.3L142.5 371.8L150.5 370.8L160.5 368.8L171.5 365.6L179.5 362.8L194.5 355.8L204.5 349.8L205.4 348.5L181.3 213.5L180.8 209.5L180.9 194.5L181.5 193.8L188.3 205.5L193.1 212.5L198 218.5L205.7 226.5L210.5 230.8L217.5 235.8L226.5 240.7L231.5 242.7L233.5 243.2L234.6 242.5L241.9 215.5L241.1 214.5L233.5 210.6L228.5 206.9L220.2 198.5L214.3 190.5L208.2 180.5L203.2 170.5L196.3 154.5L187.8 132.5L184.5 128.2L163.5 117.2L149.5 112.1L137.5 110L129.5 109.7zM330.5 295.1L323.5 305.4L317.5 306.3L315.5 308.4L310.5 307.1L306.5 307.1L302.5 308.2L299.5 309.9L294.5 310.2L290.5 309.7L283.5 307.1L279.5 306.4L276.5 306.9L274.9 308.5L274.6 311.5L275.1 315.5L276.5 318.1L280.5 321.5L291 326.5L289.5 326.9L279.5 327.1L271.5 328.1L269.5 329L267.9 330.5L268.5 331.3L272.5 332L274.2 335.5L277.5 337.9L280.5 338.9L288.5 340.2L290.5 341.1L292.5 342.6L293.8 344.5L294 345.5L293.6 348.5L290.1 355.5L288.3 362.5L287.1 371.5L287 383.5L284.4 391.5L284.1 396.5L285.2 401.5L287.1 405.5L290.9 410.5L296.8 415.5L299.8 421.5L301 427.5L300.9 437.5L299.4 445.5L298.8 453.5L295 468.5L294.5 469.2L290.5 470.1L287.5 472.1L284.1 476.5L284.2 478.5L285.5 479.1L289.5 479.3L300.5 478L301.6 478.5L300.2 482.5L301.5 484.1L303.5 484.9L312.5 484.8L317.5 483.9L319.5 483L321.5 481.3L322.7 479.5L323.3 475.5L322.9 469.5L325.7 466.5L326.8 462.5L326.8 450.5L327.3 449.5L330.5 450L334.5 449.7L337.5 448.9L341.5 447L342.4 447.5L342.4 452.5L343.1 456.5L345 462.5L343.3 468.5L343.3 470.5L344.1 472.5L346.8 474.5L347.1 475.5L346.9 477.5L347.5 479.1L352.5 482.1L356.5 482.6L367.5 481.9L379.5 482.8L386.5 482.5L392.5 481.8L396.5 480.8L399.5 479.6L404.5 476.6L412.5 479.9L421.5 481.9L429.5 482.8L442.5 483.4L470.5 482.7L474.5 481.6L478.2 479.5L480 477.5L480.3 476.5L480.5 475.5L479.6 472.5L474.5 467L467.5 462.3L463.5 460.1L448.5 456.9L433.5 451.9L418.5 445.6L408.9 440.5L405.8 430.5L400.8 419.5L394.7 409.5L388.8 401.5L381.9 393.5L375.5 387.1L364.5 377.3L352.5 368.2L338.5 359.1L338.2 358.5L337.8 349.5L336.8 343.5L333.8 332.5L334.9 328.5L335.2 324.5L334.8 319.5L333.7 314.5L334.1 298.5L333.5 298.1L332.5 298.5L331.5 295.5zM82.5 372L81.6 372.5L82.1 377.5L88.2 425.5L87.5 426L72.5 416.2L68.5 414.2L64.5 413.1L60.5 412.9L56.5 413.2L52.5 414.3L48.5 416.4L44.7 419.5L42.1 422.5L40.2 425.5L39.1 428.5L38.1 433.5L38.2 437.5L39.1 441.5L41.3 446.5L44.2 450.5L46.5 452.6L104.5 491.8L110.5 494.8L114.5 495.6L118.5 495.7L123.5 494.8L129.5 491.9L133.3 488.5L135.8 485.5L137.8 481.5L138.9 477.5L139 474.5L138.9 469.5L127.1 380.5L126.5 380.1L116.5 379.7L103.5 377.8L94.5 375.8zM121.5 8.5L117.5 9.3L111.5 11.3L104.5 15.1L96.6 21.5L90.1 29.5L86.1 37.5L84.2 43.5L83.3 48.5L83.1 58.5L84.1 64.5L86.2 71.5L91.1 80.5L97 87.5L103.5 92.9L110.5 96.8L119.5 99.8L129.5 100.9L139.5 99.8L148.5 96.9L155.5 93L162.5 87.1L165.8 83.5L168.7 79.5L172.9 71.5L174.8 65.5L175.7 60.5L175.9 49.5L174.9 43.5L171.7 34.5L167.6 27.5L162.6 21.5L156.5 16.3L149.5 12.2L140.5 9.1L135.5 8.1L130.5 7.9zM187.5 367.3L176.5 371.9L163.5 375.8L148.5 378.8L137.5 380.1L137 380.5L177.5 417.2L178.3 418.5L176.2 484.5L177.2 488.5L179.1 492.5L183.5 497.8L189.5 501.6L192.5 502.7L197.5 503.4L202.5 502.9L206.5 501.8L212.5 498.6L215.8 495.5L217.8 492.5L219.7 487.5L220.8 473.5L223.2 407.5L222.8 403.5L221.9 400.5L219.9 396.5L218.5 394.7L189.1 367.5L188.5 367.1zM250.5 176.3L248.5 177.1L246 179.5L245.3 180.5L244.2 184.5L245.4 188.5L251.6 198.5L251.9 200.5L243.3 231.5L239 249.5L226.9 257.5L225.2 259.5L224.1 263.5L224.3 265.5L225.1 267.5L226.5 269.5L228.5 270.8L233.5 270.8L239.5 268.7L243.5 273.6L246.5 275.5L248.5 276L250.5 275.7L252.5 274.7L254.6 272.5L255.9 269.5L255.8 265.5L248.3 252.5L261.2 203.5L261.7 202.5L263.5 201.1L273.5 194.9L275.7 191.5L276.1 188.5L275.6 185.5L273.6 182.5L272.5 181.8L270.5 181.2L268.5 181.2L264.5 182.1L261.5 183.5L260.5 183.4L256.5 178.3L252.5 176.3zM264.5 219.2L257.3 244.5L257.1 245.5L257.5 246.8L262.5 245.9L266.5 243.9L269.9 240.5L271.9 236.5L272.6 231.5L271.6 226.5L268.5 221.9L265.5 219.3zM310.2 450.5L310.5 449.9L311.5 449.6L312.7 453.5L313.2 458.5L312.9 464.5L310.9 469.5L308.5 471.6L306.5 472.2L305.1 469.5L305 466.5L306.1 463.5L310 459.5L310.4 457.5z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h1M20 14v1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 4.5c-4.7 0-8.5 3-8.5 7 0 2.1 1.1 4 2.8 5.3L5.5 20.5l4-1.9c.8.15 1.6.2 2.5.2 4.7 0 8.5-3.1 8.5-7.3s-3.8-7-8.5-7z"/><path d="M8.5 11.7h.01M12 11.7h.01M15.5 11.7h.01"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 11.5V20h13v-8.5"/><path d="M10 20v-4.5h4V20"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-8.5" stroke-width="2.6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+</defs></svg>
+
+<header class="top">
   <div class="wrap">
-    <a class="wordmark" href="#" aria-label="Zoomies">Z<span class="oo" aria-hidden="true"><i></i><i></i></span>mies</a>
-    <nav aria-label="Үндсэн цэс">
-      <a href="#features">Боломжууд</a>
-      <a href="#how">Хэрхэн эхлэх вэ</a>
-      <a href="#faq">Түгээмэл асуулт</a>
-    </nav>
-    <a class="pill" href="#download">Эхлэх</a>
+    <div class="bar" id="bar">
+      <a class="wordmark" href="#" aria-label="Zoomies">Z<span class="oo" aria-hidden="true"><i></i><i></i></span>mies</a>
+      <nav id="menu" aria-label="Үндсэн цэс">
+        <a href="#how">Хэрхэн эхлэх вэ</a>
+        <a href="#features">Боломжууд</a>
+        <a href="#faq">Түгээмэл асуулт</a>
+        <a class="only-small" href="mailto:zoomiesapp55@gmail.com">Холбоо барих</a>
+        <a class="only-small" href="#download">Апп татах</a>
+      </nav>
+      <div class="acts"><a class="ghost" href="mailto:zoomiesapp55@gmail.com">Холбоо барих</a><a class="btn" href="#download">Апп татах</a></div>
+      <button class="burger" id="burger" type="button" aria-label="Цэс" aria-expanded="false" aria-controls="menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+    </div>
   </div>
 </header>
 
 <main>
-  <!-- hero -->
   <section class="hero">
     <div class="wrap">
-      <div>
-        <h1>Тэжээвэр амьтны тань арчилгаа <em>нэг дор</em></h1>
-        <p class="lead">Хооллолт, салхилуулалт, вакциныг нь тэмдэглэж, малын эмчид цаг авч, хэрэгтэй бүхнийг нь захиалаарай. Бүгд Zoomies апп дотор бий.</p>
-        <div class="stores" data-stores></div>
-        <p class="fine">Үнэгүй. iPhone, Android утас, компьютер дээр ажиллана.</p>
-      </div>
+      <h1>Тэжээвэр амьтны тань арчилгаа <span>нэг дор. Үнэгүй.</span></h1>
+      <a class="btn" href="#download">Апп татах</a>
       <div class="stage">
-        <div class="phone back"><img src="assets/app-profile.jpg" alt="Амьтны профайл: зураг, нас, жин, өнөөдрийн хооллолт" width="780" height="1688"></div>
-        <div class="phone front"><img src="assets/app-welcome.jpg" alt="Zoomies аппын эхний дэлгэц" width="780" height="1688" fetchpriority="high"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- features -->
-  <section id="features" style="padding-top:32px">
-    <div class="wrap">
-      <div class="head rv">
-        <h2>Амьтандаа хэрэгтэй бүхнийг нэг аппаас</h2>
-        <p class="lead">Тэмдэглэл хөтлөх, эмнэлэг хайх, хоол захиалах бүрдээ өөр өөр газар хандах шаардлагагүй.</p>
-      </div>
-      <div class="grid">
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></span><h3>Эрүүл мэндийн хөтлөл</h3><p>Хооллолт, салхилуулалт, эм, вакциныг нь өдөр бүр тэмдэглэж, өөрчлөлтийг нь графикаар харна.</p></article>
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11h17a8.5 7 0 0 1-17 0z"/><path d="M8 7.5c0-1 1-1 1-2M12 7.5c0-1 1-1 1-2M16 7.5c0-1 1-1 1-2"/></svg></span><h3>Хоолны сануулга</h3><p>Өдөрт хэр их иддэгээс нь тооцож, хоол нь дуусахаас 5 хоногийн өмнө танд сануулна.</p></article>
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span><h3>Малын эмчийн цаг</h3><p>Эмнэлэг, эмч, өөрт тохирох цагаа сонгоод захиална. Цаг баталгаажмагц мэдэгдэл ирнэ.</p></article>
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h1M20 14v1"/></svg></span><h3>QR хүзүүвч</h3><p>Амьтан тань төөрвөл олсон хүн хүзүүвчийг нь утсаараа уншуулж, танд шууд мэдэгдэнэ.</p></article>
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5c-4.7 0-8.5 3-8.5 7 0 2.1 1.1 4 2.8 5.3L5.5 20.5l4-1.9c.8.15 1.6.2 2.5.2 4.7 0 8.5-3.1 8.5-7.3s-3.8-7-8.5-7z"/><path d="M8.5 11.7h.01M12 11.7h.01M15.5 11.7h.01"/></svg></span><h3>Найзууд, чат</h3><p>Амьтдаа найз болгож, эзэдтэй нь чатална. Зураг, дуут мессеж илгээж, видео дуудлага хийнэ.</p></article>
-        <article class="card rv"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 11.5V20h13v-8.5"/><path d="M10 20v-4.5h4V20"/></svg></span><h3>Дэлгүүр, бонус од</h3><p>Хоол, хэрэгслээ аппаас захиалж, гэртээ хүргүүлнэ. Бонус од цуглуулж, хөнгөлөлт авна.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <!-- showcases -->
-  <section class="show">
-    <div class="wrap">
-      <div class="text rv">
-        <span class="eyebrow">Хоолны нөөц</span>
-        <h2>Хоол нь хэзээ дуусахыг урьдчилж мэдээрэй</h2>
-        <p class="lead">Уутны хэмжээ, нээсэн өдрийг нь нэг удаа оруулна. Хэд хоног хүрэхийг Zoomies өдөр тутмын хооллолтоос нь тооцоолж харуулна.</p>
-        <ul class="ticks"><li>Дуусахаас 5 хоногийн өмнө сануулна</li><li>Ижил хоолыг нэг товчоор дахин захиална</li><li>Хүргүүлэх хаяг тань хадгалагдсан байна</li></ul>
-      </div>
-      <div class="panel sky rv"><div class="phone"><img src="assets/app-food.jpg" alt="Хоолны нөөц хэд хоног хүрэхийг харуулсан дэлгэц" width="780" height="1688" loading="lazy"></div></div>
-    </div>
-  </section>
-  <section class="show flip">
-    <div class="wrap">
-      <div class="text rv">
-        <span class="eyebrow">Малын эмч</span>
-        <h2>Малын эмчид утсаар залгалгүй цаг аваарай</h2>
-        <p class="lead">Эмнэлгээ хайж олоод, сул цагуудаас нь өөрт тохирохыг сонгоно.</p>
-        <ul class="ticks"><li>Эмнэлэг, эмч, өдөр, цагаа сонгоно</li><li>Цаг баталгаажмагц мэдэгдэл ирнэ</li><li>Цагаас тань нэг өдрийн өмнө сануулна</li></ul>
-      </div>
-      <div class="panel rv"><div class="phone"><img src="assets/app-vet.jpg" alt="Малын эмнэлгүүдийн жагсаалт" width="780" height="1688" loading="lazy"></div></div>
-    </div>
-  </section>
-  <section class="show">
-    <div class="wrap">
-      <div class="text rv">
-        <span class="eyebrow">QR хүзүүвч</span>
-        <h2>Төөрсөн амьтнаа олоход тусална</h2>
-        <p class="lead">Амьтан бүр өөрийн QR кодтой. Кодыг нь хэвлээд хүзүүвчинд нь зүүхэд л болно.</p>
-        <ul class="ticks"><li>Олсон хүн ямар ч апп суулгахгүйгээр уншуулна</li><li>Бичсэн мессеж, илгээсэн байршил нь танд шууд ирнэ</li><li>Хаяг, имэйл тань хэнд ч харагдахгүй</li></ul>
-      </div>
-      <div class="panel sky rv"><div class="phone"><img src="assets/app-qr.jpg" alt="Амьтны QR код, төөрсөн гэж тэмдэглэх товч" width="780" height="1688" loading="lazy"></div></div>
-    </div>
-  </section>
-  <section class="show flip">
-    <div class="wrap">
-      <div class="text rv">
-        <span class="eyebrow">Найзууд, чат</span>
-        <h2>Амьтад нь найзууд, эзэд нь танилууд</h2>
-        <p class="lead">Танил амьтдаа найзаар нэмээд, эзэдтэй нь чатлаарай. Хамт салхинд гарах цагаа ч эндээс тохирч болно.</p>
-        <ul class="ticks"><li>Зураг, бичлэг, дуут мессеж илгээнэ</li><li>Дуут болон видео дуудлага хийнэ</li><li>24 цаг харагдах төлөв оруулна</li></ul>
-      </div>
-      <div class="panel deep rv"><div class="phone"><img src="assets/app-chat.jpg" alt="Хоёр амьтны эздийн чат" width="780" height="1688" loading="lazy"></div></div>
-    </div>
-  </section>
-  <section class="show">
-    <div class="wrap">
-      <div class="text rv">
-        <span class="eyebrow">Үрчлэлт</span>
-        <h2>Шинэ гэр хайж буй амьтадтай танилцаарай</h2>
-        <p class="lead">Асрамжийн газрууд үрчлүүлэх амьтдаа аппад оруулдаг. Та танилцаад, үрчлэх хүсэлтээ шууд илгээнэ.</p>
-        <ul class="ticks"><li>Нас, хүйс, вакцин, ариутгалын мэдээлэлтэй</li><li>Асрамжийн газрын утас, байршлыг харна</li><li>Хүсэлтийн хариу аппад ирнэ</li></ul>
-      </div>
-      <div class="panel sky rv"><div class="phone"><img src="assets/app-adopt.jpg" alt="Үрчлүүлэх амьтдын жагсаалт" width="780" height="1688" loading="lazy"></div></div>
-    </div>
-  </section>
-
-  <!-- how to start -->
-  <section id="how">
-    <div class="wrap">
-      <div class="head rv"><h2>Гурван алхмаар эхэлнэ</h2></div>
-      <ol class="steps">
-        <li class="step rv"><b>Бүртгүүлнэ</b><p>Имэйл эсвэл Google хаягаараа хэдхэн минутад бүртгүүлнэ.</p></li>
-        <li class="step rv"><b>Амьтнаа нэмнэ</b><p>Нэр, төрөл, зургийг нь оруулахад амьтан тань өөрийн профайлтай болно.</p></li>
-        <li class="step rv"><b>Өдөр бүр хөтөлнө</b><p>Хооллолт, салхилуулалтыг нь тэмдэглээрэй. Хоол, вакцин, эмчийн цагийг Zoomies сануулна.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- open the app -->
-  <section class="dl" id="download">
-    <div class="wrap">
-      <div class="box rv">
-        <div>
-          <h2>Zoomies-ийг үнэгүй ашиглаарай</h2>
-          <p class="lead">Одоо вэбээр шууд нээгээд ашиглаж болно. App Store, Google Play дээр тун удахгүй гарна. Эхний захиалга тань 10% хямд.</p>
-          <div class="stores" data-stores></div>
-          <div class="install">
-            <div><b>iPhone дээр суулгах</b>Safari-аар нээгээд «Share» товчийг дарж, «Add to Home Screen»-ийг сонгоно.</div>
-            <div><b>Android дээр суулгах</b>Chrome-оор нээгээд ⋮ цэснээс «Install app» эсвэл «Add to Home screen»-ийг сонгоно.</div>
-          </div>
+        <div class="phone r"><img src="assets/app-profile.jpg" alt="Амьтны профайл: зураг, нас, жин, өнөөдрийн хооллолт" width="780" height="1688" fetchpriority="high"></div>
+        <div class="shot s1"><img src="assets/photo-dog.jpg" alt="Зүлгэн дээр хэвтэж буй нохой" width="560" height="373"></div>
+        <img class="appicon" src="../icons/icon-192.png" alt="" width="192" height="192">
+        <div class="shot s2"><img src="assets/photo-puppy.png" alt="Сууж буй гөлөг" width="320" height="338"></div>
+        <div class="visit float" aria-hidden="true">
+          <div>Эмчийн цаг <b>14:00</b></div>
+          <div>Төлөв <span class="ok">Баталгаажсан</span></div>
+          <div>Үйлчилгээ <b>Вакцин</b></div>
         </div>
-        <div class="qr" id="qr"><small>Утасныхаа камераар уншуулж нээгээрэй</small></div>
+        <div class="logs" aria-hidden="true">
+          <div class="log float"><span class="ico"><svg class="ic"><use href="#i-bowl"/></svg></span><span><b>Хооллолт</b><small>Өглөө 08:00</small></span><strong>300 гр</strong></div>
+          <div class="log float"><span class="ico"><svg class="ic"><use href="#i-walk"/></svg></span><span><b>Салхилуулалт</b><small>Орой 18:30</small></span><strong>40 мин</strong></div>
+        </div>
+        <div class="soon" data-soon></div>
       </div>
     </div>
   </section>
 
-  <!-- questions -->
-  <section id="faq" style="padding-top:8px">
-    <div class="wrap faq">
-      <div class="head rv" style="margin-bottom:28px"><h2>Түгээмэл асуулт</h2></div>
-      <details class="rv"><summary>Zoomies үнэгүй юу?</summary><p>Тийм. Аппыг ашиглахад төлбөргүй. Дэлгүүрээс бараа захиалбал зөвхөн захиалгынхаа төлбөрийг төлнө.</p></details>
-      <details class="rv"><summary>Ямар төхөөрөмж дээр ажиллах вэ?</summary><p>iPhone, Android утас, компьютер дээр ажиллана. Утасныхаа нүүр дэлгэцэд нэмбэл бусад апптай адилхан нээгдэнэ.</p></details>
-      <details class="rv"><summary>Миний мэдээллийг хэн харах вэ?</summary><p>Эрүүл мэндийн хөтлөл, тэмдэглэл, имэйлийг тань зөвхөн та өөрөө харна. QR кодыг уншуулсан хүнд утасны дугаар тань зөвхөн таны зөвшөөрлөөр харагдана. Дэлгэрэнгүйг <a href="../privacy.html">нууцлалын бодлогоос</a> уншаарай.</p></details>
-      <details class="rv"><summary>Бүртгэлээ устгаж болох уу?</summary><p>Болно. Апп дотроос хүссэн үедээ бүртгэлээ бүрмөсөн устгана.</p></details>
-      <details class="rv"><summary>Малын эмнэлэг, асрамжийн газар хэрхэн нэгдэх вэ?</summary><p>Аппад бүртгүүлэхдээ «Байгууллага»-ыг сонгож, мэдээллээ оруулна. Бид хянаж баталгаажуулсны дараа танай хуудас нээгдэнэ. Асуух зүйл байвал <a href="mailto:zoomiesapp55@gmail.com">zoomiesapp55@gmail.com</a> хаягаар бичээрэй.</p></details>
+  <section class="how" id="how">
+    <canvas class="paws" id="paws" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <h2 class="rv"><span>Хэрхэн</span> эхлэх вэ?</h2>
+      <div class="flow rv" id="flow">
+        <div class="phone r">
+          <img src="assets/app-welcome.jpg" alt="Zoomies аппын эхний дэлгэц" width="780" height="1688" loading="lazy">
+          <img class="on" src="assets/app-profile.jpg" alt="Амьтны профайл" width="780" height="1688" loading="lazy">
+          <img src="assets/app-health.jpg" alt="Хооллолт, салхилуулалт, эм, вакцины хөтлөл" width="780" height="1688" loading="lazy">
+        </div>
+        <button class="step st1" type="button" aria-pressed="false"><small>1-Р АЛХАМ</small><b>Бүртгүүлнэ</b><span class="more"><span>Имэйл эсвэл Google хаягаараа хэдхэн минутад бүртгүүлнэ.</span></span></button>
+        <button class="step st2" type="button" aria-pressed="true"><small>2-Р АЛХАМ</small><b>Амьтнаа нэмнэ</b><span class="more"><span>Нэр, төрөл, зургийг нь оруулахад амьтан тань өөрийн профайлтай болно. Хэдэн ч амьтан нэмж болно.</span></span></button>
+        <button class="step st3" type="button" aria-pressed="false"><small>3-Р АЛХАМ</small><b>Өдөр бүр хөтөлнө</b><span class="more"><span>Хооллолт, салхилуулалтыг нь тэмдэглээрэй. Хоол, вакцин, эмчийн цагийг Zoomies сануулна.</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="gives" id="features">
+    <div class="wrap">
+      <h2 class="rv">Гол <span>боломжууд</span></h2>
+      <div class="bento">
+        <article class="box low rv">
+          <div class="t t1" aria-hidden="true"><i><svg class="ic"><use href="#i-bowl"/></svg></i><span>Хооллолт<b>590 гр</b></span></div>
+          <div class="t t2" aria-hidden="true"><i><svg class="ic"><use href="#i-walk"/></svg></i><span>Салхинд<b>40 мин</b></span></div>
+          <div class="txt"><h3>Эрүүл мэндийн хөтлөл</h3><p>Хооллолт, салхилуулалт, эм, вакциныг нь тэмдэглэж, өөрчлөлтийг нь графикаар харна.</p></div>
+        </article>
+        <article class="box rv">
+          <div class="txt"><h3>Малын эмчийн цаг</h3><p>Эмнэлэг, эмч, сул цагаа сонгоод утсаар залгалгүй захиална.</p></div>
+          <div class="card c1" aria-hidden="true"></div>
+          <div class="card c2" aria-hidden="true"><em>Баталгаажсан</em><span><b>Хоггий · Вакцин</b>Маргааш 14:00</span></div>
+        </article>
+        <article class="box rv">
+          <div class="txt"><h3>QR хүзүүвч</h3><p>Төөрсөн амьтныг тань олсон хүн кодыг нь уншуулж, танд мэдэгдэнэ.</p></div>
+          <div class="found float" aria-hidden="true"><i><svg class="ic"><use href="#i-pin"/></svg></i><b>Олдлоо!</b>Байршил ирлээ</div>
+          <div class="phone"><img src="assets/app-qr.jpg" alt="Амьтны QR код" width="780" height="1688" loading="lazy"></div>
+        </article>
+        <article class="box wide rv">
+          <div class="txt"><h3>Дэлгүүр, бонус од</h3><p>Хоол, хэрэгслээ захиалж гэртээ хүргүүлээд, бонус одоор хөнгөлөлт аваарай.</p></div>
+          <span class="sq q1" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span><span class="sq q2" aria-hidden="true"><svg class="ic"><use href="#i-shop"/></svg></span>
+          <div class="buy float" aria-hidden="true">
+            <div><span class="ico"><svg class="ic"><use href="#i-bowl"/></svg></span><b>Хуурай хоол</b><strong>3 кг</strong></div>
+            <div><span class="ico"><svg class="ic"><use href="#i-heart"/></svg></span><b>Амттан</b><strong>2 ш</strong></div>
+            <div><span class="ico"><svg class="ic"><use href="#i-qr"/></svg></span><b>QR хүзүүвч</b><strong>1 ш</strong></div>
+          </div>
+        </article>
+        <article class="box wide dark rv">
+          <div class="txt"><h3>Найзууд, чат, дуудлага</h3><p>Амьтдаа найз болгож, эзэдтэй нь чатлан, видео дуудлага хийгээрэй.</p></div>
+          <div class="phone"><img src="assets/app-chat.jpg" alt="Хоёр амьтны эздийн чат" width="780" height="1688" loading="lazy"></div>
+          <span class="bubble two" aria-hidden="true">Хамт салхинд гарах уу?</span><span class="bubble" aria-hidden="true">Тэгье! 5 цагт уулзъя 😊</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="when" id="when">
+    <div class="wrap">
+      <h2 class="rv">Ийм үед <span>Zoomies тусална</span></h2>
+    </div>
+      <ul class="rail rv" id="rail" tabindex="0" aria-label="Zoomies тусалдаг үеүд">
+        <li><span class="ico"><svg class="ic"><use href="#i-bowl"/></svg></span><h3>Хоол нь дуусах дөхөхөд</h3><p>Өдөр тутмын хооллолтоос нь хоол хэд хоног хүрэхийг тооцоолно. Дуусахаас 5 хоногийн өмнө сануулж, ижил хоолыг нэг товчоор дахин захиалах боломж өгнө.</p></li>
+        <li><span class="ico"><svg class="ic"><use href="#i-pin"/></svg></span><h3>Амьтан тань төөрөхөд</h3><p>Олсон хүн апп суулгахгүйгээр QR кодыг нь уншуулна. Мессеж, байршил нь танд шууд ирнэ.</p></li>
+        <li><span class="ico"><svg class="ic"><use href="#i-cal"/></svg></span><h3>Эмчид үзүүлэх болоход</h3><p>Ойролцоох эмнэлгээ олж, өдөр, цагаа сонгоно. Баталгаажмагц мэдэгдэл ирж, цагаас тань нэг өдрийн өмнө сануулна.</p></li>
+        <li><span class="ico"><svg class="ic"><use href="#i-heart"/></svg></span><h3>Амьтан үрчлэхийг хүсэхэд</h3><p>Асрамжийн газруудын амьтадтай танилцаж, нас, хүйс, вакцины мэдээллийг нь үзээд хүсэлтээ шууд илгээнэ.</p></li>
+        <li><span class="ico"><svg class="ic"><use href="#i-chat"/></svg></span><h3>Хамт салхилах найз хайхад</h3><p>Танил амьтдаа найзаар нэмж, эзэдтэй нь зураг, дуут мессеж солилцоно.</p></li>
+      </ul>
+    <div class="wrap"><div class="track" aria-hidden="true"><i id="thumb"></i></div></div>
+  </section>
+
+  <section class="safe">
+    <div class="wrap">
+      <div class="pic rv">
+        <div class="shot"><img src="assets/photo-pets.jpg" alt="Нохой, муур, туулай, тоть зэрэг тэжээвэр амьтад" width="1050" height="720" loading="lazy"></div>
+        <div class="float" aria-hidden="true"><i><svg class="ic"><use href="#i-ok"/></svg></i><b>Хамгаалагдсан</b>Зөвхөн танд харагдана</div>
+      </div>
+      <div class="rv">
+        <h2>Таны мэдээлэл <span>найдвартай хадгалагдана</span></h2>
+        <p>Эрүүл мэндийн хөтлөл, тэмдэглэл, имэйлийг тань зөвхөн та өөрөө харна. Мэдээллийг тань бид хэнд ч зарахгүй, зар сурталчилгаанд ашиглахгүй.</p>
+        <p><a href="../privacy.html">Нууцлалын бодлого унших</a></p>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="loop-name" id="loop-name" hidden>Хамтран ажилладаг байгууллагууд</h2>
+  <div class="loop" id="loop"><div class="belt">
+      <ul aria-label="Zoomies аппад байгаа боломжууд">
+        <li><i><svg class="ic"><use href="#i-bowl"/></svg></i>Хооллолт</li>
+        <li><i><svg class="ic"><use href="#i-walk"/></svg></i>Салхилуулалт</li>
+        <li><i><svg class="ic"><use href="#i-cal"/></svg></i>Эмчийн цаг</li>
+        <li><i><svg class="ic"><use href="#i-qr"/></svg></i>QR хүзүүвч</li>
+        <li><i><svg class="ic"><use href="#i-shop"/></svg></i>Дэлгүүр</li>
+        <li><i><svg class="ic"><use href="#i-star"/></svg></i>Бонус од</li>
+        <li><i><svg class="ic"><use href="#i-heart"/></svg></i>Үрчлэлт</li>
+        <li><i><svg class="ic"><use href="#i-chat"/></svg></i>Чат, дуудлага</li>
+      </ul>
+  </div></div>
+
+  <section class="faq" id="faq">
+    <div class="wrap">
+      <h2 class="rv">Түгээмэл <span>асуулт</span></h2>
+      <div class="rv">
+        <details open><summary>Zoomies үнэгүй юу?</summary><p>Тийм. Аппыг ашиглахад төлбөргүй. Дэлгүүрээс бараа захиалбал зөвхөн захиалгынхаа төлбөрийг төлнө.</p></details>
+        <details><summary>Аппыг хаанаас татах вэ?</summary><p data-where>iPhone утсанд App Store, Android утсанд Google Play дээр тун удахгүй гарна.</p></details>
+        <details><summary>Утасны дугаар минь бусдад харагдах уу?</summary><p>QR кодыг уншуулсан хүнд утасны дугаар тань зөвхөн таны зөвшөөрлөөр харагдана. Хаяг, имэйл тань хэзээ ч харагдахгүй.</p></details>
+        <details><summary>Бүртгэлээ устгаж болох уу?</summary><p>Болно. Апп дотроос хүссэн үедээ бүртгэлээ бүрмөсөн устгана.</p></details>
+        <details><summary>Малын эмнэлэг, асрамжийн газар хэрхэн нэгдэх вэ?</summary><p>Аппад бүртгүүлэхдээ «Байгууллага»-ыг сонгож, мэдээллээ оруулна. Бид хянаж баталгаажуулсны дараа танай хуудас нээгдэнэ. Асуух зүйл байвал <a href="mailto:zoomiesapp55@gmail.com">zoomiesapp55@gmail.com</a> хаягаар бичээрэй.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="get" id="download">
+    <div class="big" aria-hidden="true"><span>zoomies</span></div>
+    <div class="wrap">
+      <div class="txt">
+        <b>Эхний захиалга тань 10% хямд</b>
+        <h2>Амьтнаа арчлах хялбар арга</h2>
+        <p data-lead>App Store, Google Play дээр тун удахгүй гарна.</p>
+        <div class="stores" data-stores></div>
+      </div>
+      <div class="phone r"><img src="assets/app-food.jpg" alt="Хоолны нөөц хэд хоног хүрэхийг харуулсан дэлгэц" width="780" height="1688" loading="lazy"></div>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <a class="wordmark" href="#" aria-label="Zoomies">Z<span class="oo" aria-hidden="true"><i></i><i></i></span>mies</a>
-    <nav aria-label="Доод цэс">
-      <a href="../">Апп нээх</a>
-      <a href="../privacy.html">Нууцлалын бодлого</a>
-      <a href="mailto:zoomiesapp55@gmail.com">Холбоо барих</a>
-    </nav>
-    <small>© 2026 Zoomies. Тэжээвэр амьтдад зориулсан апп.</small>
+    <div class="foot">
+      <div><a class="wordmark" href="#" aria-label="Zoomies">Z<span class="oo" aria-hidden="true"><i></i><i></i></span>mies</a><p>Тэжээвэр амьтдад зориулсан апп.</p></div>
+      <ul><li><a href="../privacy.html">Нууцлалын бодлого</a></li><li><a href="mailto:zoomiesapp55@gmail.com">Холбоо барих</a></li></ul>
+      <ul><li><a href="#how">Хэрхэн эхлэх вэ</a></li><li><a href="#features">Боломжууд</a></li><li><a href="#faq">Түгээмэл асуулт</a></li></ul>
+    </div>
+    <div class="end"><span>© 2027 Zoomies</span><span>Бүх эрх хуулиар хамгаалагдсан.</span></div>
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script>
 (() => {
-  /* Store links: fill these in once the app is published in the stores. Until then the badge shows "Тун удахгүй"
-     and is not a link, so nobody is sent to a page that does not exist. */
-  const STORE = { play:'', appstore:'' };
-  const APP = new URL('../', location.href).href; // the web app (installable from the browser)
-  const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  const badge = (url, img, name) => url
-    ? `<a class="badge" href="${url}" target="_blank" rel="noopener"><img src="assets/${img}" alt="${name}" width="185" height="54"></a>`
-    : `<span class="badge soon" role="img" aria-label="${name}, тун удахгүй"><img src="assets/${img}" alt="" width="185" height="54"><span class="tag">Тун удахгүй</span></span>`;
-  document.querySelectorAll('[data-stores]').forEach(el => {
-    el.innerHTML = badge(STORE.appstore, 'badge-app-store.png', 'App Store-оос татах') + badge(STORE.play, 'badge-google-play.png', 'Google Play-ээс татах')
-      + `<a class="weblink" href="${APP}">Вэбээр нээх ${arrow}</a>`;
+  /* Store links: fill these in once the app is published in the stores. Until then the badges say "Тун удахгүй"
+     and are not links, so nobody is sent to a page that does not exist. */
+  const STORE = { appstore:'', play:'' };
+  /* The organisations Zoomies works with: put each logo in assets/partners/ and add a line here, for example
+     { name:'Байгууллагын нэр', logo:'ner.png', site:'https://...' },   (site may be left out)
+     While the list is empty, the line above the questions shows what the app has. */
+  const PARTNERS = [
+  ];
+  const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
+  const shops = [['appstore', 'App Store', 'badge-app-store.png', 'App Store-оос татах'], ['play', 'Google Play', 'badge-google-play.png', 'Google Play-ээс татах']];
+  const live = shops.filter(s => STORE[s[0]]);
+  $('[data-stores]').innerHTML = shops.map(([k, n, img, t]) => STORE[k]
+    ? `<a class="badge" href="${STORE[k]}" target="_blank" rel="noopener"><img src="assets/${img}" alt="${t}" width="185" height="54"></a>`
+    : `<span class="badge" role="img" aria-label="${n}, тун удахгүй"><img src="assets/${img}" alt="" width="185" height="54"><span class="tag">Тун удахгүй</span></span>`).join('');
+  $('[data-soon]').innerHTML = `<b>${live.length ? 'Эндээс татна' : 'Тун удахгүй'}</b><div class="chips">${(live.length ? live : shops).map(([k, n]) => STORE[k] ? `<a class="chip" href="${STORE[k]}" target="_blank" rel="noopener">${n}</a>` : `<span class="chip">${n}</span>`).join('')}</div>`;
+  if (live.length) {
+    const names = live.map(s => s[1]).join(', '), rest = shops.filter(s => !STORE[s[0]]).map(s => s[1]);
+    const text = `${names} дээрээс үнэгүй татаарай.` + (rest.length ? ` ${rest.join(', ')} дээр тун удахгүй гарна.` : '');
+    $('[data-lead]').textContent = $('[data-where]').textContent = text;
+  }
+
+  // the menu on a phone
+  const bar = $('#bar'), burger = $('#burger');
+  const menu = on => { bar.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); };
+  burger.addEventListener('click', () => menu(!bar.classList.contains('open')));
+  all('#menu a').forEach(a => a.addEventListener('click', () => menu(false)));
+  addEventListener('keydown', e => e.key === 'Escape' && menu(false));
+  document.addEventListener('click', e => bar.contains(e.target) || menu(false));
+
+  // the light round the download buttons: eight strokes with one head make a tail that fades; the mouse sends it on one quick lap
+  all('.btn').forEach(b => {
+    const tail = [30, 26, 22, 18, 14, 10, 6, 2];
+    b.insertAdjacentHTML('beforeend', `<svg class="orbit" aria-hidden="true">${tail.map((l, i) => `<rect pathLength="100" style="--l:${l}px;opacity:${(.14 + i * .07).toFixed(2)}"/>`).join('')}</svg>`);
+    const runs = () => b.querySelector('.orbit').getAnimations?.({ subtree:true }) || [];
+    let lap = 0;
+    b.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || lap) return;
+      runs().forEach(a => a.updatePlaybackRate(4));
+      lap = setTimeout(() => { lap = 0; runs().forEach(a => a.updatePlaybackRate(1)); }, 1000);
+    });
+    b.addEventListener('click', () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
+    b.addEventListener('animationend', e => e.animationName === 'pulse' && b.classList.remove('pulse'));
   });
-  // QR to the app for visitors on a computer
-  try { const q = qrcode(0, 'M'); q.addData(APP); q.make(); document.getElementById('qr').insertAdjacentHTML('afterbegin', q.createSvgTag({ cellSize:4, margin:0, scalable:true, alt:'Zoomies аппын QR код' })); } catch (_) { document.getElementById('qr').remove(); }
-  // header line once the page scrolls; sections fade in as they arrive
-  const top = document.getElementById('top');
-  addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive:true });
+
+  // the three steps: the chosen one opens and its screen shows in the phone
+  const steps = all('.step'), screens = all('#flow .phone img');
+  const pick = i => { steps.forEach((s, k) => s.setAttribute('aria-pressed', k === i)); screens.forEach((s, k) => s.classList.toggle('on', k === i)); };
+  steps.forEach((s, i) => { s.addEventListener('click', () => pick(i)); s.addEventListener('pointerenter', e => e.pointerType === 'mouse' && pick(i)); });
+
+  // paws behind the three steps: they fall very slowly, swell near the mouse, and a press sends a wave through them
+  const how = $('#how'), sky = $('#paws'), ink = sky.getContext('2d');
+  if (ink) {
+    const LANE = 105, GAP = 200, REACH = 150, WAVE = 3000, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    // one paw, drawn once: a pad and four toes
+    const paw = document.createElement('canvas'); paw.width = paw.height = 96;
+    const p = paw.getContext('2d'); p.scale(.96, .96); p.fillStyle = '#899DFE';
+    for (const [x, y, a, b, r] of [[17, 46, 9, 12.5, -.45], [37, 24, 10, 14, -.12], [63, 24, 10, 14, .12], [83, 46, 9, 12.5, .45]]) { p.beginPath(); p.ellipse(x, y, a, b, r, 0, 7); p.fill(); }
+    p.beginPath(); p.moveTo(50, 46); p.bezierCurveTo(65, 46, 78, 64, 77, 77); p.bezierCurveTo(76, 90, 61, 88, 50, 86); p.bezierCurveTo(39, 88, 24, 90, 23, 77); p.bezierCurveTo(22, 64, 35, 46, 50, 46); p.fill();
+
+    let paws = [], span = 0, waves = [], w = 0, h = 0, mx = 0, my = 0, near = 0, over = false, t = 0, then = 0, frame = 0, dpr = 1;
+    const draw = now => {
+      const dt = calm.matches ? 0 : Math.min(now - then, 50) / 1000; then = now;
+      t += dt; near += ((over ? 1 : 0) - near) * (1 - Math.exp(-dt / .14));
+      waves = waves.filter(v => now - v.at < WAVE);
+      ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, w, h);
+      for (const d of paws) {
+        d.y += d.v * dt; if (d.y > span - 40) d.y -= span;
+        if (d.y > h + 40) continue;
+        const x = d.x + Math.sin(t * .35 + d.p) * 5;
+        let pull = near * Math.max(0, 1 - Math.hypot(x - mx, d.y - my) / REACH), wave = 0;
+        for (const v of waves) {
+          const age = Math.max(0, now - v.at) / WAVE, off = Math.abs(Math.hypot(x - v.x, d.y - v.y) - age * 300);
+          if (off < 60) wave += (1 - age) * 1.4 * (1 - off / 60);
+        }
+        pull = Math.min(pull + wave, 1.4);
+        const size = dpr * (1 + pull * .45), turn = d.r + Math.sin(t * .25 + d.p) * .12, c = Math.cos(turn) * size, s = Math.sin(turn) * size;
+        ink.globalAlpha = .13 + pull * .2;
+        ink.setTransform(c, s, -s, c, x * dpr, d.y * dpr); ink.drawImage(paw, -d.s / 2, -d.s / 2, d.s, d.s);
+      }
+    };
+    const run = now => { draw(now); frame = requestAnimationFrame(run); };
+    const play = on => { cancelAnimationFrame(frame); frame = 0; if (on && !calm.matches) { then = performance.now(); frame = requestAnimationFrame(run); } };
+    const fit = () => {
+      const old = w; dpr = Math.min(devicePixelRatio || 1, 2); w = how.clientWidth; h = how.clientHeight;
+      sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+      if (w !== old || h + 80 > span) { // lanes of paws, each lane at its own pace, so they never bunch up; some room is kept for a step that opens
+        const lanes = Math.max(1, Math.round(w / LANE)), rows = Math.ceil((h + 360) / GAP), any = (a, b) => a + Math.random() * (b - a);
+        span = rows * GAP; paws = [];
+        for (let i = 0; i < lanes; i++) {
+          const v = any(9, 15), from = any(0, GAP);
+          for (let k = 0; k < rows; k++) paws.push({ x:(i + .5) * w / lanes + any(-26, 26), y:k * GAP + from + any(-45, 45) - 40, v, s:any(15, 27), r:any(-.6, .6), p:any(0, 6.28) });
+        }
+      }
+      draw(performance.now());
+    };
+    const at = e => { const r = how.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    how.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { [mx, my] = at(e); over = true; } });
+    how.addEventListener('pointerleave', () => over = false);
+    how.addEventListener('pointerdown', e => { if (calm.matches) return; const [x, y] = at(e); waves.push({ x, y, at:performance.now() }); });
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(how); else addEventListener('resize', fit);
+    fit();
+    // it only moves while it can be seen
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => play(es[es.length - 1].isIntersecting)).observe(how); else play(true);
+  }
+
+  // the sliding row: it follows the mouse from side to side (a finger swipes it), and the line under it shows how far it is
+  const rail = $('#rail'), thumb = $('#thumb');
+  const room = () => rail.scrollWidth - rail.clientWidth;
+  const line = () => {
+    const part = rail.clientWidth / rail.scrollWidth, at = room() > 0 ? rail.scrollLeft / room() : 0;
+    thumb.style.width = part * 100 + '%'; thumb.style.transform = `translateX(${at * (1 / part - 1) * 100}%)`;
+  };
+  let goal = 0, pos = 0, last = 0, going = false;
+  const glide = now => {
+    pos += (goal - pos) * (1 - Math.exp(-Math.min(now - last, 50) / 260)); last = now;
+    if (Math.abs(goal - pos) < .5) { pos = goal; going = false; }
+    rail.scrollLeft = pos;
+    if (going) requestAnimationFrame(glide);
+  };
+  rail.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const edge = innerWidth * .18; // the ends are reached a little before the edges of the window
+    goal = Math.min(1, Math.max(0, (e.clientX - edge) / (innerWidth - 2 * edge))) * room();
+    if (!going) { going = true; pos = rail.scrollLeft; last = performance.now(); requestAnimationFrame(glide); }
+  });
+  rail.addEventListener('wheel', () => going = false, { passive:true }); // a sideways wheel or touchpad takes over
+  rail.addEventListener('scroll', line, { passive:true }); addEventListener('resize', line); line();
+
+  // the endless line above the questions: copies of the list fill the window and it runs 50 px a second. It waits under the
+  // mouse and follows it from side to side; pressed, it is pulled along with the mouse or the finger and can be thrown
+  const loop = $('#loop'), belt = loop.firstElementChild, list = belt.firstElementChild;
+  if (PARTNERS.length) {
+    loop.classList.add('logos'); $('#loop-name').hidden = false; list.setAttribute('aria-labelledby', 'loop-name'); list.removeAttribute('aria-label');
+    list.replaceChildren(...PARTNERS.map(p => {
+      const li = document.createElement('li'), img = new Image(), box = p.site ? document.createElement('a') : li;
+      img.alt = p.name; img.src = 'assets/partners/' + p.logo;
+      if (p.site) { box.href = p.site; box.target = '_blank'; box.rel = 'noopener'; li.append(box); }
+      box.append(img); return li;
+    }));
+  }
+  const lay = () => {
+    set = list.offsetWidth; if (!set) return;
+    const need = Math.ceil(innerWidth / set) + 1;
+    while (belt.children.length < need) { const c = list.cloneNode(true); c.removeAttribute('aria-label'); c.removeAttribute('aria-labelledby'); c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach(a => a.tabIndex = -1); belt.append(c); }
+  };
+  let set = 0;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const RUN = 50;
+    let x = 0, v = RUN, push = 0, over = false, held = false, moved = 0, lastX = 0, lastT = 0, pull = 0, then = 0, frame = 0;
+    const run = now => {
+      const dt = Math.min(now - then, 50) / 1000; then = now;
+      if (!held) {
+        v += ((over ? 0 : RUN) - v) * (1 - Math.exp(-dt / .35));
+        const step = push * (1 - Math.exp(-dt / .14)); push -= step; x += v * dt + step;
+      }
+      if (set) { x = ((x % set) + set) % set; belt.style.transform = `translate3d(${-x}px,0,0)`; }
+      frame = requestAnimationFrame(run);
+    };
+    const play = on => { cancelAnimationFrame(frame); if (on) { then = performance.now(); frame = requestAnimationFrame(run); } };
+    loop.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; lastX = e.clientX; } });
+    loop.addEventListener('pointerleave', () => over = false);
+    loop.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      held = true; moved = pull = push = 0; lastX = e.clientX; lastT = e.timeStamp;
+    });
+    loop.addEventListener('pointermove', e => {
+      const dx = e.clientX - lastX; lastX = e.clientX;
+      if (!held) { if (e.pointerType === 'mouse') push += dx * 1.2; return; }
+      x -= dx; moved += Math.abs(dx);
+      const dt = Math.max(e.timeStamp - lastT, 1) / 1000; lastT = e.timeStamp; pull += (-dx / dt - pull) * .5;
+      if (moved > 5 && !loop.classList.contains('held')) { loop.classList.add('held'); loop.setPointerCapture(e.pointerId); }
+    });
+    const drop = e => {
+      if (!held) return;
+      held = false; loop.classList.remove('held');
+      v = moved > 5 && e.timeStamp - lastT < 80 ? Math.max(-2200, Math.min(2200, pull)) : 0;
+    };
+    addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+    loop.addEventListener('click', e => { if (moved > 5) { e.preventDefault(); e.stopPropagation(); } moved = 0; }, true);
+    loop.addEventListener('dragstart', e => e.preventDefault());
+    lay(); addEventListener('resize', lay); document.fonts?.ready.then(lay); list.querySelectorAll('img').forEach(i => i.addEventListener('load', lay));
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => play(es[es.length - 1].isIntersecting)).observe(loop); else play(true);
+  }
+
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin:'0px 0px -8% 0px' }) : null;
-  document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 70 + 'ms'; io ? io.observe(el) : el.classList.add('in'); });
+  all('.rv').forEach(el => io ? io.observe(el) : el.classList.add('in'));
 })();
 </script>
 </body>

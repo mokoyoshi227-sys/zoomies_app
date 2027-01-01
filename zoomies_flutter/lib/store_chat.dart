@@ -157,6 +157,10 @@ extension StoreChat on Store {
         })
         .onBroadcast(event: 'status', callback: (_) => loadStatuses().then((_) => changed()))
         .onBroadcast(event: 'groups', callback: (_) => loadChats())
+        .onBroadcast(event: 'feed', callback: (p) {
+          feed.signal(p['payload'] is Map ? p['payload'] as Map : p);
+          changed();
+        })
       ..subscribe();
     chatHere(true);
     _pingT = Timer.periodic(const Duration(seconds: 60), (_) {

@@ -74,6 +74,12 @@ String ago(int t) {
   return '${h ~/ 24} өдрийн өмнө';
 }
 
+/// the same where there is little room
+String agoShort(int t) {
+  final m = (DateTime.now().millisecondsSinceEpoch - t) ~/ 60000;
+  return m < 1 ? 'сая' : m < 60 ? '$m мин' : m < 1440 ? '${m ~/ 60} цаг' : '${m ~/ 1440} өдөр';
+}
+
 int parseTime(String? iso) => DateTime.tryParse(iso ?? '')?.millisecondsSinceEpoch ?? DateTime.now().millisecondsSinceEpoch;
 
 /// "2 нас 3 сар" from a yyyy-mm-dd birth date

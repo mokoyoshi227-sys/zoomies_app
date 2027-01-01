@@ -9,8 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'art.dart' show artKinds;
-import 'care.dart' show Care;
 import 'config.dart';
+import 'feed.dart';
 import 'models.dart';
 import 'platform/platform.dart';
 import 'status_look.dart';
@@ -100,6 +100,7 @@ class Store extends ChangeNotifier {
   // links: a friend code (#p=) waiting until the person is signed in, a chat opened from a notification (#chat=)
   String? pendingCode;
   String? pendingChat;
+  String? pendingPost; // a post opened from a notification (#post=)
   String? pendingTag;
 
   // done screen
@@ -124,6 +125,9 @@ class Store extends ChangeNotifier {
   /* ---------- local copy ---------- */
   Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
+    for (final k in prefs.getKeys().where((k) => k.startsWith('zoomies.care.')).toList()) {
+      prefs.remove(k); // left on the phone by a game that is gone
+    }
     try {
       final c = jsonDecode(prefs.getString('zoomies.pettypes.v1') ?? 'null');
       if (c is List) _applyPetTypes(c);
@@ -685,6 +689,7 @@ class Store extends ChangeNotifier {
     _frChan = _ordChan = _svcChan = _chatChan = _inbox = null;
     _pingT?.cancel();
     _pingT = null;
+    feed.clear();
     hasChat = hasPlus = false;
     convos = {};
     groups = [];
@@ -802,7 +807,6 @@ class Store extends ChangeNotifier {
       await sb.auth.signOut();
     } catch (_) {}
     await prefs.remove(_key);
-    if (user != null) await prefs.remove(Care.keyFor(user!.id)); // the puppy of the care game
     resetLocal();
     clearSession();
     changed();
@@ -1614,7 +1618,7 @@ class Store extends ChangeNotifier {
   }
 
   /* ---------- navigation ---------- */
-  static const tabs = ['shop', 'qr', 'home', 'vets', 'adopt'];
+  static const tabs = ['feed', 'shop', 'home', 'vets', 'adopt', 'qr'];
   void go(String s, {bool back = false}) {
     if (s == 'welcome') backStack.clear();
     if (tabs.contains(s)) {

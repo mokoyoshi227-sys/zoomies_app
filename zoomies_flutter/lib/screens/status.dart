@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:ui' show PointerDeviceKind;
+import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
@@ -14,6 +16,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import 'chat.dart';
 import 'chats.dart';
 import 'status_edit.dart';
@@ -36,7 +39,8 @@ void openAddStatus() => st.curPet == null ? toast('Эхлээд тэжээвэр
 
 /// the row of round pictures on top of the chats: add mine, then everybody's
 class StatusRow extends StatelessWidget {
-  const StatusRow({super.key});
+  const StatusRow({super.key, this.plus});
+  final Color? plus; // the back of the first circle: white on a grey page
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: st, builder: (context, _) => _row(context));
@@ -54,13 +58,13 @@ class StatusRow extends StatelessWidget {
             openAddStatus,
             Container(
               width: _ring, height: _ring,
-              decoration: BoxDecoration(color: Z.dark ? Z.card : const Color(0xFFF1F1F4), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: plus ?? (Z.dark ? Z.card : const Color(0xFFF1F1F4)), shape: BoxShape.circle),
               alignment: Alignment.center,
               child: Ico('plus', size: 22, color: Z.pine),
             ),
           ),
           for (final (i, l) in people.indexed)
-            _one(l.first.mine ? 'Миний төлөв' : l.last.card.n, () => navKey.currentState?.push(chatRoute(_Viewer(people, i))), _RingPic(l.last.card, l), fresh: !l.first.mine && l.any((s) => !s.seen)),
+            _one(l.first.mine ? 'Миний төлөв' : l.last.card.n, () => navKey.currentState?.push(chatRoute(StatusViewer(people, i))), _RingPic(l.last.card, l), fresh: !l.first.mine && l.any((s) => !s.seen)),
         ]),
       ),
     );
@@ -99,7 +103,10 @@ class _RingPic extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         painter: _Arcs([for (final s in list) s.seen && !s.mine ? Z.muted.withValues(alpha: .4) : Z.chatInk]),
-        child: Padding(padding: const EdgeInsets.all(5), child: Container(decoration: BoxDecoration(color: Z.blueSoft, shape: BoxShape.circle), child: PetPic(photo: card.ph, k: card.k, size: _ring - 10))),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Container(decoration: BoxDecoration(color: Z.blueSoft, shape: BoxShape.circle), child: PetPic(photo: card.ph, k: card.k, size: _ring - 10)),
+        ),
       );
 }
 
@@ -110,11 +117,12 @@ class _Arcs extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final n = colors.length, gap = n < 2 ? 0.0 : min(.28, pi / n * .5), r = Offset.zero & s;
     for (var i = 0; i < n; i++) {
-      canvas.drawArc(r.deflate(1.2), -pi / 2 + 2 * pi * i / n + gap / 2, 2 * pi / n - gap, false, Paint()
+      final pen = Paint()
         ..color = colors[i]
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = 2.4);
+        ..strokeWidth = 2.4;
+      canvas.drawArc(r.deflate(1.2), -pi / 2 + 2 * pi * i / n + gap / 2, 2 * pi / n - gap, false, pen);
     }
   }
 
@@ -172,209 +180,382 @@ class _Pick extends StatelessWidget {
   }
 }
 
-/// one after another on the whole screen: tap right or left to move, hold to stop
-class _Viewer extends StatefulWidget {
-  const _Viewer(this.people, this.at);
-  final List<List<ChatStatus>> people;
-  final int at;
-  @override
-  State<_Viewer> createState() => _ViewerState();
-}
-
-class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
-  late final bar = AnimationController(vsync: this)..addStatusListener((s) => s == AnimationStatus.completed ? step(1) : null);
-  late int who = widget.at;
-  late int i = max(0, widget.people[widget.at].indexWhere((s) => !s.seen));
+/// what one status needs while it is on the screen; it lives a little longer than its turn, until the next has faded in over it
+class _Turn {
+  _Turn(this.s, TickerProvider by) : bar = AnimationController(vsync: by);
+  final ChatStatus s;
+  final AnimationController bar; // how much of its time has passed
   VideoPlayerController? v;
   String? url;
   bool bad = false;
-  int run = 0;
 
-  ChatStatus get s => widget.people[who][i];
+  void dispose() {
+    bar.dispose();
+    v?.dispose();
+  }
+}
+
+/// Statuses one after another on a 9:16 card, after React Bits' Story Player: thin bars for the time on top, the name
+/// and the time beside the picture, and a soft blur from one to the next.
+/// Tap right or left to move, hold or press the button to stop, pull down to close.
+class StatusViewer extends StatefulWidget {
+  const StatusViewer(this.people, this.at, {super.key});
+  final List<List<ChatStatus>> people;
+  final int at;
+  @override
+  State<StatusViewer> createState() => _StatusViewerState();
+}
+
+class _StatusViewerState extends State<StatusViewer> with TickerProviderStateMixin {
+  static const _soft = Duration(milliseconds: 520);
+  late final intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
+  late int who = widget.at;
+  late int i = max(0, widget.people[widget.at].indexWhere((s) => !s.seen));
+  late _Turn now;
+  final old = <_Turn>{};
+  final keys = FocusNode();
+  bool paused = false, held = false, begun = false;
+
+  bool get still => MediaQuery.disableAnimationsOf(context);
 
   @override
   void initState() {
     super.initState();
-    open();
+    now = open();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (begun) return;
+    begun = true;
+    still ? intro.value = 1 : intro.forward();
   }
 
   @override
   void dispose() {
-    run++;
-    v?.dispose();
-    bar.dispose();
+    for (final t in [now, ...old]) {
+      t.dispose();
+    }
+    intro.dispose();
+    keys.dispose();
     super.dispose();
   }
 
-  Future<void> open() async {
-    final r = ++run;
-    bar
-      ..stop()
-      ..value = 0;
-    v?.dispose();
-    v = null;
-    url = null;
-    bad = false;
-    WidgetsBinding.instance.addPostFrameCallback((_) => r == run ? st.seeStatus(s) : null);
-    if (s.kind == 'text') return play(s.text.length > 120 ? 8 : 5);
+  _Turn open() {
+    final t = _Turn(widget.people[who][i], this);
+    t.bar.addStatusListener((s) => s == AnimationStatus.completed && t == now ? step(1) : null);
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted && t == now ? st.seeStatus(t.s) : null);
+    load(t);
+    return t;
+  }
+
+  Future<void> load(_Turn t) async {
+    final s = t.s;
+    bool gone() => !mounted || t != now;
+    if (s.kind == 'text') {
+      await Future<void>.value(); // after it has become [now]
+      return gone() ? null : play(t, s.text.length > 120 ? 8 : 5);
+    }
     final u = await st.fileUrl((s.media?['path'] ?? '').toString());
-    if (r != run) return;
+    if (gone()) return;
     setState(() {
-      url = u;
-      bad = u == null;
+      t.url = u;
+      t.bad = u == null;
     });
     if (u == null) return;
-    if (s.kind == 'image') return play(6);
+    if (s.kind == 'image') return play(t, 6);
     final c = VideoPlayerController.networkUrl(Uri.parse(u));
     try {
       await c.initialize();
-      if (r != run) {
-        unawaited(c.dispose());
-        return;
-      }
-      setState(() => v = c);
-      await c.play().catchError((_) {});
+      if (gone()) return unawaited(c.dispose());
+      setState(() => t.v = c);
+      if (!paused && !held) await c.play().catchError((_) {});
+      if (gone()) return;
       final d = c.value.duration.inMilliseconds;
-      play(d > 0 ? d / 1000 : (s.media?['dur'] as num?)?.toDouble() ?? 15);
+      play(t, d > 0 ? d / 1000 : (s.media?['dur'] as num?)?.toDouble() ?? 15);
     } catch (_) {
-      if (r == run) setState(() => bad = true);
+      if (!gone()) setState(() => t.bad = true);
     }
   }
 
-  void play(double sec) {
-    bar.duration = Duration(milliseconds: (sec * 1000).round());
-    bar.forward(from: 0);
+  void play(_Turn t, double sec) {
+    t.bar.duration = Duration(milliseconds: (sec * 1000).round());
+    if (!paused && !held) t.bar.forward();
+  }
+
+  void go() {
+    final stop = paused || held;
+    stop ? now.bar.stop() : (now.bar.duration == null ? null : now.bar.forward());
+    stop ? now.v?.pause() : now.v?.play();
   }
 
   void hold(bool on) {
-    on ? bar.stop() : (bar.duration == null ? null : bar.forward());
-    on ? v?.pause() : v?.play();
+    held = on;
+    go();
+  }
+
+  void pause() {
+    setState(() => paused = !paused);
+    go();
   }
 
   void step(int d) {
     if (!mounted) return;
     if (i + d >= 0 && i + d < widget.people[who].length) {
-      setState(() => i += d);
+      i += d;
     } else if (who + d >= 0 && who + d < widget.people.length) {
-      setState(() {
-        who += d;
-        i = d > 0 ? 0 : widget.people[who].length - 1;
-      });
+      who += d;
+      i = d > 0 ? 0 : widget.people[who].length - 1;
     } else if (d > 0) {
       Navigator.of(context).maybePop();
       return;
     }
-    open();
+    final last = now;
+    last.bar.stop();
+    last.v?.pause();
+    old.add(last);
+    Future.delayed(_soft + const Duration(milliseconds: 200), () {
+      if (old.remove(last) && mounted) last.dispose();
+    });
+    setState(() {
+      paused = held = false;
+      now = open();
+    });
   }
 
-  Widget _media(String? thumb) => Stack(fit: StackFit.expand, children: [
-        if (bad)
-          Center(child: Text('Нээж чадсангүй.', style: Z.ui(size: 15, color: Colors.white)))
-        else if (s.kind == 'image' && url != null)
-          Image.network(url!, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, _, _) => const SizedBox())
-        else if (v != null)
-          Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!)))
-        else ...[
-          if (thumb != null) Opacity(opacity: .5, child: Image.memory(base64Decode(thumb), fit: BoxFit.contain, gaplessPlayback: true)),
-          const Center(child: Spinner(color: Colors.white, size: 30)),
-        ],
+  KeyEventResult key(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowRight) {
+      step(1);
+    } else if (k == LogicalKeyboardKey.arrowLeft) {
+      step(-1);
+    } else if (k == LogicalKeyboardKey.space) {
+      pause();
+    } else if (k == LogicalKeyboardKey.escape) {
+      Navigator.of(context).maybePop();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// a photo fills the card if little of it is lost that way; words were placed on the whole of it, so then it stays whole
+  BoxFit _fit(ChatStatus s) {
+    final w = (s.media?['w'] as num?)?.toDouble() ?? 0, h = (s.media?['h'] as num?)?.toDouble() ?? 0;
+    if (s.look != null || w <= 0 || h <= 0) return BoxFit.contain;
+    final r = (w / h) / (stageW / stageH);
+    return min(r, 1 / r) >= .7 ? BoxFit.cover : BoxFit.contain;
+  }
+
+  Widget _media(_Turn t) {
+    final s = t.s, thumb = s.media?['thumb'] as String?, fit = _fit(s);
+    if (t.bad) return Center(child: Text('Нээж чадсангүй.', style: Z.ui(size: 15, color: Colors.white)));
+    if (s.kind == 'image' && t.url != null) {
+      return Image.network(t.url!, fit: fit, width: double.infinity, height: double.infinity, gaplessPlayback: true, errorBuilder: (_, _, _) => const SizedBox());
+    }
+    final v = t.v;
+    if (v != null) {
+      final box = SizedBox(width: v.value.aspectRatio * 100, height: 100, child: VideoPlayer(v));
+      return fit == BoxFit.cover ? FittedBox(fit: fit, clipBehavior: Clip.hardEdge, child: box) : Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v)));
+    }
+    return Stack(fit: StackFit.expand, children: [
+      if (thumb != null) Opacity(opacity: .5, child: Image.memory(base64Decode(thumb), fit: fit, gaplessPlayback: true)),
+      const Center(child: Spinner(color: Colors.white, size: 30)),
+    ]);
+  }
+
+  /// the picture or the words of one status
+  Widget _slide(_Turn t) {
+    final s = t.s, look = s.look, words = s.kind == 'text';
+    return Stack(key: ObjectKey(t), fit: StackFit.expand, children: [
+      if (words && look == null) ColoredBox(color: _backOf(s.id)) else StatusBack(thumb: s.media?['thumb'] as String?, back: words ? look!.back : null),
+      if (look != null)
+        StatusStage(media: words ? null : _media(t), texts: look.texts)
+      else if (words)
+        Center(child: Padding(padding: const EdgeInsets.fromLTRB(26, 76, 26, 40), child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 300, child: Text(s.text, textAlign: TextAlign.center, style: Z.ui(size: s.text.length > 120 ? 20 : 27, weight: FontWeight.w800, color: Colors.white, height: 1.35))))))
+      else ...[
+        _media(t),
+        if (s.text.isNotEmpty)
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(18, 60, 18, 20),
+              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB3000000)])),
+              child: Text(s.text, maxLines: 6, overflow: TextOverflow.ellipsis, style: Z.ui(size: s.text.length > 60 ? 15 : 18, weight: FontWeight.w800, color: Colors.white, height: 1.35, spacing: -.2)),
+            ),
+          ),
+      ],
+    ]);
+  }
+
+  /// the one leaving blurs away under the one that comes out of a blur
+  Widget _blur(Widget child, Animation<double> a) => AnimatedBuilder(
+        animation: a,
+        builder: (_, child) {
+          final leaving = a.status == AnimationStatus.reverse, v = a.value, blur = (1 - v) * 18;
+          return Opacity(
+            opacity: leaving ? 1 : Curves.easeOut.transform(v),
+            child: Transform.scale(scale: leaving ? 1 : 1.05 - .05 * Curves.easeOutCubic.transform(v), child: ImageFiltered(enabled: blur > .2, imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp), child: child)),
+          );
+        },
+        child: child,
+      );
+
+  Widget _glass(String icon, String label, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        child: Press(
+          onTap: onTap,
+          scale: .88,
+          child: SizedBox(
+            width: 42, height: 44,
+            child: Center(child: Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0x47FFFFFF), shape: BoxShape.circle), alignment: Alignment.center, child: Ico(icon, size: 16, color: Colors.white))),
+          ),
+        ),
+      );
+
+  /// "3 цаг" beside the name
+  static String _ago(int t) {
+    final m = (DateTime.now().millisecondsSinceEpoch - t) ~/ 60000;
+    return m < 1 ? 'сая' : m < 60 ? '$m мин' : m < 1440 ? '${m ~/ 60} цаг' : '${m ~/ 1440} өдөр';
+  }
+
+  Widget _head(ChatStatus s, int count, bool narrow) => Container(
+        padding: const EdgeInsets.fromLTRB(14, 11, 8, 26),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80000000), Color(0x00000000)])),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: AnimatedBuilder(
+              animation: Listenable.merge([now.bar, intro]),
+              builder: (_, _) => Row(children: [
+                for (var k = 0; k < count; k++) ...[
+                  if (k > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
+                      child: FractionallySizedBox(
+                        widthFactor: Curves.easeOutCubic.transform(intro.value),
+                        child: ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(minHeight: 3, value: k < i ? 1 : k > i ? 0 : now.bar.value, color: Colors.white, backgroundColor: const Color(0x59FFFFFF))),
+                      ),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(children: [
+            Container(decoration: BoxDecoration(color: Z.blueSoft, shape: BoxShape.circle), child: PetPic(photo: s.card.ph, k: s.card.k, size: 32)),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Row(children: [
+                Flexible(child: Text(s.mine ? 'Миний төлөв' : s.card.n, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 14, weight: FontWeight.w800, color: Colors.white))),
+                if (!narrow) ...[
+                  const SizedBox(width: 7),
+                  Text(_ago(s.time), semanticsLabel: ago(s.time), style: Z.ui(size: 12.5, weight: FontWeight.w600, color: const Color(0xCCFFFFFF))),
+                ],
+              ]),
+            ),
+            _glass(paused ? 'play' : 'pause', paused ? 'Үргэлжлүүлэх' : 'Түр зогсоох', pause),
+            _glass('close', 'Хаах', () => Navigator.of(context).maybePop()),
+          ]),
+        ]),
+      );
+
+  /// under the card: who has seen mine and the bin, or an answer to a friend
+  Widget _foot(ChatStatus s) {
+    if (s.mine) {
+      return Row(children: [
+        const Ico('eye', size: 19, color: Color(0xCCFFFFFF)),
+        const SizedBox(width: 9),
+        Expanded(child: Text(s.views.isEmpty ? 'Одоогоор хэн ч үзээгүй' : 'Үзсэн: ${s.views.join(', ')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13, weight: FontWeight.w600, color: const Color(0xE6FFFFFF), height: 1.35))),
+        HoldIcon(
+          icon: 'trash',
+          label: 'Төлөвийг устгах',
+          tip: 'Устгах бол дараад 2 секунд барина уу.',
+          size: 44,
+          iconSize: 20,
+          color: Colors.white,
+          back: const Color(0x29FFFFFF),
+          onTouch: hold,
+          onHold: () async {
+            if (await st.dropStatus(s)) {
+              if (mounted) Navigator.of(context).maybePop();
+              toast('Төлөвийг устгалаа.');
+            } else if (mounted) {
+              hold(false);
+            }
+          },
+        ),
       ]);
+    }
+    final friend = st.convoList().where((c) => c.other?.id == s.card.id).firstOrNull;
+    if (friend == null) return const SizedBox();
+    return Center(
+      child: SizedBox(
+        width: 190,
+        child: ZButton('Хариулах', icon: 'chat', height: 46, onTap: () {
+          Navigator.of(context).pop();
+          openChat(friend.id);
+        }),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final pad = MediaQuery.paddingOf(context), list = widget.people[who], thumb = s.media?['thumb'] as String?;
-    final friend = s.mine ? null : st.convoList().where((c) => c.other?.id == s.card.id).firstOrNull;
-    final look = s.look;
+    final pad = MediaQuery.paddingOf(context), s = now.s;
+    const side = 10.0, foot = 68.0;
     return Material(
-      color: s.kind == 'text' ? _backOf(s.id) : Colors.black,
-      child: Stack(fit: StackFit.expand, children: [
-        if (s.kind != 'text' || look != null) StatusBack(key: ValueKey('back${s.id}'), thumb: thumb, back: s.kind == 'text' ? look!.back : null),
-        Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Stack(children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => step(d.localPosition.dx < min(640, MediaQuery.sizeOf(context).width) * .3 ? -1 : 1),
-                onLongPressStart: (_) => hold(true),
-                onLongPressEnd: (_) => hold(false),
-                onVerticalDragEnd: (d) => (d.primaryVelocity ?? 0) > 500 ? Navigator.of(context).maybePop() : null,
-                child: look != null
-                    ? StatusStage(media: s.kind == 'text' ? null : _media(thumb), texts: look.texts)
-                    : s.kind == 'text'
-                    ? Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 110), child: Text(s.text, textAlign: TextAlign.center, style: Z.ui(size: s.text.length > 120 ? 21 : 28, weight: FontWeight.w800, color: Colors.white, height: 1.35))))
-                    : _media(thumb),
-              ),
-            ),
-            Positioned(
-              left: 0, right: 0, top: 0,
-              child: Container(
-                padding: EdgeInsets.fromLTRB(14, pad.top + 10, 14, 20),
-                decoration: s.kind == 'text' ? null : const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])),
-                child: Column(children: [
-                  AnimatedBuilder(
-                    animation: bar,
-                    builder: (_, _) => Row(children: [
-                      for (var k = 0; k < list.length; k++) ...[
-                        if (k > 0) const SizedBox(width: 4),
-                        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(minHeight: 3, value: k < i ? 1 : k > i ? 0 : bar.value, color: Colors.white, backgroundColor: const Color(0x4DFFFFFF)))),
-                      ],
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    PetPic(photo: s.card.ph, k: s.card.k, size: 40),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.mine ? 'Миний төлөв' : s.card.n, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15, weight: FontWeight.w800, color: Colors.white)),
-                        Text(ago(s.time), style: Z.ui(size: 12, color: const Color(0xCCFFFFFF))),
+      color: const Color(0xFF05081A),
+      child: Focus(
+        focusNode: keys,
+        autofocus: true,
+        onKeyEvent: key,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, pad.top + 8, side, pad.bottom + 4),
+          child: LayoutBuilder(builder: (context, c) {
+            final w = max(0.0, min(c.maxWidth, (c.maxHeight - foot) * stageW / stageH));
+            return AnimatedBuilder(
+              animation: intro,
+              builder: (_, child) {
+                final v = Curves.easeOutCubic.transform(intro.value);
+                return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 44 * (1 - v)), child: Transform.scale(scale: .95 + .05 * v, child: child)));
+              },
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                SizedBox(
+                  width: w, height: w * stageH / stageW,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (d) => step(d.localPosition.dx < w * .3 ? -1 : 1),
+                      onLongPressStart: (_) => hold(true),
+                      onLongPressEnd: (_) => hold(false),
+                      onVerticalDragEnd: (d) => (d.primaryVelocity ?? 0) > 500 ? Navigator.of(context).maybePop() : null,
+                      child: Stack(fit: StackFit.expand, children: [
+                        AnimatedSwitcher(
+                          duration: still ? Duration.zero : _soft,
+                          layoutBuilder: (child, before) => Stack(fit: StackFit.expand, children: [...before, ?child]),
+                          transitionBuilder: _blur,
+                          child: _slide(now),
+                        ),
+                        Positioned(left: 0, right: 0, top: 0, child: _head(s, widget.people[who].length, w < 250)),
                       ]),
                     ),
-                    if (s.mine)
-                      Semantics(
-                        button: true,
-                        label: 'Устгах',
-                        child: Press(
-                          onTap: () async {
-                            hold(true);
-                            if (await st.dropStatus(s)) {
-                              if (context.mounted) Navigator.of(context).maybePop();
-                              toast('Төлөвийг устгалаа.');
-                            } else {
-                              hold(false);
-                            }
-                          },
-                          child: const SizedBox(width: 44, height: 44, child: Center(child: Ico('trash', size: 21, color: Colors.white))),
-                        ),
-                      ),
-                    Semantics(button: true, label: 'Хаах', child: Press(onTap: () => Navigator.of(context).maybePop(), child: const SizedBox(width: 44, height: 44, child: Center(child: Ico('close', size: 21, color: Colors.white))))),
-                  ]),
-                ]),
-              ),
-            ),
-            Positioned(
-              left: 20, right: 20, bottom: pad.bottom + 20,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (s.kind != 'text' && look == null && s.text.isNotEmpty)
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(18)), child: Text(s.text, textAlign: TextAlign.center, style: Z.ui(size: 15, color: Colors.white, height: 1.4))),
-                if (s.mine)
-                  Padding(padding: const EdgeInsets.only(top: 12), child: Text(s.views.isEmpty ? 'Одоогоор хэн ч үзээгүй' : 'Үзсэн: ${s.views.join(', ')}', textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13, weight: FontWeight.w600, color: const Color(0xE6FFFFFF)))),
-                if (friend != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: SizedBox(width: 170, child: ZButton('Хариулах', icon: 'chat', height: 46, onTap: () {
-                      Navigator.of(context).pop();
-                      openChat(friend.id);
-                    })),
                   ),
+                ),
+                SizedBox(width: max(0, w - 8), height: foot, child: _foot(s)),
               ]),
-            ),
-          ]),
+            );
+          }),
         ),
       ),
-      ]),
     );
   }
 }

@@ -4,10 +4,11 @@ import '../icons.dart';
 import '../store.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'peek_rating.dart';
 
 /* ---------- the profile of a vet, a clinic or a shelter: a big picture, the name, a few words and the stars ---------- */
 
-const starGold = Color(0xFFFFB000);
+const starGold = Color(0xFFFFB627);
 Color get _starOff => Z.dark ? const Color(0xFF3A4370) : const Color(0xFFDFE2EC);
 
 /// "★ 4.8 (12)" for lists; nothing until somebody has rated
@@ -76,9 +77,11 @@ class _PlaceCardState extends State<PlaceCard> {
     if (busy) return;
     setState(() {
       busy = true;
-      tapped = n;
+      tapped = n ?? 0;
     });
+    final seen = Future<void>.delayed(const Duration(milliseconds: 650)); // the chosen star is seen before the stars close
     final err = await st.ratePlace(widget.kind, widget.row['id'], n);
+    if (err == null) await seen;
     if (!mounted) return;
     setState(() {
       busy = false;
@@ -205,30 +208,17 @@ class _PlaceCardState extends State<PlaceCard> {
         Container(height: 1, color: Z.line),
         const SizedBox(height: 12),
         Text(mine == 0 ? 'Хэдэн од өгөх вэ?' : 'Таны үнэлгээ', style: Z.ui(size: 13.5, weight: FontWeight.w700, color: Z.muted)),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            for (var i = 1; i <= 5; i++)
-              Semantics(
-                button: true,
-                selected: i == on,
-                label: '$i од',
-                child: Press(
-                  scale: .8,
-                  onTap: () => rate(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-                    child: AnimatedScale(
-                      scale: i <= on ? 1 : .9,
-                      duration: Duration(milliseconds: 180 + i * 45),
-                      curve: Z.spring,
-                      child: Ico('starR', size: 44, color: i <= on ? starGold : _starOff),
-                    ),
-                  ),
-                ),
-              ),
-          ]),
+          child: PeekRating(
+            value: on,
+            enabled: !busy,
+            labels: const ['Муу', 'Дунд', 'Сайн', 'Маш сайн', 'Гайхалтай'],
+            activeColor: starGold,
+            idleColor: _starOff,
+            onChanged: rate,
+          ),
         ),
         if (mine > 0) Padding(padding: const EdgeInsets.only(top: 2), child: TextLink('Үнэлгээгээ буцаах', onTap: () => rate(null))),
       ]),

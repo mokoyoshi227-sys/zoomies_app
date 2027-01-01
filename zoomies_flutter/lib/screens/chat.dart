@@ -10,12 +10,14 @@ import 'package:video_player/video_player.dart';
 
 import '../call.dart';
 import '../chat_media.dart';
+import '../feed.dart';
 import '../icons.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/hold_button.dart';
 import 'chats.dart';
 import 'home.dart' show openViewer;
 import 'share.dart';
@@ -465,7 +467,7 @@ class _ChatPageState extends State<ChatPage> {
       if (m.text.isNotEmpty) menuItem('copy', 'copy', 'Хуулах'),
       if (m.path.isNotEmpty && m.state == 'ok') menuItem('save', 'download', 'Татах'),
       if (m.state == 'failed') menuItem('again', 'send', 'Дахин илгээх'),
-      if (mine && m.kind != 'call') menuItem('drop', 'trash', m.state == 'ok' ? 'Бүгдээс устгах' : 'Устгах', Z.danger),
+      if (mine && m.kind != 'call') HoldMenuItem('drop', 'trash', m.state == 'ok' ? 'Бүгдээс устгах' : 'Устгах'),
       if (!mine) menuItem('report', 'flag', 'Гомдол мэдүүлэх'),
     ]);
     if (v == 'copy') toast(await copyText(m.text) ? 'Хуулагдлаа.' : 'Хуулж чадсангүй.');
@@ -1080,7 +1082,7 @@ class _Wave extends CustomPainter {
 }
 
 /* ---------- block ---------- */
-VoidCallback _backFrom(String thread, String? pet) => pet == null ? () => openFriendCloud(thread) : () => openGroup(thread);
+VoidCallback? _backFrom(String thread, String? pet) => pet != null ? () => openGroup(thread) : feed.ready == false ? () => openFriendCloud(thread) : null;
 
 void openBlock(String thread, {String? pet}) {
   final c = st.convo(thread), p = c == null ? null : (pet == null ? c.other : st.petOf(c, pet));
@@ -1100,10 +1102,9 @@ void openBlock(String thread, {String? pet}) {
         const SizedBox(height: 12),
         Text('Зохисгүй зүйл бичсэн бол эхлээд гомдол мэдүүлээрэй. Блоклосны дараа чат устдаг.', style: Z.ui(size: 12.5, color: Z.muted, height: 1.45)),
         const SizedBox(height: 14),
-        SureButton(
-          text: 'Блоклох',
-          sureText: 'Дахин дарж блоклоно',
-          onSure: () async {
+        HoldButton(
+          'Блоклох',
+          onHold: () async {
             if (await st.blockFriend(thread, pet: pet)) {
               closeSheet();
               if (pet == null) closeChat(thread);
@@ -1158,7 +1159,7 @@ class _BlocksState extends State<_Blocks> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((r['owner_name'] ?? '').toString(), style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
+                    if ((r['owner_name'] ?? '').toString().isNotEmpty) Text(r['owner_name'].toString(), style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
                     Text('${r['pet_name']}-ийн эзэн', style: Z.ui(size: 12.5, color: Z.muted)),
                   ]),
                 ),

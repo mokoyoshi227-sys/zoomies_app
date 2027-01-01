@@ -153,3 +153,12 @@ Future<(VideoPlayerController, void Function())> bytesVideo(Uint8List bytes, Str
 String recordPath() => '${Directory.systemTemp.path}/zoomies-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
 
 void buzz(List<int> pattern) => HapticFeedback.vibrate();
+
+/// how the phone is held: which way is up, measured along its right side, its top and out of the screen.
+/// Android only (MainActivity.kt); elsewhere nothing comes
+Stream<(double, double, double)> tilts() => !Platform.isAndroid
+    ? const Stream.empty()
+    : const EventChannel('zoomies/tilt').receiveBroadcastStream().map((e) {
+        final v = e as List;
+        return ((v[0] as num).toDouble(), (v[1] as num).toDouble(), (v[2] as num).toDouble());
+      });
