@@ -66,6 +66,10 @@ class Store extends ChangeNotifier {
   bool shopKnown = false; // the server has said what the shop holds, now or on an earlier visit
   List<Map<String, dynamic>> clinics = [], vets = [], adopt = [], shelters = [];
 
+  // stars given to vets, clinics and shelters (supabase/ratings.sql), by kind and id
+  bool hasRatings = false;
+  Map<String, PlaceScore> scores = {};
+
   // services (supabase/features.sql)
   bool hasSvc = false, hasTags = false;
   Map<String, Map<String, dynamic>> food = {};
@@ -693,6 +697,7 @@ class Store extends ChangeNotifier {
     appts = [];
     found = [];
     myReqs = [];
+    scores = {for (final e in scores.entries) e.key: PlaceScore(score: e.value.score, votes: e.value.votes)}; // the averages stay, my own part goes
     _clearOrg();
   }
 
@@ -895,7 +900,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> loadCatalog() async {
-    await Future.wait([loadPetTypes().then((_) => loadProducts()), loadClinics(), loadAdopt(), probeOrgs()]);
+    await Future.wait([loadPetTypes().then((_) => loadProducts()), loadClinics(), loadAdopt(), probeOrgs(), loadScores()]);
     lastCat = DateTime.now().millisecondsSinceEpoch;
   }
 
@@ -917,6 +922,46 @@ class Store extends ChangeNotifier {
       });
     }
     _catChan = ch..subscribe();
+  }
+
+  /* ---------- ratings: 1–5 stars for a vet, a clinic or a shelter ---------- */
+  PlaceScore scoreOf(String kind, Object? id) => scores['$kind:$id'] ?? const PlaceScore();
+
+  Future<void> loadScores() async {
+    final me = user?.id;
+    try {
+      final r = _maps(await sb.rpc('place_scores'));
+      if (user?.id != me) return; // signed in or out meanwhile: "mine" would be another account's
+      scores = {
+        for (final x in r)
+          '${x['kind']}:${x['id']}': PlaceScore(
+            score: num.tryParse('${x['score']}')?.toDouble() ?? 0,
+            votes: (x['votes'] as num?)?.toInt() ?? 0,
+            mine: (x['mine'] as num?)?.toInt() ?? 0,
+            own: x['own'] == true,
+          ),
+      };
+      hasRatings = true;
+    } on PostgrestException catch (e) {
+      if (const ['PGRST202', '42883'].contains(e.code)) hasRatings = false; // ratings.sql has not been run
+    } catch (_) {} // offline: keep what is known
+  }
+
+  /// gives [stars] (or takes my rating back when null); returns what went wrong, if anything
+  Future<String?> ratePlace(String kind, Object? id, int? stars) async {
+    if (!cloudOn) return 'Үнэлгээ өгөхийн тулд нэвтэрч орно уу.';
+    try {
+      await sb.rpc('rate_place', params: {'p_kind': kind, 'p_id': id, 'p_stars': stars});
+    } on PostgrestException catch (e) {
+      if (e.message.contains('own page')) return 'Өөртөө үнэлгээ өгөх боломжгүй.';
+      if (e.message.contains('not found')) return 'Энэ мэдээлэл шинэчлэгдсэн байна. Дахин нээнэ үү.';
+      return 'Үнэлгээ хадгалагдсангүй. Дахин оролдоно уу.';
+    } catch (_) {
+      return 'Интернэт холболтоо шалгаад дахин оролдоно уу.';
+    }
+    await loadScores();
+    changed();
+    return null;
   }
 
   /* ---------- featured placement ---------- */
@@ -1320,7 +1365,7 @@ class Store extends ChangeNotifier {
   Future<void> svcAfterLoad() async {
     loadFoodLocal();
     await loadAppts();
-    await Future.wait([loadFood(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {})]);
+    await Future.wait([loadFood(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {}), loadScores()]);
     changed();
     startSvcLive();
   }
@@ -1396,6 +1441,7 @@ class Store extends ChangeNotifier {
     if (_orgChan != null) sb.removeChannel(_orgChan!);
     _orgChan = null;
     org = orgPlace = null;
+    _orgSeen = null;
     orgVets = [];
     orgAppts = [];
     orgPets = [];
@@ -1436,6 +1482,7 @@ class Store extends ChangeNotifier {
       orgPets = ps;
       orgReqs = rs;
       hasOrgs = orgLoaded = true;
+      _loadOrgSeen(me);
     } on PostgrestException catch (e) {
       if (!_noTable(e)) rethrow;
       hasOrgs = false;
@@ -1455,6 +1502,42 @@ class Store extends ChangeNotifier {
   int get orgWaiting => isClinicOrg
       ? orgAppts.where((a) => a['status'] == 'requested' && a['day'].toString().compareTo(todayStr()) >= 0).length
       : orgReqs.where((r) => r['status'] == 'new').length;
+
+  /* what is new on my organisation's page since I last opened it: a booking or a request, or the admin's decision */
+  Set<String>? _orgSeen; // null until the saved list is read
+  String get _orgSeenKey => 'zoomies.orgseen.${user?.id}';
+  List<String> get _orgMarks => [
+        'is-$orgStatus',
+        for (final r in isClinicOrg ? orgAppts : orgReqs)
+          if (isClinicOrg ? r['status'] == 'requested' && r['day'].toString().compareTo(todayStr()) >= 0 : r['status'] == 'new') r['id'].toString(),
+      ];
+  int get orgNews => org == null || _orgSeen == null ? 0 : _orgMarks.where((m) => !_orgSeen!.contains(m)).length;
+
+  void _loadOrgSeen(String me) {
+    if (org == null || _orgSeen != null) return;
+    final saved = prefs.getStringList(_orgSeenKey);
+    _orgSeen = {...?saved};
+    if (saved == null) {
+      // the first time on this phone: how it stands today is not news, what waits for an answer is
+      _orgSeen!.add('is-$orgStatus');
+      unawaited(prefs.setStringList(_orgSeenKey, [..._orgSeen!]));
+    }
+  }
+
+  /// my organisation's page is open: nothing on it is new any more, and the bell's notes about it are read
+  void orgSaw() {
+    final unread = notes.where((n) => n.action == 'tab:org' && !n.read).toList();
+    if (orgNews == 0 && unread.isEmpty) return;
+    for (final n in unread) {
+      n.read = true;
+    }
+    if (_orgSeen != null) {
+      _orgSeen = {..._orgMarks};
+      unawaited(prefs.setStringList(_orgSeenKey, [..._orgSeen!]));
+    }
+    save();
+    changed();
+  }
 
   void _startOrgLive() {
     if (org == null || _orgChan != null || !cloudOn) return;

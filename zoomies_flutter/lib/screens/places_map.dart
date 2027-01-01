@@ -13,7 +13,7 @@ import 'map.dart';
 /* ---------- clinics / shelters on a full-screen map: paw pins, and a row of cards to swipe through at the bottom ---------- */
 
 /// what one card shows: its picture, a line under the name, a status pill, and whether it has a place to go to
-typedef PlaceView = ({String photo, String sub, Widget? status, bool canGo, String phone});
+typedef PlaceView = ({String photo, String sub, Widget? score, Widget? status, bool canGo, String phone});
 
 /// a small pill for the status line on a card
 Widget placePill(String t, {bool on = true}) => Container(
@@ -390,6 +390,7 @@ class _Card extends StatelessWidget {
                     if (v.sub.isNotEmpty) Text('  ·  ', style: Z.ui(size: 12, color: Z.muted)),
                     Text(far, style: Z.ui(size: 12, weight: FontWeight.w800, color: Z.pine)),
                   ],
+                  if (v.score != null) Padding(padding: const EdgeInsets.only(left: 8), child: v.score),
                 ]),
                 if (v.status != null) ...[const SizedBox(height: 6), v.status!],
                 const Spacer(),

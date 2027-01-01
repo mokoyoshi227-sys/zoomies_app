@@ -8,6 +8,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/place_card.dart';
 import 'map.dart';
 import 'places_map.dart';
 import 'shell.dart';
@@ -124,7 +125,7 @@ class _VetsTabState extends State<VetsTab> {
         headH: MediaQuery.of(context).padding.top + 210,
         emptyTitle: st.clinics.isEmpty ? 'Удахгүй нэмэгдэнэ' : 'Илэрц олдсонгүй',
         emptyText: st.clinics.isEmpty ? 'Малын эмнэлгүүдийн мэдээлэл энд гарч ирнэ.' : 'Өөр үгээр хайж үзээрэй.',
-        view: (c) => (photo: _safeImg(c['photo']), sub: _s(c['district']).isNotEmpty ? _s(c['district']) : _s(c['address']), status: openStatus(c), canGo: hasPlace(c), phone: _s(c['phone'])),
+        view: (c) => (photo: _safeImg(c['photo']), sub: _s(c['district']).isNotEmpty ? _s(c['district']) : _s(c['address']), score: ScoreLine('clinic', c['id'], top: 0), status: openStatus(c), canGo: hasPlace(c), phone: _s(c['phone'])),
         onOpen: (c) => openClinic(c['id']?.toString()),
         onGo: (c) => placeMap(c),
       );
@@ -237,6 +238,7 @@ class _ClinicCard extends StatelessWidget {
           Text(_s(c['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 15.5, weight: FontWeight.w700, color: Z.pine)),
           if (where.isNotEmpty) _Line('pin', where),
           if (_s(c['hours']).isNotEmpty) _Line('clock', _s(c['hours'])),
+          ScoreLine('clinic', c['id']),
           const SizedBox(height: 6),
           Wrap(spacing: 5, runSpacing: 5, children: [
             for (final s in _list(c['services']).take(3))
@@ -278,6 +280,7 @@ class _VetCard extends StatelessWidget {
             Text(_s(v['name']), style: Z.ui(size: 15.5, weight: FontWeight.w700, color: Z.pine)),
             if (_s(v['specialty']).isNotEmpty) Text(_s(v['specialty']), style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.orangeDeep)),
             Text(_s(st.clinicById(v['clinic_id'])?['name'] ?? 'Бие даасан эмч'), style: Z.ui(size: 12.5, color: Z.muted)),
+            ScoreLine('vet', v['id']),
           ]),
         ),
         if (_s(v['phone']).isNotEmpty) ...[const SizedBox(width: 8), _CallBtn(_s(v['phone']), _s(v['name']))],
@@ -383,28 +386,13 @@ class _ApptsState extends State<_Appts> {
 void openVet(String id) {
   final v = st.vetById(id);
   if (v == null) return toast('Энэ эмчийн мэдээлэл шинэчлэгдсэн байна.');
-  openSheet('vet', (_) => ListenableBuilder(listenable: st, builder: (_, _) => _vetSheet(v)));
+  openSheet('vet', (_) => ListenableBuilder(listenable: st, builder: (_, _) => _vetSheet(st.vetById(id) ?? v)));
 }
 
 Widget _vetSheet(Map<String, dynamic> v) {
   final c = st.clinicById(v['clinic_id']);
   return SheetBody(title: 'Малын эмч', children: [
-    Container(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Z.leaf, Color(0xFFDDF7FF)]), borderRadius: BorderRadius.circular(26)),
-      child: Column(children: [
-        Container(
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Z.card, width: 4)),
-          child: _Pic(_safeImg(v['photo']), 'steth', size: 110, round: true),
-        ),
-        const SizedBox(height: 12),
-        Text(_s(v['name']), textAlign: TextAlign.center, style: Z.logo(size: 24, color: Z.navy)),
-        if (_s(v['specialty']).isNotEmpty) Text(_s(v['specialty']), textAlign: TextAlign.center, style: Z.ui(size: 14, weight: FontWeight.w600, color: Z.navy.withValues(alpha: .65))),
-        const SizedBox(height: 12),
-        Wordmark(size: 16, color: Z.navy, eyeRing: Z.navy),
-      ]),
-    ),
-    if (_s(v['bio']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Text(_s(v['bio']), style: Z.ui(size: 14, color: Z.ink, height: 1.5))),
+    PlaceCard(kind: 'vet', row: v, photo: _safeImg(v['photo']), icon: 'steth', about: [v['specialty'], v['bio']].map(_s).where((x) => x.isNotEmpty).join('\n')),
     if (c != null && st.canBook(c)) Padding(padding: const EdgeInsets.only(top: 16), child: ZButton('Цаг захиалах', icon: 'cal', kind: BtnKind.book, onTap: () => openBooking(_s(c['id']), vet: _s(v['id'])))),
     Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -436,6 +424,7 @@ class _VetRow extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_s(v['name']), style: Z.ui(size: 14.5, weight: FontWeight.w700, color: Z.pine)),
                   if (_s(v['specialty']).isNotEmpty) Text(_s(v['specialty']), style: Z.ui(size: 12.5, color: Z.orangeDeep, weight: FontWeight.w600)),
+                  ScoreLine('vet', v['id'], top: 2),
                   if (_s(v['bio']).isNotEmpty) Text(_s(v['bio']), maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, color: Z.muted, height: 1.3)),
                 ]),
               ),
@@ -477,14 +466,11 @@ Widget _clinicSheet(Map<String, dynamic> c) {
           Expanded(child: Padding(padding: const EdgeInsets.only(top: 7), child: Text(text, style: Z.ui(size: 14, height: 1.4)))),
         ]),
       );
-  return SheetBody(title: _s(c['name']), children: [
-    if (_safeImg(c['photo']).isNotEmpty)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: ClipRRect(borderRadius: BorderRadius.circular(24), child: AspectRatio(aspectRatio: 16 / 9, child: netOrData(_safeImg(c['photo'])))),
-      ),
+  return SheetBody(title: 'Малын эмнэлэг', children: [
+    PlaceCard(kind: 'clinic', row: c, photo: _safeImg(c['photo']), icon: 'clinic', about: _s(c['description']), extra: ('steth', vets.length, 'эмч')),
     if (where.isNotEmpty || _s(c['hours']).isNotEmpty || _s(c['phone']).isNotEmpty)
       Container(
+        margin: const EdgeInsets.only(top: 14),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
         child: Column(children: [
@@ -509,7 +495,6 @@ Widget _clinicSheet(Map<String, dynamic> c) {
         for (final s in services) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(99)), child: Text(s, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.pine))),
       ]),
     ],
-    if (_s(c['description']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Text(_s(c['description']), style: Z.ui(size: 14, height: 1.5))),
     if (vets.isNotEmpty) ...[const Lbl('ЭМЧ НАР'), for (final v in vets) _VetRow(v)],
   ]);
 }

@@ -49,6 +49,11 @@ class _OrgScreenState extends State<OrgScreen> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: st, builder: (context, _) => _page(context));
 
   Widget _page(BuildContext context) {
+    if (st.screen == 'org') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && st.screen == 'org') st.orgSaw();
+      });
+    }
     final pad = MediaQuery.paddingOf(context), kb = MediaQuery.viewInsetsOf(context).bottom;
     final o = st.org, place = st.orgPlace;
     final name = _s(place?['name'] ?? o?['name']);

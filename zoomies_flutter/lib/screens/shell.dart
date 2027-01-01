@@ -62,7 +62,21 @@ class _ShellState extends State<Shell> {
         right: max(16, (MediaQuery.sizeOf(context).width - 640) / 2 + 16), // on a wide screen: at the edge of the page's own column
         bottom: NavBar.height + MediaQuery.of(context).padding.bottom * .75 + 14,
         // the clinics' map and the adoption page have their own things in this corner
-        child: _ChatBtn(show: st.hasChat && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab), unread: st.chatNew),
+        child: FloatBtn(show: st.hasChat && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab), icon: 'chat', label: st.chatNew > 0 ? 'Чат, уншаагүй ${st.chatNew}' : 'Чат', count: st.chatNew, onTap: openChats),
+      ),
+      // the same on the other side, only for somebody who runs a clinic or a shelter
+      Positioned(
+        left: max(16, (MediaQuery.sizeOf(context).width - 640) / 2 + 16),
+        bottom: NavBar.height + MediaQuery.of(context).padding.bottom * .75 + 14,
+        child: FloatBtn(
+          show: st.org != null && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab),
+          icon: 'clinic',
+          label: ['Миний байгууллага', if (st.orgNews > 0) 'шинэ мэдэгдэлтэй', if (st.orgWaiting > 0) 'хариу хүлээж буй ${st.orgWaiting}'].join(', '),
+          count: st.orgWaiting,
+          glow: st.orgNews > 0,
+          badgeRight: true,
+          onTap: () => st.go('org'),
+        ),
       ),
       Positioned(left: 0, right: 0, bottom: 0, child: NavBar()),
     ]);
@@ -225,32 +239,57 @@ class _NavItem extends StatelessWidget {
       );
 }
 
-/// the chats, always at hand above the bottom bar; it hops when a new message comes
-class _ChatBtn extends StatefulWidget {
-  const _ChatBtn({required this.show, required this.unread});
-  final bool show;
-  final int unread;
+const _alarm = Color(0xFFE5202B);
+
+/// a round button above the bottom bar: the chats, or my organisation. It hops when its number grows;
+/// with [glow] it turns red and shines until it is opened
+class FloatBtn extends StatefulWidget {
+  const FloatBtn({super.key, required this.show, required this.icon, required this.label, required this.count, required this.onTap, this.glow = false, this.badgeRight = false});
+  final bool show, glow, badgeRight;
+  final String icon, label;
+  final int count;
+  final VoidCallback onTap;
   @override
-  State<_ChatBtn> createState() => _ChatBtnState();
+  State<FloatBtn> createState() => _FloatBtnState();
 }
 
-class _ChatBtnState extends State<_ChatBtn> with SingleTickerProviderStateMixin {
+class _FloatBtnState extends State<FloatBtn> with TickerProviderStateMixin {
   late final hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  late final shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+
   @override
-  void didUpdateWidget(_ChatBtn o) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shine();
+  }
+
+  @override
+  void didUpdateWidget(FloatBtn o) {
     super.didUpdateWidget(o);
-    if (widget.unread > o.unread) hop.forward(from: 0);
+    if (widget.count > o.count || (widget.glow && !o.glow)) hop.forward(from: 0);
+    _shine();
+  }
+
+  void _shine() {
+    if (!widget.glow || !widget.show) {
+      shine.stop();
+    } else if (MediaQuery.disableAnimationsOf(context)) {
+      shine.value = 1; // a steady light for those who turned movement off
+    } else if (!shine.isAnimating) {
+      shine.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
     hop.dispose();
+    shine.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final n = widget.unread;
+    final n = widget.count, fill = widget.glow ? _alarm : Z.chatFill;
     final d = MediaQuery.sizeOf(context).width < 360 ? 52.0 : 60.0; // the smallest phones have less page to cover
     return IgnorePointer(
       ignoring: !widget.show,
@@ -262,35 +301,49 @@ class _ChatBtnState extends State<_ChatBtn> with SingleTickerProviderStateMixin 
           curve: widget.show ? Z.spring : Curves.easeIn,
           child: Semantics(
             button: true,
-            label: n > 0 ? 'Чат, уншаагүй $n' : 'Чат',
+            label: widget.label,
             excludeSemantics: true,
-            onTap: openChats,
+            onTap: widget.onTap,
             child: Press(
-              onTap: openChats,
+              onTap: widget.onTap,
               scale: .9,
               child: AnimatedBuilder(
                 animation: hop,
                 builder: (_, child) => Transform.translate(offset: Offset(0, -(sin(hop.value * pi * 3)).abs() * 12 * (1 - hop.value)), child: child),
                 child: Stack(clipBehavior: Clip.none, children: [
-                  Container(
+                  if (widget.glow)
+                    Positioned.fill(
+                      child: AnimatedBuilder(
+                        animation: shine,
+                        builder: (_, _) => DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: _alarm.withValues(alpha: .35 + .45 * shine.value), blurRadius: 14 + 14 * shine.value, spreadRadius: 2 + 7 * shine.value)],
+                          ),
+                        ),
+                      ),
+                    ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
                     width: d, height: d,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Z.chatFill,
+                      color: fill,
                       border: Border.all(color: Colors.white, width: 3), // keeps it apart from the coloured boxes that pass under it
                       boxShadow: const [BoxShadow(color: Color(0x4D070F36), blurRadius: 16, offset: Offset(0, 6))],
                     ),
                     alignment: Alignment.center,
-                    child: _NavIcon('chat', on: true, size: d * .48, color: Colors.white, back: Z.chatFill),
+                    child: _NavIcon(widget.icon, on: true, size: d * .48, color: Colors.white, back: fill),
                   ),
                   if (n > 0)
                     Positioned(
-                      left: -5, top: -5,
+                      left: widget.badgeRight ? null : -5, right: widget.badgeRight ? -5 : null, top: -5,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 24), height: 24, padding: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: BoxDecoration(color: const Color(0xFFE5202B), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white, width: 2)),
+                        // on the red button the number is red on white
+                        decoration: BoxDecoration(color: widget.glow ? Colors.white : _alarm, borderRadius: BorderRadius.circular(12), border: Border.all(color: widget.glow ? _alarm : Colors.white, width: 2)),
                         alignment: Alignment.center,
-                        child: Text(n > 9 ? '9+' : '$n', style: Z.ui(size: 12, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                        child: Text(n > 9 ? '9+' : '$n', style: Z.ui(size: 12, weight: FontWeight.w800, color: widget.glow ? _alarm : Colors.white, height: 1)),
                       ),
                     ),
                 ]),

@@ -8,6 +8,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/place_card.dart';
 import 'shell.dart';
 import 'places_map.dart';
 import 'vets.dart' show hasPlace, placeMap;
@@ -110,7 +111,7 @@ class _AdoptTabState extends State<AdoptTab> {
         headH: MediaQuery.of(context).padding.top + 210,
         emptyTitle: st.shelters.isEmpty ? 'Удахгүй нэмэгдэнэ' : 'Илэрц олдсонгүй',
         emptyText: st.shelters.isEmpty ? 'Асрамжийн газруудын мэдээлэл энд гарч ирнэ.' : 'Өөр үгээр хайж үзээрэй.',
-        view: (s) => (photo: _safeImg(s['photo']), sub: _where(s), status: placePill('${animalsOf(s).length} амьтан үрчлүүлнэ'), canGo: hasPlace(s), phone: _s(s['phone'])),
+        view: (s) => (photo: _safeImg(s['photo']), sub: _where(s), score: ScoreLine('shelter', s['id'], top: 0), status: placePill('${animalsOf(s).length} амьтан үрчлүүлнэ'), canGo: hasPlace(s), phone: _s(s['phone'])),
         onOpen: (s) => openShelter(_s(s['id'])),
         onGo: (s) => placeMap(s),
       );
@@ -290,6 +291,7 @@ class _ShelterCard extends StatelessWidget {
                         Expanded(child: Text(where, maxLines: 2, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12.5, color: Z.muted))),
                       ]),
                     ),
+                  ScoreLine('shelter', s['id']),
                   const SizedBox(height: 6),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Z.leaf, borderRadius: BorderRadius.circular(99)), child: Text('${animalsOf(s).length} амьтан', style: Z.ui(size: 11, weight: FontWeight.w700, color: Z.navy))),
                 ]),
@@ -334,13 +336,11 @@ void openShelter(String id) {
           final s = st.shelters.where((x) => x['id'] == id).firstOrNull;
           if (s == null) return const SheetBody(title: 'Асрамжийн газар', children: [EmptyNote(icon: 'home', title: 'Мэдээлэл шинэчлэгдсэн', text: 'Энэ асрамжийн газрын мэдээлэл өөрчлөгдсөн байна.')]);
           final list = animalsOf(s), url = _safeImg(s['photo']), where = _where(s);
-          return SheetBody(title: _s(s['name']), children: [
-            if (url.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(24), child: AspectRatio(aspectRatio: 16 / 9, child: netOrData(url))),
-            if (st.featOn(s)) const Padding(padding: EdgeInsets.only(top: 12), child: Align(alignment: Alignment.centerLeft, child: FeatPill())),
-            if (_s(s['description']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_s(s['description']), style: Z.ui(size: 14, height: 1.5))),
+          return SheetBody(title: 'Асрамжийн газар', children: [
+            PlaceCard(kind: 'shelter', row: s, photo: url, icon: 'home', about: _s(s['description']), extra: ('pawF', list.length, 'амьтан үрчлүүлнэ')),
             if (where.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: 14),
                 child: Row(children: [Ico('pin', size: 15, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13.5, color: Z.muted)))]),
               ),
             _actions(s, () => openShelter(id)),

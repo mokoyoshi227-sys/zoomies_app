@@ -64,6 +64,10 @@ final Map<String, String> icons = {
   'eye': _s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   'eyeOff': _s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/>'),
   'star': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="#899DFE" stroke="#899DFE" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  // the rating star: five round points
+  'starR': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.07 7.53L10.59 2.33A1.59 1.59 0 0 1 13.41 2.33L15.93 7.53 21.63 8.32A1.59 1.59 0 0 1 22.5 10.99L18.38 14.99 19.39 20.73A1.59 1.59 0 0 1 17.09 22.35L12 19.65 6.91 22.35A1.59 1.59 0 0 1 4.61 20.73L5.62 14.99 1.5 10.99A1.59 1.59 0 0 1 2.37 8.32z" fill="currentColor"/></svg>',
+  // a scalloped seal with a tick
+  'verified': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="4.6" r="3"/><circle cx="17.23" cy="6.77" r="3"/><circle cx="19.4" cy="12" r="3"/><circle cx="17.23" cy="17.23" r="3"/><circle cx="12" cy="19.4" r="3"/><circle cx="6.77" cy="17.23" r="3"/><circle cx="4.6" cy="12" r="3"/><circle cx="6.77" cy="6.77" r="3"/></g><path d="M8 12.3l2.8 2.8L16.2 9.4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   'starS': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="$_starPath" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   'pawF':
       '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="$pawPad"/>${pawToes.map((t) => '<ellipse cx="${t[0]}" cy="${t[1]}" rx="${t[2]}" ry="${t[3]}" transform="rotate(${t[4]} ${t[0]} ${t[1]})"/>').join()}</svg>',

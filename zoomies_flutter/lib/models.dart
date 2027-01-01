@@ -188,6 +188,15 @@ class ChatStatus {
   bool seen;
 }
 
+/// the stars of a vet, a clinic or a shelter: the average, how many rated, my own (0 = none), and whether it is my own page
+class PlaceScore {
+  const PlaceScore({this.score = 0, this.votes = 0, this.mine = 0, this.own = false});
+  final double score;
+  final int votes, mine;
+  final bool own;
+  String get text => score.toStringAsFixed(1);
+}
+
 class Product {
   Product({required this.id, required this.n, this.d = '', required this.price, required this.pets, this.isNew = false, this.pack = 0, this.photo = '', this.art, this.featuredUntil = ''});
   final String id, n, d, photo, featuredUntil;
