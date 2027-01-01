@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../icons.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../week.dart';
 import '../widgets/common.dart';
 import 'map.dart';
 
@@ -22,17 +23,15 @@ Widget placePill(String t, {bool on = true}) => Container(
       child: Text(t, style: Z.ui(size: 11.5, weight: FontWeight.w800, color: on ? Z.pine : Z.muted)),
     );
 
-/// open now, from the clinic's opening and closing times; else its hours as written
+/// open now, from that day's opening and closing times; else its hours as written
 Widget? openStatus(Map c) {
-  final o = hm(c['open_time']), cl = hm(c['close_time']);
-  if (o.length == 5 && cl.length == 5) {
-    final n = DateTime.now();
-    final t = '${pad2(n.hour)}:${pad2(n.minute)}';
-    final open = t.compareTo(o) >= 0 && t.compareTo(cl) < 0;
+  final now = openAt(c, DateTime.now());
+  if (now != null) {
+    final (open, text) = now;
     return Row(children: [
       placePill(open ? 'Нээлттэй' : 'Хаалттай', on: open),
       const SizedBox(width: 6),
-      Flexible(child: Text(open ? '$cl хүртэл' : '$o-д нээгдэнэ', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted))),
+      Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 12, weight: FontWeight.w600, color: Z.muted))),
     ]);
   }
   final h = (c['hours'] ?? '').toString();

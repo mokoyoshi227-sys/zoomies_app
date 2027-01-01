@@ -7,6 +7,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../week.dart';
 import '../widgets/common.dart';
 import '../widgets/place_card.dart';
 import 'shell.dart';
@@ -342,6 +343,21 @@ void openShelter(String id) {
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Row(children: [Ico('pin', size: 15, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13.5, color: Z.muted)))]),
+              ),
+            if (weekOf(s) != null)
+              Padding(
+                padding: EdgeInsets.only(top: where.isEmpty ? 14 : 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(padding: const EdgeInsets.only(top: 2), child: Ico('clock', size: 15, color: Z.muted)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_s(s['hours']), style: Z.ui(size: 13.5, color: Z.muted, height: 1.4)),
+                      const SizedBox(height: 6),
+                      ?openStatus(s),
+                    ]),
+                  ),
+                ]),
               ),
             _actions(s, () => openShelter(id)),
             Lbl('ҮРЧЛҮҮЛЭХ АМЬТАД · ${list.length}'),

@@ -7,8 +7,10 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../week.dart';
 import '../widgets/common.dart';
 import '../widgets/place_card.dart';
+import '../widgets/schedule.dart';
 import 'map.dart';
 import 'places_map.dart';
 import 'shell.dart';
@@ -521,12 +523,17 @@ class _BookingState extends State<_Booking> {
   late final days = [for (var i = 0; i < 14; i++) addDays(todayStr(), i)];
   late String pet = (pets.where((p) => p.id == st.cur).firstOrNull ?? pets.first).id;
   late String? vet = widget.vet;
-  String day = todayStr();
+  late String day = days.where((d) => hours(d) != null).firstOrNull ?? days.first; // the first day it is open
   String? at;
   List<String>? slots; // null = loading
   bool slotErr = false, busy = false, badPhone = false;
   final reason = TextEditingController();
   late final phone = TextEditingController(text: fmtPhone(st.user?.phone ?? ''));
+
+  (String, String)? hours(String d) {
+    final p = parts(d);
+    return hoursOn(widget.c, DateTime(p[0], p[1], p[2]).weekday);
+  }
 
   @override
   void initState() {
@@ -622,43 +629,21 @@ class _BookingState extends State<_Booking> {
         ]),
       ],
       const Lbl('ӨДӨР'),
-      SizedBox(
-        height: 84,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: days.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final p = parts(days[i]);
-            final x = DateTime(p[0], p[1], p[2]);
-            final on = days[i] == day;
-            return Press(
-              scale: .93,
-              onTap: () {
-                if (on) return;
-                setState(() => day = days[i]);
-                load();
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                width: 66,
-                decoration: BoxDecoration(color: on ? Z.pine : Z.card, borderRadius: BorderRadius.circular(18)),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(i == 0 ? 'Өнөөдөр' : i == 1 ? 'Маргааш' : dayMn[x.weekday - 1], style: Z.ui(size: 10.5, weight: FontWeight.w700, color: on ? (Z.dark ? Z.navy : Z.lime) : Z.muted)),
-                  Text('${x.day}', style: Z.ui(size: 22, weight: FontWeight.w800, color: on ? Z.onPine : Z.pine, height: 1.15)),
-                  Text('${pad2(x.month)} сар', style: Z.ui(size: 10.5, color: on ? Z.onPine.withValues(alpha: .7) : Z.muted)),
-                ]),
-              ),
-            );
-          },
-        ),
+      DayStrip(
+        days: days,
+        day: day,
+        closed: (x) => hoursOn(c, x.weekday) == null,
+        onPick: (d) {
+          setState(() => day = d);
+          load();
+        },
       ),
       Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
         child: Row(children: [
           Text('ЦАГ', style: Z.lbl()),
           const Spacer(),
-          Text('${hm(c['open_time'] ?? '09:00')}–${hm(c['close_time'] ?? '18:00')}', style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted)),
+          Text(hoursText(hours(day)), style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted)),
         ]),
       ),
       AnimatedSize(
@@ -670,7 +655,7 @@ class _BookingState extends State<_Booking> {
             : slots!.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(slotErr ? 'Сул цагийг ачаалж чадсангүй.' : 'Энэ өдөр сул цаг алга. Өөр өдөр сонгоно уу.', style: Z.ui(size: 13.5, color: Z.muted)),
+                    child: Text(slotErr ? 'Сул цагийг ачаалж чадсангүй.' : hours(day) == null ? 'Энэ өдөр эмнэлэг амарна.' : 'Энэ өдөр сул цаг алга. Өөр өдөр сонгоно уу.', style: Z.ui(size: 13.5, color: Z.muted)),
                   )
                 : Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final t in slots!)

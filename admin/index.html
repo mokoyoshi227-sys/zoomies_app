@@ -223,6 +223,13 @@ main{margin-left:var(--side); padding:28px 32px 80px; max-width:calc(1240px + va
 .staff{display:grid; gap:8px}
 .st-row{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--page); border-radius:12px; padding:6px 6px 6px 12px; font-size:14px}
 .st-row .btn{height:34px; font-size:12.5px; padding:0 12px}
+.week{background:var(--page); border-radius:16px; padding:4px 12px}
+.wk{display:flex; align-items:center; gap:6px; min-height:46px}
+.wk + .wk{border-top:1px solid var(--line)}
+.wk label{flex:1; min-width:0; margin:0; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; color:var(--navy); cursor:pointer}
+.wk label input{width:18px; height:18px; flex:none; accent-color:var(--navy)}
+.fld .wk input[type=time]{width:auto; flex:none; padding:6px 8px; border-radius:10px; font-size:14px; background:#fff}
+.wk:has([type=checkbox]:not(:checked)) > input,.wk:has([type=checkbox]:not(:checked)) > span{opacity:.3}
 .st-add{display:flex; gap:8px}
 .st-add input{flex:1; min-width:0}
 .st-add .btn{height:46px; padding:0 16px}
@@ -616,6 +623,24 @@ const setupSvc = () => {
     text:r => `${r.name} ${petName(r.kind)} ${r.breed} ${shelterName(r.shelter_id)}`
   };
 };
+/* ---- working days (supabase/schedule.sql): seven entries, Monday first; ["09:00","18:00"], or null for a day off ---- */
+let HAS_WEEK = false;
+const DAY_MN = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'];
+const setupWeek = async () => {
+  if (HAS_WEEK || !HAS_SVC || (await sb.from('clinics').select('week').limit(1)).error) return;   // schedule.sql not run yet: the old two times stay
+  HAS_WEEK = true;
+  const put = (s, hint) => s.fields.splice(s.fields.findIndex(f => f.k === 'description') + 1, 0, { k:'week', label:'Ажлын өдөр, цаг', type:'week', hint });
+  S.clinics.fields = S.clinics.fields.filter(f => !['hours', 'open_time', 'close_time'].includes(f.k));
+  put(S.clinics, 'Ажилладаг өдрүүдийг тэмдэглээд цагийг нь оруулна. Шөнө дунд хаадаг бол 00:00. Нэг ч өдөр тэмдэглээгүй бол хуучин тохиргоогоор (өдөр бүр) цаг авна.');
+  put(S.shelters, 'Ажилладаг өдрүүдийг тэмдэглээд цагийг нь оруулна. Нэг ч өдөр тэмдэглээгүй бол хуваарь харагдахгүй.');
+};
+const weekField = (f, v, wrap) => wrap(`<div class="week" id="f_${f.k}">${DAY_MN.map((n, i) => { const h = (v || [])[i];
+  return `<div class="wk"><label><input type="checkbox" data-d="${i}"${h ? ' checked' : ''}> ${n}</label><input type="time" step="300" aria-label="${n}: нээх цаг" value="${esc(h ? h[0] : '09:00')}"><span>–</span><input type="time" step="300" aria-label="${n}: хаах цаг" value="${esc(h ? h[1].replace('24:', '00:') : '18:00')}"></div>`; }).join('')}</div>`, 'Хаах цаг нээх цагаас хойш байх ёстой.');
+const readWeek = (f, el, d) => {
+  const w = [...el.querySelectorAll('.wk')].map(r => { const [c, a, b] = r.querySelectorAll('input'); return c.checked ? [a.value, b.value === '00:00' ? '24:00' : b.value] : null; });
+  d[f.k] = w.some(Boolean) ? w : null;
+  return w.some(h => h && (!h[0] || !h[1] || h[0] >= h[1])) ? f.k : null;
+};
 const svcField = (f, v, wrap) => {
   switch (f.type) {
     case 'grams': return wrap(`<input id="f_${f.k}" inputmode="numeric" value="${v ? esc(v) : ''}" placeholder="Жишээ: 3000 (хоол биш бол хоосон)">`, '50-аас 100,000 грамм.');
@@ -634,6 +659,7 @@ const svcField = (f, v, wrap) => {
 const readSvcField = (f, el, d) => {
   if (!el) return null;
   if (f.type === 'featured') return readFeat(f, el, d);
+  if (f.type === 'week') return readWeek(f, el, d);
   if (f.type === 'grams') { const v = el.value.replace(/\D/g, ''); d[f.k] = v ? parseInt(v, 10) : null; return v && (d[f.k] < 50 || d[f.k] > 100000) ? f.k : null; }
   if (f.type === 'int') d[f.k] = Math.min(240, Math.max(10, parseInt(el.value, 10) || f.def));
   if (f.type === 'time') d[f.k] = el.value || f.def;
@@ -755,7 +781,7 @@ const renderAppts = () => {
   const rows = filterBar(st.rows.appointments, F).filter(a => !st.q || `#${a.number} ${a.pet_name} ${a.customer} ${a.phone} ${clinicName(a.clinic_id)}`.toLowerCase().includes(st.q));
   $('#grid').innerHTML = rows.length ? rows.map((a, i) => { const [lab, col] = AP[a.status] || AP.requested; const v = st.rows.vets.find(x => x.id === a.vet_id);
     return `<div class="ord" style="--i:${i}; --c:${col}">
-      <div class="oh"><b>${a.day.slice(5).replace('-', '.')} · ${hm(a.at)}</b><span class="ost" style="color:${col}; background:${col}1A">${lab}</span><time>#${a.number}</time></div>
+      <div class="oh"><b>${a.day.slice(5).replace('-', '.')} · ${hm(a.at)}</b><span class="ost" style="color:${col}; background:${col}1A">${lab}</span><time>${a.minutes ? `${a.minutes} мин · ` : ''}#${a.number}</time></div>
       <div class="ow">🐾 <b>${esc(a.pet_name)}</b>${a.pet_kind ? ` · ${esc(petName(a.pet_kind))}` : ''}</div>
       <div class="ow">👤 ${esc(a.customer)} · <a href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">📞 ${esc(a.phone)}</a></div>
       <div class="ow">🏥 ${esc(clinicName(a.clinic_id))}${v ? ` · 🩺 ${esc(v.name)}` : ''}</div>
@@ -948,7 +974,7 @@ const enter = async session => {
   // featured.sql adds the end-date column; before it is run the setting stays hidden and saving works as before
   const fp = await sb.from('products').select('featured_until').limit(1);
   HAS_FEAT = !fp.error;
-  setupSvc(); setupFeatured();
+  setupSvc(); setupFeatured(); await setupWeek();
   // maps.sql adds the shelter's spot; before it is run the picker stays hidden and saving works as before
   if (HAS_SVC && S.shelters && !S.shelters.fields.some(f => f.k === 'latlng') && !(await sb.from('shelters').select('lat').limit(1)).error)
     S.shelters.fields.splice(S.shelters.fields.findIndex(f => f.k === 'photo'), 0, { k:'latlng', label:'Байршил (өргөрөг, уртраг)', type:'latlng',
@@ -1246,7 +1272,7 @@ $('#add').onclick = () => openEditor(null);
 /* ---------- editor ---------- */
 const field = f => {
   const v = st.draft[f.k];
-  const wrap = (inner, extra = '') => `<div class="fld" data-k="${f.k}">${f.type === 'toggle' ? '' : `<label${['pets', 'tags', 'photo', 'latlng'].includes(f.type) ? '' : ` for="f_${f.k}"`}>${f.label}${f.req ? ' *' : ''}</label>`}${inner}${f.hint && f.type !== 'toggle' ? `<span class="hint">${f.hint}</span>` : ''}<span class="err">${extra || 'Энэ талбарыг бөглөнө үү.'}</span></div>`;
+  const wrap = (inner, extra = '') => `<div class="fld" data-k="${f.k}">${f.type === 'toggle' ? '' : `<label${['pets', 'tags', 'photo', 'latlng', 'week'].includes(f.type) ? '' : ` for="f_${f.k}"`}>${f.label}${f.req ? ' *' : ''}</label>`}${inner}${f.hint && f.type !== 'toggle' ? `<span class="hint">${f.hint}</span>` : ''}<span class="err">${extra || 'Энэ талбарыг бөглөнө үү.'}</span></div>`;
   switch (f.type) {
     case 'textarea': return wrap(`<textarea id="f_${f.k}" maxlength="${f.max || 800}">${esc(v)}</textarea>`);
     case 'price': return wrap(`<input id="f_${f.k}" inputmode="numeric" value="${v != null && v !== '' ? Number(v).toLocaleString('en-US') : ''}" placeholder="24,900">`, 'Үнийг тоогоор оруулна уу.');
@@ -1261,6 +1287,7 @@ const field = f => {
         <span class="pa"><button type="button" class="btn btn-dark" id="pick">${v ? 'Зураг солих' : 'Зураг оруулах'}</button>${v ? '<button type="button" class="btn btn-ghost" id="unpick">Зураг устгах</button>' : ''}<span class="hint">JPG, PNG. Автоматаар жижигрүүлнэ. Тунгалаг арын PNG тунгалаг хэвээрээ үлдэнэ.</span></span></div>`);
     case 'grams': case 'int': case 'time': case 'kind': case 'shelter': case 'sex': case 'status': case 'staff': return svcField(f, v, wrap);
     case 'featured': return featField(f, v, wrap);
+    case 'week': return weekField(f, v, wrap);
     default: return wrap(`<input id="f_${f.k}" maxlength="${f.max || 200}" value="${esc(v)}" placeholder="${esc(f.ph || '')}">`);
   }
 };
@@ -1276,8 +1303,8 @@ const openEditor = r => {
 };
 const drawForm = () => {
   // fields grouped into cards (each card keeps the fields in their usual order)
-  const SEC = [['main', 'Үндсэн мэдээлэл'], ['place', 'Байршил'], ['book', 'Цаг захиалга'], ['photo', 'Зураг'], ['staff', 'Ажилтнууд'], ['show', 'Апп дээр харуулах']];
-  const secOf = fl => fl.type === 'photo' ? 'photo' : fl.type === 'latlng' ? 'place' : fl.type === 'staff' ? 'staff'
+  const SEC = [['main', 'Үндсэн мэдээлэл'], ['place', 'Байршил'], ['week', 'Ажлын цаг'], ['book', 'Цаг захиалга'], ['photo', 'Зураг'], ['staff', 'Ажилтнууд'], ['show', 'Апп дээр харуулах']];
+  const secOf = fl => fl.type === 'photo' ? 'photo' : fl.type === 'latlng' ? 'place' : fl.type === 'staff' ? 'staff' : fl.type === 'week' ? 'week'
     : ['booking', 'open_time', 'close_time', 'slot_minutes'].includes(fl.k) ? 'book'
     : ['is_new', 'active', 'featured_until', 'sort', 'status'].includes(fl.k) ? 'show' : 'main';
   $('#form').innerHTML = SEC.map(([k, name]) => { const html = S[st.tab].fields.filter(fl => secOf(fl) === k).map(field).join(''); return html ? `<section class="fs"><h3>${name}</h3>${html}</section>` : ''; }).join('');
@@ -1286,7 +1313,7 @@ const drawForm = () => {
   $('#form').querySelectorAll('.tog').forEach(t => t.onclick = () => { const k = t.closest('[data-k]').dataset.k; st.draft[k] = !st.draft[k]; t.setAttribute('aria-checked', st.draft[k]); });
   $('#f_price') && ($('#f_price').oninput = e => { const d = e.target.value.replace(/\D/g, '').slice(0, 9); e.target.value = d ? Number(d).toLocaleString('en-US') : ''; });
   $('#pick') && ($('#pick').onclick = () => $('#file').click());
-  $('#unpick') && ($('#unpick').onclick = () => { st.removePhoto = true; st.newPhoto = null; st.draft.photo = ''; drawForm(); });
+  $('#unpick') && ($('#unpick').onclick = () => { st.draft = readForm().d; st.removePhoto = true; st.newPhoto = null; st.draft.photo = ''; drawForm(); });
   $('#form').oninput = e => e.target.closest('.fld')?.classList.remove('bad');
   bindFeat();
   bindLatLng();
@@ -1379,7 +1406,7 @@ const shrink = file => new Promise((res, rej) => {
 $('#file').onchange = async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
   if (!/^image\//.test(f.type)) return toast('Зөвхөн зураг оруулна уу.', true);
-  try { st.newPhoto = await shrink(f); st.removePhoto = false; st.draft.photo = URL.createObjectURL(st.newPhoto); drawForm(); }
+  try { const ph = await shrink(f); st.draft = readForm().d; st.newPhoto = ph; st.removePhoto = false; st.draft.photo = URL.createObjectURL(st.newPhoto); drawForm(); }
   catch (_) { toast('Энэ зургийг уншиж чадсангүй.', true); }
 };
 

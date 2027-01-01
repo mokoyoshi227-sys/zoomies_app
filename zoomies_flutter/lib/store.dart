@@ -79,6 +79,7 @@ class Store extends ChangeNotifier {
   bool hasOrgs = false, orgLoaded = false, orgAccount = false;
   Map<String, dynamic>? org, orgPlace;
   List<Map<String, dynamic>> orgVets = [], orgAppts = [], orgPets = [], orgReqs = [];
+  List<Map<String, dynamic>>? orgBlocks; // time the clinic took out itself; null = schedule.sql has not been run
 
   // chats (store_chat.dart), by chat id: a friendship's or a group's; the newest message comes first.
   // [hasChat]: chat.sql is in place (text between friends); [hasPlus]: chat_plus.sql too (files, groups, calls, statuses)
@@ -1444,6 +1445,7 @@ class Store extends ChangeNotifier {
     _orgSeen = null;
     orgVets = [];
     orgAppts = [];
+    orgBlocks = null;
     orgPets = [];
     orgReqs = [];
     orgLoaded = false;
@@ -1457,6 +1459,7 @@ class Store extends ChangeNotifier {
       final o = await sb.from('organizations').select('*').eq('user_id', me).maybeSingle();
       Map<String, dynamic>? place;
       List<Map<String, dynamic>> vs = [], aps = [], ps = [], rs = [];
+      List<Map<String, dynamic>>? bs;
       if (o != null && o['status'] == 'approved') {
         final clinic = o['kind'] == 'clinic', pid = o[clinic ? 'clinic_id' : 'shelter_id'];
         if (pid != null) {
@@ -1468,6 +1471,7 @@ class Store extends ChangeNotifier {
             ]);
             vs = _maps(r[0]);
             aps = _maps(r[1]);
+            if (place?.containsKey('week') == true) bs = _maps(await sb.from('clinic_blocks').select('*').eq('clinic_id', pid).gte('day', todayStr()).order('day').order('at'));
           } else {
             ps = _maps(await sb.from('adoptions').select('*').eq('shelter_id', pid).order('sort').order('created_at', ascending: false));
             if (ps.isNotEmpty) rs = _maps(await sb.from('adoption_requests').select('*').inFilter('adoption_id', [for (final p in ps) p['id']]).order('created_at', ascending: false).limit(200));
@@ -1479,6 +1483,7 @@ class Store extends ChangeNotifier {
       orgPlace = place;
       orgVets = vs;
       orgAppts = aps;
+      orgBlocks = bs;
       orgPets = ps;
       orgReqs = rs;
       hasOrgs = orgLoaded = true;

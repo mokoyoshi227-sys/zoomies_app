@@ -6,7 +6,9 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../week.dart';
 import '../widgets/common.dart';
+import '../widgets/schedule.dart';
 import 'account.dart' show openProfile;
 import 'adopt.dart' show openShelter;
 import 'home.dart' show pickPhoto;
@@ -194,8 +196,17 @@ class _OrgScreenState extends State<OrgScreen> {
     final ask = st.orgAppts.where((a) => a['status'] == 'requested' && !past(a)).toList();
     final ok = st.orgAppts.where((a) => a['status'] == 'confirmed').toList();
     final old = st.orgAppts.where((a) => !ask.contains(a) && !ok.contains(a)).toList().reversed.take(20).toList();
-    if (ask.isEmpty && ok.isEmpty && old.isEmpty) return const [EmptyNote(icon: 'cal', title: 'Цаг захиалга алга', text: 'Хэрэглэгч таны эмнэлэгт цаг захиалахад энд гарч ирнэ.')];
+    final blocks = st.orgBlocks;
     return [
+      if (blocks != null) ...[
+        ZButton('Цаг хаах', icon: 'lock', onTap: () => openSheet('orgblock', (_) => const _BlockSheet())),
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          child: Text('Утсаар авсан цаг, завсарлага, эмчийн чөлөөг энд бүртгэвэл хэрэглэгч тэр цагийг сонгох боломжгүй болно.', textAlign: TextAlign.center, style: Z.ui(size: 12.5, color: Z.muted, height: 1.4)),
+        ),
+        if (blocks.isNotEmpty) ...[const Lbl('Хаасан цаг', top: 0), for (final b in blocks) _BlockCard(b, key: ValueKey(b['id'])), const SizedBox(height: 14)],
+      ],
+      if (ask.isEmpty && ok.isEmpty && old.isEmpty) const EmptyNote(icon: 'cal', title: 'Цаг захиалга алга', text: 'Хэрэглэгч таны эмнэлэгт цаг захиалахад энд гарч ирнэ.'),
       if (ask.isNotEmpty) ...[const Lbl('Хариу хүлээж буй', top: 0), for (final a in ask) _ApptCard(a, key: ValueKey(a['id']))],
       if (ok.isNotEmpty) ...[Lbl('Баталгаажсан', top: ask.isEmpty ? 0 : 14), for (final a in ok) _ApptCard(a, key: ValueKey(a['id']))],
       if (old.isNotEmpty) ...[Lbl('Өмнөх', top: ask.isEmpty && ok.isEmpty ? 0 : 14), for (final a in old) _ApptCard(a, key: ValueKey(a['id']))],
@@ -508,6 +519,8 @@ class _PlaceFormState extends State<_PlaceForm> {
   bool booking = true, dirty = false, busy = false;
   String open = '09:00', close = '18:00', wheel = '';
   int slot = 30, tries = 0;
+  Week? week; // null = not set yet
+  bool get hasWeek => widget.place.containsKey('week'); // schedule.sql has been run
   final bad = <String>{};
 
   @override
@@ -537,6 +550,7 @@ class _PlaceFormState extends State<_PlaceForm> {
     open = hm(p['open_time']).isEmpty ? '09:00' : hm(p['open_time']);
     close = hm(p['close_time']).isEmpty ? '18:00' : hm(p['close_time']);
     slot = (p['slot_minutes'] as num?)?.toInt() ?? 30;
+    week = weekOf(p);
   }
 
   @override
@@ -564,12 +578,13 @@ class _PlaceFormState extends State<_PlaceForm> {
         ..clear()
         ..addAll([
           if (name.text.trim().isEmpty) 'name',
-          if (widget.clinic && booking && close.compareTo(open) <= 0) 'close',
+          if (widget.clinic && booking && !hasWeek && close.compareTo(open) <= 0) 'close',
+          if (week != null && (week!.nonNulls.isEmpty || week!.nonNulls.any((d) => d.$1.compareTo(d.$2) >= 0))) 'week',
         ]);
     });
     if (bad.isNotEmpty) {
-      toast('Улаанаар тэмдэглэсэн хэсгийг засна уу.');
-      _toTop(context);
+      if (bad.contains('name')) _toTop(context);
+      toast(bad.contains('name') || bad.contains('close') ? 'Улаанаар тэмдэглэсэн хэсгийг засна уу.' : week!.nonNulls.isEmpty ? 'Дор хаяж нэг ажлын өдөр сонгоно уу.' : 'Хаах цаг нээх цагаас хойш байх ёстой.');
       return;
     }
     setState(() => busy = true);
@@ -577,18 +592,60 @@ class _PlaceFormState extends State<_PlaceForm> {
     try {
       await put({
         'name': name.text.trim(), 'phone': t(phone), 'district': t(district), 'address': t(address), 'description': about.text.trim(), 'lat': spot?.latitude, 'lng': spot?.longitude,
+        if (week != null) 'week': weekJson(week!),
         if (widget.clinic) ...{
-          'hours': t(hours), 'services': services.text.split(RegExp(r'[,\n]')).map((x) => x.trim()).where((x) => x.isNotEmpty).take(20).toList(),
-          'booking': booking, 'open_time': open, 'close_time': close, 'slot_minutes': slot,
+          if (week == null) 'hours': t(hours), 'services': services.text.split(RegExp(r'[,\n]')).map((x) => x.trim()).where((x) => x.isNotEmpty).take(20).toList(),
+          'booking': booking, if (week == null) ...{'open_time': open, 'close_time': close}, 'slot_minutes': slot,
         },
       });
       dirty = false;
       await Future.wait([st.loadOrg(), st.refreshCatalog()]);
-      toast('Хадгаллаа. Апп дээр шинэчлэгдлээ.');
+      final out = widget.clinic ? _outside(widget.place) : 0;
+      toast(out == 0 ? 'Хадгаллаа. Апп дээр шинэчлэгдлээ.' : 'Хадгаллаа. Өмнө авсан $out захиалга шинэ хуваариас гадуур байна, шалгаарай.');
     } catch (e) {
       toast(_err(e));
     }
     if (mounted) setState(() => busy = false);
+  }
+
+  /// bookings still to come that fall outside the working hours: they stay, and the clinic is told
+  int _outside(Map c) => st.orgAppts.where((a) {
+        final d = _s(a['day']), t = hm(a['at']);
+        if (!const ['requested', 'confirmed'].contains(a['status']) || d.compareTo(todayStr()) < 0) return false;
+        final p = parts(d), h = hoursOn(st.orgPlace ?? c, DateTime(p[0], p[1], p[2]).weekday);
+        return h == null || t.compareTo(h.$1) < 0 || plusMin(t, (a['minutes'] as num?)?.toInt() ?? 0).compareTo(h.$2) > 0;
+      }).length;
+
+  /// the working days: how it stands until they are set, then the seven days
+  List<Widget> _week() {
+    final w = week;
+    return [
+      Padding(padding: const EdgeInsets.only(left: 2, bottom: 6), child: Text('Ажлын өдөр, цаг', style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted))),
+      if (w == null)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(widget.clinic ? 'Одоогоор өдөр бүр $open–$close цаг авч байна. Амардаг өдөр, өдөр бүрийн цагаа тохируулаарай.' : 'Аль өдөр, хэдээс хэдэн цагт ажилладгаа тохируулаарай. Хуудсан дээр тань харагдана.', style: Z.ui(size: 13.5, color: Z.muted, height: 1.45)),
+            const SizedBox(height: 12),
+            ZButton('Хуваарь тохируулах', icon: 'clock', kind: BtnKind.ghost, onTap: () {
+              week = List.filled(7, widget.clinic ? (open, close) : ('09:00', '18:00'));
+              touch('week');
+            }),
+          ]),
+        )
+      else ...[
+        WeekEditor(week: w, onChanged: (v) {
+          week = v;
+          touch('week');
+        }),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text('Амардаг өдрөө унтраана. Цагийг нь өөрчлөх бол өдрөн дээрээ дарна.', style: Z.ui(size: 12.5, color: Z.muted, height: 1.4)),
+        ),
+      ],
+      const SizedBox(height: 14),
+    ];
   }
 
   Widget time(String k, String label, String v, ValueChanged<String> set) {
@@ -627,8 +684,9 @@ class _PlaceFormState extends State<_PlaceForm> {
         touch();
       }),
       ZField(label: 'Танилцуулга', controller: about, maxLength: 800, lines: 4, onChanged: (_) => touch()),
+      if (hasWeek) ..._week(),
       if (widget.clinic) ...[
-        ZField(label: 'Ажлын цаг (хуудсан дээр харагдана)', controller: hours, hint: 'Даваа–Баасан 09:00–20:00', maxLength: 100, onChanged: (_) => touch()),
+        if (week == null) ZField(label: 'Ажлын цаг (хуудсан дээр харагдана)', controller: hours, hint: 'Даваа–Баасан 09:00–20:00', maxLength: 100, onChanged: (_) => touch()),
         ZField(label: 'Үйлчилгээ (таслалаар тусгаарлана)', controller: services, hint: 'Вакцин, Мэс засал, Шүд', lines: 2, onChanged: (_) => touch()),
         SwitchRow(icon: const Ico('cal', size: 20), title: 'Онлайн цаг захиалга', sub: booking ? 'Хэрэглэгчид апп-аас цаг захиална' : 'Одоогоор цаг авахгүй байна', value: booking, onChanged: (v) {
           booking = v;
@@ -636,8 +694,10 @@ class _PlaceFormState extends State<_PlaceForm> {
         }),
         if (booking) ...[
           const SizedBox(height: 14),
-          time('open', 'Цаг авч эхлэх', open, (v) => open = v),
-          time('close', 'Цаг авч дуусах', close, (v) => close = v),
+          if (!hasWeek) ...[
+            time('open', 'Цаг авч эхлэх', open, (v) => open = v),
+            time('close', 'Цаг авч дуусах', close, (v) => close = v),
+          ],
           Padding(padding: const EdgeInsets.only(left: 2, bottom: 6), child: Text('Нэг үзлэгийн хугацаа', style: Z.ui(size: 12, weight: FontWeight.w700, color: Z.muted))),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final m in {15, 20, 30, 45, 60, slot}.toList()..sort())
@@ -677,6 +737,29 @@ class _ApptCardState extends State<_ApptCard> {
     if (mounted) setState(() => busy = false);
   }
 
+  /// a longer visit takes the times after it too
+  Future<void> setLength(int m) async {
+    setState(() => busy = true);
+    try {
+      await sb.rpc('org_set_minutes', params: {'p_id': widget.a['id'], 'p_minutes': m});
+      await st.loadOrg();
+      toast('Үзлэгийн хугацаа ${minText(m)} боллоо.');
+    } catch (e) {
+      toast('$e'.contains('slot taken') ? 'Дараагийн захиалга эсвэл хаасан цагтай давхцаж байна.' : _err(e));
+      st.loadOrg().catchError((_) {});
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  void pickLength(int now) => openSheet('orglen', (_) => SheetBody(title: 'Үзлэгийн хугацаа', children: [
+        Text('${_s(widget.a['pet_name'])} · ${hm(widget.a['at'])}-д эхэлнэ. Мэс засал зэрэг урт үзлэгийн хугацааг сунгавал дараагийн цагийг өөр хүн авахгүй.', style: Z.ui(size: 13.5, color: Z.muted, height: 1.45)),
+        const SizedBox(height: 14),
+        _Lengths(value: now, onPick: (m) {
+          closeSheet();
+          if (m != now) setLength(m);
+        }),
+      ]));
+
   void turnDown() {
     final why = TextEditingController();
     openSheet('orgno', (_) => SheetBody(title: 'Цаг цуцлах', children: [
@@ -697,6 +780,7 @@ class _ApptCardState extends State<_ApptCard> {
     final d = DateTime(p[0], p[1], p[2]);
     final vet = st.orgVets.where((v) => v['id'] == a['vet_id']).firstOrNull;
     final past = _s(a['day']).compareTo(todayStr()) < 0;
+    final min = (a['minutes'] as num?)?.toInt(); // null until schedule.sql has been run
     return _Card(children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
@@ -712,7 +796,7 @@ class _ApptCardState extends State<_ApptCard> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${hm(a['at'])} · ${_s(a['pet_name'])}', style: Z.ui(size: 15.5, weight: FontWeight.w800, color: Z.pine)),
+            Text('${hm(a['at'])}${min == null ? '' : '–${plusMin(hm(a['at']), min)}'} · ${_s(a['pet_name'])}', style: Z.ui(size: 15.5, weight: FontWeight.w800, color: Z.pine)),
             Text([if (_s(a['pet_kind']).isNotEmpty) st.petBy(_s(a['pet_kind'])).n, _s(a['customer']), if (vet != null) _s(vet['name'])].join(' · '), style: Z.ui(size: 13, color: Z.muted)),
             if (s != 'requested') Padding(padding: const EdgeInsets.only(top: 5), child: _pill(lab, col)),
           ]),
@@ -720,12 +804,140 @@ class _ApptCardState extends State<_ApptCard> {
         CircleBtn(icon: 'phone', size: 42, label: 'Залгах', onTap: () => openUrl(telHref(_s(a['phone'])))),
       ]),
       if (_s(a['reason']).isNotEmpty) _Quote(_s(a['reason'])),
+      if (min != null && !past && !busy && (s == 'requested' || s == 'confirmed'))
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            Ico('clock', size: 16, color: Z.muted),
+            const SizedBox(width: 6),
+            Expanded(child: Text('Үзлэг ${minText(min)}', style: Z.ui(size: 13, color: Z.muted))),
+            TextLink('', bold: 'Хугацаа өөрчлөх', onTap: () => pickLength(min)),
+          ]),
+        ),
       if (busy)
         const _Busy()
       else if (s == 'requested' && !past)
         _Two('Баталгаажуулах', () => set('confirmed'), 'Цуцлах', turnDown)
       else if (s == 'confirmed')
         _Two('Үзлэг болсон', () => set('done'), 'Цуцлах', turnDown),
+    ]);
+  }
+}
+
+/* ---------- time the clinic takes out itself ---------- */
+class _Lengths extends StatelessWidget {
+  const _Lengths({required this.value, required this.onPick, this.allDay = false});
+  final int value;
+  final bool allDay;
+  final ValueChanged<int> onPick;
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final m in {15, 20, 30, 45, 60, 90, 120, 180, 240, if (value < 1440) value, if (allDay) 1440}.toList()..sort()) Opt(label: m == 1440 ? 'Өдөржин' : minText(m), on: value == m, onTap: () => onPick(m)),
+      ]);
+}
+
+class _BlockSheet extends StatefulWidget {
+  const _BlockSheet();
+  @override
+  State<_BlockSheet> createState() => _BlockSheetState();
+}
+
+class _BlockSheetState extends State<_BlockSheet> {
+  final note = TextEditingController();
+  final days = [for (var i = 0; i < 60; i++) addDays(todayStr(), i)];
+  late String day = days.first, at = hoursOn(st.orgPlace ?? {}, DateTime.now().weekday)?.$1 ?? '09:00';
+  late int min = (st.orgPlace?['slot_minutes'] as num?)?.toInt() ?? 30;
+  String? vet;
+  bool wheel = false, busy = false;
+
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    setState(() => busy = true);
+    try {
+      await sb.from('clinic_blocks').insert({'clinic_id': st.orgPlace!['id'], 'vet_id': vet, 'day': day, 'at': min == 1440 ? '00:00' : at, 'minutes': min, 'note': note.text.trim()});
+      closeSheet();
+      toast('Цагийг хаалаа. Хэрэглэгч сонгох боломжгүй.');
+      await st.loadOrg();
+    } catch (e) {
+      toast('$e'.contains('slot taken') ? 'Энэ хугацаанд захиалга эсвэл хаасан цаг байна.' : _err(e));
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vets = st.orgVets;
+    return SheetBody(title: 'Цаг хаах', children: [
+      if (vets.isNotEmpty) ...[
+        const Lbl('ЭМЧ', top: 0),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          ZChip(label: 'Бүх эмч', on: vet == null, onTap: () => setState(() => vet = null)),
+          for (final v in vets) ZChip(label: _s(v['name']), on: vet == _s(v['id']), onTap: () => setState(() => vet = _s(v['id']))),
+        ]),
+      ],
+      const Lbl('ӨДӨР'),
+      DayStrip(days: days, day: day, onPick: (d) => setState(() => day = d)),
+      const Lbl('ХУГАЦАА'),
+      _Lengths(value: min, allDay: true, onPick: (m) => setState(() => min = m)),
+      const SizedBox(height: 16),
+      if (min < 1440) ...[
+        TimePick(label: 'Эхлэх цаг', value: at, open: wheel, onToggle: () => setState(() => wheel = !wheel), onChanged: (v) => setState(() => at = v)),
+        Padding(padding: const EdgeInsets.only(top: 6, left: 2, bottom: 14), child: Text('$at–${plusMin(at, min)} хаагдана.', style: Z.ui(size: 12.5, color: Z.muted))),
+      ],
+      ZField(label: 'Тэмдэглэл (зөвхөн танд харагдана)', controller: note, hint: 'Болд, 9911 2233, вакцин', maxLength: 120),
+      const SizedBox(height: 8),
+      ZButton('Цаг хаах', icon: 'lock', busy: busy, onTap: busy ? null : save),
+    ]);
+  }
+}
+
+class _BlockCard extends StatefulWidget {
+  const _BlockCard(this.b, {super.key});
+  final Map<String, dynamic> b;
+  @override
+  State<_BlockCard> createState() => _BlockCardState();
+}
+
+class _BlockCardState extends State<_BlockCard> {
+  bool busy = false;
+  Future<void> free() async {
+    setState(() => busy = true);
+    try {
+      await sb.from('clinic_blocks').delete().eq('id', widget.b['id']);
+      await st.loadOrg();
+      toast('Цагийг нээлээ. Хэрэглэгч дахин сонгох боломжтой.');
+    } catch (e) {
+      toast(_err(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.b, at = hm(b['at']), m = (b['minutes'] as num).toInt(), p = parts(_s(b['day'])), d = DateTime(p[0], p[1], p[2]);
+    final vet = st.orgVets.where((v) => v['id'] == b['vet_id']).firstOrNull;
+    return _Card(children: [
+      Row(children: [
+        Container(
+          width: 42, height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: Z.mint, borderRadius: BorderRadius.circular(14)),
+          child: Ico('lock', size: 19, color: Z.pine),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${pad2(d.month)}.${pad2(d.day)} ${dayMn[d.weekday - 1]} · ${at == '00:00' && m == 1440 ? 'өдөржин' : '$at–${plusMin(at, m)}'}', style: Z.ui(size: 14.5, weight: FontWeight.w800, color: Z.pine)),
+            Text([vet == null ? 'Бүх эмч' : _s(vet['name']), _s(b['note'])].where((x) => x.isNotEmpty).join(' · '), style: Z.ui(size: 13, color: Z.muted)),
+          ]),
+        ),
+        busy ? Padding(padding: const EdgeInsets.all(8), child: Spinner(color: Z.pine)) : TextLink('', bold: 'Нээх', onTap: free),
+      ]),
     ]);
   }
 }
