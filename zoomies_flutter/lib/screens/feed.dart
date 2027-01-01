@@ -505,10 +505,11 @@ class PostCard extends StatelessWidget {
                     transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: .6, end: 1.0).chain(CurveTween(curve: Z.spring)).animate(a), child: FadeTransition(opacity: a.drive(CurveTween(curve: const Interval(0, .5))), child: c)),
                     child: Ico(p.liked ? 'heartF' : 'heart', key: ValueKey(p.liked), size: 29, color: p.liked ? likeRed : Z.pine),
                   ),
-                  text: '${p.likes} таалагдсан',
+                  text: '${p.likes}',
+                  said: '${p.likes} таалагдсан',
                 ),
-                const SizedBox(width: 12),
-                _Act(label: 'Сэтгэгдэл бичих', onTap: () => open(write: true), icon: Ico('chat', size: 28, color: Z.pine), text: '${p.comments} сэтгэгдэл'),
+                const SizedBox(width: 16),
+                _Act(label: 'Сэтгэгдэл бичих', onTap: () => open(write: true), icon: Ico('chat', size: 28, color: Z.pine), text: '${p.comments}', said: '${p.comments} сэтгэгдэл'),
               ]),
             ),
           ),
@@ -528,15 +529,16 @@ class PostCard extends StatelessWidget {
   }
 }
 
+/// an icon and its number; the word for it is only [said] to those who listen
 class _Act extends StatelessWidget {
-  const _Act({required this.icon, required this.text, required this.label, required this.onTap});
+  const _Act({required this.icon, required this.text, required this.said, required this.label, required this.onTap});
   final Widget icon;
-  final String text, label;
+  final String text, said, label;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: '$label, $text',
+        label: '$label, $said',
         excludeSemantics: true,
         onTap: onTap,
         child: Press(

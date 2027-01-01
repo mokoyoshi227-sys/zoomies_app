@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../care_score.dart';
 import '../icons.dart';
 import '../models.dart';
 import '../store.dart';
@@ -17,6 +18,7 @@ import '../widgets/glass_icon.dart';
 import '../widgets/hold_button.dart';
 import '../widgets/simple_graph.dart';
 import '../widgets/stay.dart';
+import 'care_page.dart';
 import 'chat.dart';
 import 'share.dart';
 import 'shell.dart';
@@ -44,6 +46,7 @@ class HomeTab extends StatelessWidget {
       children: [
         if (p != null) ...[
           HealthSection(key: ValueKey('h${p.id}'), pet: p),
+          CareSection(pet: p),
           FoodSection(pet: p),
           MemoSection(key: ValueKey('m${p.id}'), pet: p),
           FriendsSection(pet: p),
@@ -616,14 +619,6 @@ class HealthStats {
 
 num metricVal(HealthLog l, String k) => k == 'food' ? (l.amount ?? 0) : k == 'walk' ? (l.minutes ?? 0) : 1;
 
-({HealthLog? late, HealthLog? next}) vaccineDue(List<HealthLog> logs, String today) {
-  final v = logs.where((l) => l.type == 'vaccine' && l.due.isNotEmpty);
-  final open = v.where((l) => !logs.any((x) => x.type == 'vaccine' && x.id != l.id && x.name.toLowerCase() == l.name.toLowerCase() && x.date.compareTo(l.date) > 0)).toList();
-  final late = open.where((l) => l.due.compareTo(today) < 0).toList()..sort((a, b) => a.due.compareTo(b.due));
-  final next = open.where((l) => l.due.compareTo(today) >= 0).toList()..sort((a, b) => a.due.compareTo(b.due));
-  return (late: late.firstOrNull, next: next.firstOrNull);
-}
-
 String logTitle(HealthLog l) {
   if (l.type == 'food') return '${num0(l.amount ?? 0, 0)} гр${l.name.isNotEmpty ? ' · ${l.name}' : ''}';
   if (l.type == 'walk') return '${num0(l.minutes ?? 0, 0)} мин${l.km > 0 ? ' · ${num0(l.km, 2)} км' : ''}';
@@ -1075,16 +1070,17 @@ class _Chart extends StatelessWidget {
 }
 
 /* ---------- add / edit one log entry ---------- */
-void openLog(String? type, String? id) {
+void openLog(String? type, String? id, {String name = ''}) {
   final p = st.curPet;
   if (p == null) return;
-  openSheet('log', (_) => _LogSheet(pet: p, type: type, id: id));
+  openSheet('log', (_) => _LogSheet(pet: p, type: type, id: id, name: name));
 }
 
 class _LogSheet extends StatefulWidget {
-  const _LogSheet({required this.pet, this.type, this.id});
+  const _LogSheet({required this.pet, this.type, this.id, this.name = ''});
   final Pet pet;
   final String? type, id;
+  final String name; // already filled in
   @override
   State<_LogSheet> createState() => _LogSheetState();
 }
@@ -1101,6 +1097,7 @@ class _LogSheetState extends State<_LogSheet> {
   void initState() {
     super.initState();
     final o = old;
+    name.text = widget.name;
     final d0 = o?.date ?? (hp.mode == 'day' ? (hp.anchor ?? todayStr()) : todayStr());
     date = isDate(d0) && d0.compareTo(todayStr()) <= 0 ? d0 : todayStr();
     time = RegExp(r'^\d{2}:\d{2}$').hasMatch(o?.time ?? '') ? o!.time : nowHM();

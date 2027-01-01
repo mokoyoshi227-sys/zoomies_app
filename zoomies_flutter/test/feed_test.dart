@@ -141,11 +141,11 @@ void main() {
     feed.like(p);
     expect((p.liked, p.likes), (true, 6)); // before the server has said anything
     await wait(t);
-    expect(find.text('9 таалагдсан'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'9 таалагдсан$')), findsOneWidget);
     srv.status = 500;
-    await t.tap(find.text('9 таалагдсан'));
+    await t.tap(find.bySemanticsLabel(RegExp(r'9 таалагдсан$')));
     await wait(t);
-    expect(find.text('9 таалагдсан'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'9 таалагдсан$')), findsOneWidget);
     expect(feed.posts['p1']!.liked, isTrue);
     await end(t);
   });
@@ -167,7 +167,7 @@ void main() {
   testWidgets('a comment is written and its count grows; the post\'s owner can delete it by holding', (t) async {
     srv.posts = [post('p1', mine: true)];
     await show(t, const FeedTab());
-    await t.tap(find.text('2 сэтгэгдэл'));
+    await t.tap(find.bySemanticsLabel(RegExp(r'2 сэтгэгдэл$')));
     await wait(t);
     expect(find.byType(PostPage), findsOneWidget);
     await t.enterText(find.byType(TextField).last, '  Хөөрхөн!  ');
@@ -178,7 +178,7 @@ void main() {
     expect(srv.last('feed_comment')['p_body'], 'Хөөрхөн!');
     expect(srv.last('feed_comment')['p_pet'], 'd1');
     expect(find.text('Хөөрхөн!'), findsOneWidget);
-    expect(find.descendant(of: find.byType(PostPage), matching: find.text('3 сэтгэгдэл')), findsOneWidget);
+    expect(find.descendant(of: find.byType(PostPage), matching: find.bySemanticsLabel(RegExp(r'3 сэтгэгдэл$'))), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Сэтгэгдлийн цэс'));
     await wait(t);
     await t.tap(find.text('Устгах')); // a tap is enough here

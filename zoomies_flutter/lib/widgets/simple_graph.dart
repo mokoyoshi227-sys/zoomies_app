@@ -9,7 +9,7 @@ import '../util.dart';
 /// A smooth line over equal steps of time, drawn from left to right: a dot where there is something, a fading tint
 /// under the line, and the value in a bubble for the step under the finger or the mouse.
 class SimpleGraph extends StatefulWidget {
-  const SimpleGraph({super.key, required this.values, required this.count, required this.top, required this.ticks, required this.color, required this.tip, this.label = ''});
+  const SimpleGraph({super.key, required this.values, required this.count, required this.top, required this.ticks, required this.color, required this.tip, this.label = '', this.tick});
 
   /// one for each step so far; steps still to come have none, so the line stops at today
   final List<double> values;
@@ -18,6 +18,7 @@ class SimpleGraph extends StatefulWidget {
   final int count;
   final double top;
   final List<int> ticks; // counted from 1
+  final String Function(int t)? tick; // what is written under one, when it is not its number
   final Color color;
 
   /// what a step is called and its value, e.g. ('12-р сарын 5', '150 гр')
@@ -115,7 +116,7 @@ class GraphPainter extends CustomPainter {
     final rule = Paint()..color = Z.line;
     for (final t in g.ticks) {
       canvas.drawLine(Offset(px(t - 1), above), Offset(px(t - 1), base), rule);
-      final tp = text(TextSpan(text: '$t', style: Z.ui(size: 10.5).merge(ink)));
+      final tp = text(TextSpan(text: g.tick?.call(t) ?? '$t', style: Z.ui(size: 10.5).merge(ink)));
       tp.paint(canvas, Offset(px(t - 1) - tp.width / 2, base + 7));
     }
     for (final (part, digits) in [(0.0, 0), (.5, 1), (1.0, 0)]) {
