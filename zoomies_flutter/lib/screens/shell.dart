@@ -43,6 +43,7 @@ class _ShellState extends State<Shell> {
       'adopt' => AdoptTab(key: ValueKey('adopt')),
       _ => HomeTab(key: ValueKey('home')),
     };
+    final waiting = st.orgWaiting + st.complaintsWaiting;
     return Stack(children: [
       Positioned.fill(
         child: AnimatedSwitcher(
@@ -74,8 +75,8 @@ class _ShellState extends State<Shell> {
         child: FloatBtn(
           show: st.org != null && st.cloudOn && const ['home', 'shop', 'qr'].contains(st.tab),
           icon: 'clinic',
-          label: ['Миний байгууллага', if (st.orgNews > 0) 'шинэ мэдэгдэлтэй', if (st.orgWaiting > 0) 'хариу хүлээж буй ${st.orgWaiting}'].join(', '),
-          count: st.orgWaiting,
+          label: ['Миний байгууллага', if (st.orgNews > 0) 'шинэ мэдэгдэлтэй', if (waiting > 0) 'хариу хүлээж буй $waiting'].join(', '),
+          count: waiting,
           glow: st.orgNews > 0,
           badgeRight: true,
           onTap: () => st.go('org'),

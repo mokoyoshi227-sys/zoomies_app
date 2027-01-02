@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // notifications while the app is closed (Push.kt). Which Firebase project: res/values/firebase.xml
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
+}

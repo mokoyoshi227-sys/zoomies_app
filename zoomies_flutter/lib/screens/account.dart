@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SearchOptions;
 
 import '../icons.dart';
+import '../platform/platform.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -13,11 +14,13 @@ import '../util.dart';
 import '../widgets/bell_toggle.dart';
 import '../widgets/common.dart';
 import '../widgets/hold_button.dart';
+import 'call_allow.dart';
 import 'chat.dart';
 import 'home.dart';
 import 'qr.dart';
 import 'share.dart';
 import 'shop.dart';
+import 'complaints.dart';
 import 'feed_pet.dart' show openPetPage;
 import 'feed_post.dart' show openPost;
 
@@ -48,6 +51,9 @@ class _Notes extends StatelessWidget {
       toast('Танд ${st.points} бонус од байна. 10 од = 10,000₮ хөнгөлөлт.');
     } else if (a.startsWith('chat:')) {
       later(() => openChat(a.substring(5)));
+    } else if (a.startsWith('complaint:')) {
+      closeSheet();
+      later(() => openComplaint(a.substring(10)));
     } else if (a.startsWith('post:')) {
       closeSheet();
       later(() => openPost(a.substring(5)));
@@ -205,7 +211,10 @@ class _Profile extends StatelessWidget {
         ),
       ]),
       if (st.hasOrgs) ...[const SizedBox(height: 14), const _OrgRow()],
+      if (st.complaints.isNotEmpty) ...[const SizedBox(height: 8), const ComplaintsRow()],
       if (st.push.isNotEmpty) ...[const SizedBox(height: 8), const _PushRow()],
+      if (st.push == 'on' && st.hasPlus && callNeeds().isNotEmpty)
+        SwitchRow(icon: const Ico('phone', size: 20), iconColor: Z.pine, title: 'Дуудлагын дэлгэц', sub: 'Утас түгжээтэй, өөр апп нээлттэй үед ч дуудлагыг бүтэн дэлгэцээр харуулна.', value: false, onChanged: (_) => openCallAllow()),
       if (st.profiles.isNotEmpty) const Lbl('МИНИЙ ТЭЖЭЭВЭР АМЬТАД'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final p in st.profiles)
@@ -283,9 +292,10 @@ class _PushRowState extends State<_PushRow> {
 
   @override
   Widget build(BuildContext context) {
-    final s = st.push, off = s == 'denied' || s == 'install';
+    final s = st.push, shut = s == 'denied' && hasPushSettings, off = s == 'install' || (s == 'denied' && !shut);
     final sub = switch (s) {
       'on' => 'Апп хаалттай үед ч мессеж, дуудлага, захиалга, сануулга ирнэ.',
+      'denied' when shut => 'Утасныхаа тохиргоонд Zoomies-ийн мэдэгдлийг зөвшөөрөөд буцаж ирээрэй.',
       'denied' => 'Утас, хөтчийнхөө тохиргооноос Zoomies-ийн мэдэгдлийг зөвшөөрнө үү.',
       'install' => 'iPhone дээр Safari-ийн Share → «Add to Home Screen»-ээр суулгаад, тэндээс нээж асаана.',
       _ => 'Асаавал апп хаалттай үед ч мессеж, дуудлага ирснийг мэднэ.',
@@ -307,8 +317,8 @@ class _PushRowState extends State<_PushRow> {
         BellToggle(
           on: s == 'on',
           count: st.unread,
-          label: busy ? 'Түр хүлээнэ үү…' : s == 'on' ? 'Мэдэгдэл асаалттай' : 'Мэдэгдэл асаах',
-          onTap: busy || off ? null : () => flip(s != 'on'),
+          label: busy ? 'Түр хүлээнэ үү…' : s == 'on' ? 'Мэдэгдэл асаалттай' : shut ? 'Тохиргоо нээх' : 'Мэдэгдэл асаах',
+          onTap: busy || off ? null : shut ? openPushSettings : () => flip(s != 'on'),
         ),
       ]),
     );
@@ -501,7 +511,7 @@ class _DeleteState extends State<_Delete> {
         return fail(RegExp('network|fetch|socket', caseSensitive: false).hasMatch(e.toString()) ? 'Интернэт холболтоо шалгана уу.' : 'Нууц үг буруу байна.');
       }
       // my own photo files
-      for (final bucket in ['pet-photos', 'avatars']) {
+      for (final bucket in ['pet-photos', 'avatars', complaintBucket]) {
         try {
           final ls = await sb.storage.from(bucket).list(path: u.id);
           if (ls.isNotEmpty) await sb.storage.from(bucket).remove([for (final f in ls) '${u.id}/${f.name}']);

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the puppy in the corner of a notification: the blue of the app icon -->
+    <color name="notify">#FF3B4FE6</color>
+</resources>

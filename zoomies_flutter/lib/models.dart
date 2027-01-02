@@ -289,6 +289,7 @@ const noteLook = {
   'truck': ('truck', 0xFF070F36, 0xB3BEF0FF),
   'friend': ('heart', 0xFF070F36, 0x59899DFE),
   'chat': ('chat', 0xFF070F36, 0xB3BEF0FF),
+  'mail': ('mail', 0xFF070F36, 0x59899DFE),
 };
 const tagId = 'qrtag';
 const foodLead = 5;

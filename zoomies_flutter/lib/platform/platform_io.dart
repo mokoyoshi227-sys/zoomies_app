@@ -60,19 +60,105 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 
 const isWeb = false;
 
-/// the web app hears about a tapped notification from its service worker
-void onNotificationTap(void Function(String url) f) {}
+/// a tapped notification, while the app was open behind other apps
+void onNotificationTap(void Function(String url) f) {
+  if (!Platform.isAndroid) return;
+  _pushCh.setMethodCallHandler((c) async {
+    if (c.method == 'open' && c.arguments is String) f(c.arguments as String);
+  });
+}
+
+/// the link of the notification that started the app; '' when it was started in any other way
+Future<String> startLink() async {
+  if (!Platform.isAndroid) return '';
+  try {
+    return await _pushCh.invokeMethod<String>('first') ?? '';
+  } catch (_) {
+    return '';
+  }
+}
 
 /// only the web app took over data from the old web app
 void migrateOldStorage(String authKey) {}
 
 /* ---------- notifications while the app is closed ---------- */
-// the installed Android app needs Google's service for this (not set up); the web app does it through the browser
-String pushState(String user) => '';
-String pushOwner() => '';
-void pushMark(String user) {}
-Future<({String endpoint, String p256dh, String auth})?> pushOn(String key, {bool ask = true}) async => null;
-Future<String> pushOff() async => '';
+// Android: Firebase Cloud Messaging, in Push.kt. The phone's address there goes to the server as 'fcm:…', next to the
+// browsers' own; supabase/functions/push tells them apart by that. An iPhone app would need Apple's service: not set up
+const _pushCh = MethodChannel('zoomies/push');
+var _push = (ready: false, allowed: false, blocked: false, owner: '', call: '');
+
+/// asks the phone how things stand ([pushState] answers from this); true when something changed.
+/// At the start, and when the app comes back: the person may have been in the phone's settings
+Future<bool> pushLoad() async {
+  if (!Platform.isAndroid) return false;
+  try {
+    final m = await _pushCh.invokeMapMethod<String, dynamic>('state') ?? {};
+    final was = _push;
+    _push = (ready: m['ready'] == true, allowed: m['allowed'] == true, blocked: m['blocked'] == true, owner: (m['owner'] ?? '').toString(), call: ((m['call'] as List?) ?? const []).join(' '));
+    return was != _push;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// 'on', 'off', 'denied' (only the phone's settings can allow them) or '' (not possible here)
+String pushState(String user) => !_push.ready
+    ? ''
+    : _push.allowed
+        ? (user.isNotEmpty && _push.owner == user ? 'on' : 'off')
+        : _push.blocked
+            ? 'denied'
+            : 'off';
+String pushOwner() => _push.owner;
+void pushMark(String user) {
+  if (!_push.ready) return;
+  _push = (ready: true, allowed: _push.allowed, blocked: _push.blocked, owner: user, call: _push.call);
+  _pushCh.invokeMethod<void>('mark', user).ignore();
+}
+
+Future<({String endpoint, String p256dh, String auth})?> pushOn(String key, {bool ask = true}) async {
+  try {
+    final id = await _pushCh.invokeMethod<String>('on', ask) ?? '';
+    return id.isEmpty ? null : (endpoint: 'fcm:$id', p256dh: 'fcm', auth: 'fcm');
+  } finally {
+    await pushLoad();
+  }
+}
+
+Future<String> pushOff() async {
+  final id = await _pushCh.invokeMethod<String>('off') ?? '';
+  return id.isEmpty ? '' : 'fcm:$id';
+}
+
+/// Android's own question about notifications, once in the life of the app on this phone; later calls do nothing
+Future<void> pushAsk() async {
+  if (!Platform.isAndroid) return;
+  try {
+    await _pushCh.invokeMethod<void>('ask');
+  } catch (_) {}
+  await pushLoad();
+}
+
+/// the phone lets this app show notifications: they can be turned on without asking anything
+bool pushAllowed() => _push.ready && _push.allowed;
+
+/// what must still be allowed in the phone's settings before a call can fill the screen: 'full', 'over', 'xiaomi' (Push.kt)
+List<String> callNeeds() => _push.call.isEmpty ? const [] : _push.call.split(' ');
+void openCallSettings(String what) => _pushCh.invokeMethod<void>('callSettings', what).ignore();
+
+/// a call is going on here: the screen stays on. When it ends, a phone that was locked is locked again
+void phoneInCall(bool on) {
+  if (Platform.isAndroid) _pushCh.invokeMethod<void>('inCall', on).ignore();
+}
+
+/// takes a notification off the phone's screen, by its tag: a chat's once it is read here
+void clearNotice(String tag) {
+  if (Platform.isAndroid) _pushCh.invokeMethod<void>('clear', tag).ignore();
+}
+
+/// the phone's own page with this app's notification settings
+final hasPushSettings = Platform.isAndroid;
+void openPushSettings() => _pushCh.invokeMethod<void>('settings').ignore();
 
 /* ---------- sound and video ---------- */
 

@@ -12,6 +12,7 @@ import '../widgets/hold_button.dart';
 import '../widgets/schedule.dart';
 import 'account.dart' show openProfile;
 import 'adopt.dart' show openShelter;
+import 'complaints.dart' show ComplaintsRow;
 import 'home.dart' show pickPhoto;
 import 'map.dart';
 import 'vets.dart' show openClinic;
@@ -42,6 +43,7 @@ class _OrgScreenState extends State<OrgScreen> {
   Future<void> load() async {
     try {
       await st.loadOrg();
+      if (st.hasComplaints) await st.loadComplaints();
       if (mounted && failed) setState(() => failed = false);
     } catch (_) {
       if (mounted) setState(() => failed = true);
@@ -175,6 +177,7 @@ class _OrgScreenState extends State<OrgScreen> {
           ),
         ]),
       ),
+      if (clinic && st.clinicComplaints.isNotEmpty) ...[const SizedBox(height: 10), const ComplaintsRow(clinic: true)],
       const SizedBox(height: 14),
       Seg(
         items: [('in', '${clinic ? 'Захиалга' : 'Хүсэлт'}${waiting > 0 ? ' · $waiting' : ''}'), ('list', clinic ? 'Эмч нар' : 'Амьтад'), ('info', 'Мэдээлэл')],

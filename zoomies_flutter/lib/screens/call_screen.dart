@@ -186,6 +186,40 @@ class _CallPageState extends State<CallPage> with SingleTickerProviderStateMixin
   }
 }
 
+/// «Авах» was tapped outside the app: until the call is found nothing else of the app is seen. The phone may still be locked
+class CallCover extends StatelessWidget {
+  const CallCover({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: calls,
+        child: child,
+        builder: (context, child) => Stack(fit: StackFit.expand, children: [
+          ExcludeSemantics(excluding: calls.finding, child: child!),
+          if (calls.finding)
+            Material(
+              color: const Color(0xFF1C1850),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6459E2), Color(0xFF3A3298), Color(0xFF1C1850)])),
+                child: SafeArea(
+                  minimum: const EdgeInsets.all(34),
+                  child: Column(children: [
+                    const Spacer(),
+                    Text('Холбогдож байна…', style: Z.ui(size: 20, weight: FontWeight.w800, color: Colors.white)),
+                    const Spacer(),
+                    Semantics(
+                      button: true,
+                      label: 'Болих',
+                      child: Press(onTap: calls.giveUp, scale: .9, child: Container(width: 72, height: 72, decoration: const BoxDecoration(color: Color(0xFFE5402A), shape: BoxShape.circle), alignment: Alignment.center, child: const Ico('hangup', size: 31, color: Colors.white))),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
 /// rings that spread from the picture while it rings
 class _Waves extends CustomPainter {
   _Waves(this.t);

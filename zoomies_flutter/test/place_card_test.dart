@@ -73,7 +73,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: ListenableBuilder(listenable: st, builder: (_, _) => PlaceCard(kind: kind, row: row, photo: '', icon: 'steth', about: 'Мэс заслын эмч', extra: ('steth', 3, 'эмч'))),
+          child: ListenableBuilder(listenable: st, builder: (_, _) => PlaceHead(kind: kind, row: row, facts: 'Мэс заслын эмч', extra: (3, 'Эмч'))),
         ),
       ),
     ));

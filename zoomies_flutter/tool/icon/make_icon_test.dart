@@ -141,6 +141,43 @@ void paintIcon(Canvas g, double size, {bool round = true, double zoom = 1, bool 
   g.restore();
 }
 
+/// the puppy in one colour for the top of an Android phone and the corner of a notification: Android paints every dot of such a
+/// picture in its own colour, so the eyes, the nose and the ears are holes. Simpler than the icon: it is seen at 12–24 dp
+void paintNotify(Canvas g, double size) {
+  const from = Offset(188, 186), side = 980.0;
+  g.save();
+  g.scale(size / side);
+  g.translate(-from.dx, -from.dy);
+  final box = from & const Size(side, side);
+  g.clipRRect(RRect.fromRectAndCorners(box, bottomLeft: const Radius.circular(360), bottomRight: const Radius.circular(360)));
+  g.saveLayer(box, Paint());
+  final ink = Paint()..color = const Color(0xFFFFFFFF);
+  final head = _head();
+  g.drawPath(head, ink);
+  g.drawPath(head, Paint()..color = ink.color..style = PaintingStyle.stroke..strokeWidth = 26..strokeJoin = StrokeJoin.round);
+  final hole = Paint()..blendMode = BlendMode.clear;
+  const eyeL = Offset(500, 712), eyeR = Offset(752, 650);
+  for (final (c, r) in [(eyeL, 104.0), (eyeR, 116.0)]) {
+    g.drawCircle(c, r, hole);
+    g.drawCircle(c + Offset(r * .32, -r * .32), r * .36, ink);
+  }
+  final along = eyeR - eyeL, down = Offset(-along.dy, along.dx) / along.distance, nose = (eyeL + eyeR) / 2 + down * 168;
+  g.translate(nose.dx, nose.dy);
+  g.rotate(along.direction);
+  g.drawOval(Rect.fromCenter(center: Offset.zero, width: 118, height: 84), hole);
+  g.restore();
+  g.restore();
+}
+
+Future<void> _writeNotify(String path, int px) async {
+  final rec = ui.PictureRecorder();
+  paintNotify(Canvas(rec), px.toDouble());
+  final png = await (await rec.endRecording().toImage(px, px)).toByteData(format: ui.ImageByteFormat.png);
+  File(path)
+    ..parent.createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
+}
+
 Future<void> _write(String path, int px, {bool round = true, double zoom = 1}) async {
   final rec = ui.PictureRecorder();
   paintIcon(Canvas(rec), px.toDouble(), round: round, zoom: zoom);
@@ -160,6 +197,9 @@ void main() {
       await _write('$only/icon-preview-1024.png', 1024);
       await _write('$only/icon-preview-maskable.png', 512, round: false, zoom: .84);
       await _write('$only/icon-preview-android.png', 432, round: false, zoom: .68);
+      for (final px in [24, 36, 48, 72, 96, 384]) {
+        await _writeNotify('$only/notify-$px.png', px);
+      }
       return;
     }
     const root = '..', web = 'web/icons', res = 'android/app/src/main/res';
@@ -174,6 +214,7 @@ void main() {
     for (final (dpi, k) in [('mdpi', 1.0), ('hdpi', 1.5), ('xhdpi', 2.0), ('xxhdpi', 3.0), ('xxxhdpi', 4.0)]) {
       await _write('$res/mipmap-$dpi/ic_launcher.png', (48 * k).round());
       await _write('$res/mipmap-$dpi/ic_launcher_background.png', (108 * k).round(), round: false, zoom: .68);
+      await _writeNotify('$res/drawable-$dpi/ic_notify.png', (24 * k).round());
     }
     // Google Play: a full square, Play rounds the corners
     await _write('$root/brand/play-store-hd/app-icon-512.png', 512, round: false);

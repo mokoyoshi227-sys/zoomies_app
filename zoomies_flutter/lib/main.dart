@@ -11,6 +11,7 @@ import 'platform/platform.dart';
 import 'screens/feed_post.dart' show openPost, postLink;
 import 'screens/shell.dart';
 import 'screens/org.dart';
+import 'screens/call_allow.dart';
 import 'screens/call_screen.dart';
 import 'screens/habit.dart';
 import 'screens/sheets.dart';
@@ -22,7 +23,7 @@ import 'widgets/common.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy(); // the part after '#' carries friend codes (#p=) and collar codes (#t=), never a route
-  final hash = initialHash();
+  final hash = isWeb ? initialHash() : await startLink(); // on Android: a tapped notification's link
   final p = RegExp(r'^#p=([A-Za-z0-9-]{10,11})$').firstMatch(hash), t = RegExp(r'^#t=([A-Za-z0-9]{10})$').firstMatch(hash);
   if (p != null) st.pendingCode = p[1]!.replaceAll('-', '').toUpperCase();
   if (t != null) st.pendingTag = t[1]!.toUpperCase();
@@ -30,6 +31,7 @@ Future<void> main() async {
   st.pendingPost = postLink(hash);
   st.pendingPet = petLink(hash);
   if (hash.isNotEmpty) clearHash();
+  await pushLoad();
   final back = await takeAuthReturn(); // coming back from Google
   // a phone that used the old web app: its login and saved data move over before anything reads them
   migrateOldStorage('sb-${Uri.parse(sbUrl).host.split('.').first}-auth-token');
@@ -46,15 +48,36 @@ Future<void> main() async {
     final pet = petLink(url);
     if (pet != null && st.cloudOn) showPet(pet);
     if (url.contains('#call=')) calls.look();
+    final take = answerLink(url);
+    if (take != null) calls.take(take);
   });
   calls.show = showCall;
+  final take = answerLink(hash);
+  if (take != null) calls.take(take);
   st.addListener(() => st.hasPlus && st.cloudOn ? calls.listen() : calls.deaf());
   runApp(const ZoomiesApp());
-  unawaited(boot(back).whenComplete(() => onAuthReturn(googleBack)));
+  unawaited(boot(back).whenComplete(() {
+    onAuthReturn(googleBack);
+    firstAsk();
+  }));
+}
+
+/// the first time the app is opened it asks by itself to show notifications, once; whoever allows it gets them all, without
+/// turning anything on. Then, also once, what calls need to fill the screen
+Future<void> firstAsk() async {
+  await Future.delayed(const Duration(milliseconds: 900));
+  if (calls.finding || calls.busy) return; // next time
+  await pushAsk();
+  await st.autoPush();
+  await Future.delayed(const Duration(milliseconds: 1500));
+  offerCallAllow();
 }
 
 /// the chat a notification's link opens (`./#chat=` and the friendship id)
 String? chatLink(String url) => RegExp(r'#chat=([0-9a-fA-F-]{36})$').firstMatch(url)?[1]?.toLowerCase();
+
+/// the call that «Авах» on its notification answers (`./#answer=` and its id)
+String? answerLink(String url) => RegExp(r'#answer=([0-9a-fA-F-]{36})$').firstMatch(url)?[1]?.toLowerCase();
 
 /// the same start as the web app: catalog + session together, the splash for at least 1.6 s
 Future<void> boot([({String code, String error}) back = (code: '', error: '')]) async {
@@ -65,14 +88,16 @@ Future<void> boot([({String code, String error}) back = (code: '', error: '')]) 
   final su = saved?['user'];
   final wasIn = su is Map && (su['name'] ?? '').toString().isNotEmpty && saved!['signedIn'] != false;
   if (back.code.isNotEmpty) await st.finishGoogle(back.code);
+  final hurry = calls.finding; // somebody is waiting on the line
   // not signed in: the first screen comes next, so its photo is made ready behind the splash (up to 3 s)
   final pic = sb.auth.currentSession == null ? readyWelcomePhoto().timeout(const Duration(seconds: 3), onTimeout: () {}) : null;
   try {
-    await Future.wait([st.loadCatalog(), st.probeGoogle()]).timeout(const Duration(seconds: 6));
+    await Future.wait([st.loadCatalog(), st.probeGoogle()])
+        .timeout(Duration(seconds: hurry ? 1 : 6));
   } catch (_) {}
   await pic;
   final left = 1650 - DateTime.now().difference(t0).inMilliseconds;
-  if (left > 0) await Future.delayed(Duration(milliseconds: left));
+  if (left > 0 && !hurry) await Future.delayed(Duration(milliseconds: left));
   st.startCatalogLive();
   final session = sb.auth.currentSession;
   if (session != null) {
@@ -131,7 +156,7 @@ class ZoomiesApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         navigatorKey: navKey,
         theme: Z.theme(),
-        builder: (context, child) => DarkFade(child: child ?? const SizedBox()),
+        builder: (context, child) => CallCover(child: DarkFade(child: child ?? const SizedBox())),
         home: const Root(),
       );
 }
@@ -150,7 +175,13 @@ class _RootState extends State<Root> {
     super.initState();
     life = AppLifecycleListener(onResume: () {
       st.onResume();
+      calls.inFront();
       calls.look();
+      pushLoad().then((changed) {
+        if (!changed) return;
+        st.changed();
+        st.autoPush(); // allowed in the phone's settings a moment ago
+      });
     }, onHide: () => st.chatHere(false));
   }
 

@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets/bell_toggle.dart';
 import '../widgets/common.dart';
+import '../widgets/photo_page.dart';
 import 'chat.dart' show openBlock, openChat, openReport;
 import 'chats.dart' show chatMenu, chatRoute, menuItem;
 import 'feed.dart';
@@ -63,77 +64,29 @@ class _PetPageState extends State<PetPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Z.card,
-        body: ListenableBuilder(listenable: Listenable.merge([feed, st]), builder: (context, _) => LayoutBuilder(builder: _page)),
+        body: ListenableBuilder(listenable: Listenable.merge([feed, st]), builder: (context, _) => _page(context)),
       );
 
-  Widget _page(BuildContext context, BoxConstraints box) {
-    final x = feed.pets[widget.id], fr = friendOf(widget.id), card = x?.card ?? widget.card ?? fr?.card, pad = MediaQuery.paddingOf(context);
-    final bare = card != null && card.ph.isEmpty; // without a photo the top is lower
-    final top = min(box.maxHeight * (bare ? .34 : .46), min(box.maxWidth, 640.0) * (bare ? .74 : 1.02)), list = feed.of(key), l = feed.list(key);
-    final gone = x == null && open != true && fr == null;
-    return Stack(children: [
-      // the photo stays; the sheet slides over it
-      Positioned(
-        left: 0, right: 0, top: 0, height: top + 34,
-        child: ColoredBox(
-          color: Z.blueSoft,
-          child: card == null
+  Widget _page(BuildContext context) {
+    final x = feed.pets[widget.id], fr = friendOf(widget.id), card = x?.card ?? widget.card ?? fr?.card;
+    final list = feed.of(key), l = feed.list(key), gone = x == null && open != true && fr == null;
+    return PhotoPage(
+      photo: card?.ph ?? '',
+      none: card == null ? null : (top) => PetTypePic(card.k, size: top * .62),
+      onPhoto: card == null ? null : () => showPhoto(card),
+      onEnd: () => feed.load(key, more: true),
+      menu: x != null || fr != null ? DotsBtn(label: 'Цэс', onTap: (c, at) => _petMenu(c, at, x, fr), child: roundDisc('dots')) : null,
+      bottom: fr != null && st.hasChat
+          ? _friendBtns(x, fr)
+          : x == null
               ? null
-              : card.ph.isNotEmpty
-                  ? netOrData(card.ph, fallback: Center(child: PetTypePic(card.k, size: top * .6)))
-                  : Padding(padding: EdgeInsets.only(top: pad.top), child: Center(child: PetTypePic(card.k, size: top * .62))),
-        ),
-      ),
-      NotificationListener<ScrollNotification>(
-        onNotification: (n) {
-          if (n.metrics.extentAfter < 900) feed.load(key, more: true);
-          return false;
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          child: Column(children: [
-            GestureDetector(behavior: HitTestBehavior.opaque, onTap: card == null || card.ph.isEmpty ? null : () => showPhoto(card), child: SizedBox(height: top, width: double.infinity)),
-            Container(
-              width: double.infinity,
-              constraints: BoxConstraints(minHeight: box.maxHeight - top),
-              decoration: BoxDecoration(color: Z.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(34)), boxShadow: [BoxShadow(color: Z.shade(.1), blurRadius: 22, offset: const Offset(0, -6))]),
-              child: Align(
-                alignment: Alignment.topCenter, // a short page begins at the top of the sheet too
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 24, 20, 100 + pad.bottom),
-                    child: gone
-                        ? EmptyNote(icon: open == null ? 'feed' : 'paw', title: open == null ? 'Ачаалж чадсангүй' : 'Профайл нээгдэхгүй байна', text: open == null ? 'Интернэт холболтоо шалгаад дахин нээнэ үү.' : 'Энэ амьтан пост хийгээгүй эсвэл танд харагдахгүй болсон байна.')
-                        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._about(x, card, fr), ..._posts(l, list, x)]),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
-      ),
-      Positioned(
-        left: 16, right: 16, top: pad.top + 12,
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _Round(icon: 'left', label: 'Буцах', onTap: () => Navigator.of(context).maybePop()),
-          if (x != null || fr != null) DotsBtn(label: 'Цэс', onTap: (c, at) => _petMenu(c, at, x, fr), child: _disc('dots')),
-        ]),
-      ),
-      if (x != null || (fr != null && st.hasChat))
-        Positioned(
-          left: 0, right: 0, bottom: 0,
-          child: Container(
-            padding: EdgeInsets.fromLTRB(20, 22, 20, 16 + pad.bottom),
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Z.card.withValues(alpha: 0), Z.card, Z.card], stops: const [0, .42, 1])),
-            child: Center(
-              heightFactor: 1,
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 600), child: fr != null && st.hasChat ? _friendBtns(x, fr) : x!.mine ? _Wide('Пост хийх', icon: 'plus', on: true, onTap: () => openCompose(pet: widget.id)) : _follow(x)),
-            ),
-          ),
-        ),
-    ]);
+              : x.mine
+                  ? WideBtn('Пост хийх', icon: 'plus', on: true, onTap: () => openCompose(pet: widget.id))
+                  : _follow(x),
+      children: gone
+          ? [EmptyNote(icon: open == null ? 'feed' : 'paw', title: open == null ? 'Ачаалж чадсангүй' : 'Профайл нээгдэхгүй байна', text: open == null ? 'Интернэт холболтоо шалгаад дахин нээнэ үү.' : 'Энэ амьтан пост хийгээгүй эсвэл танд харагдахгүй болсон байна.')]
+          : [..._about(x, card, fr), ..._posts(l, list, x)],
+    );
   }
 
   Widget _follow(FeedPet x, {bool quiet = false}) {
@@ -146,7 +99,7 @@ class _PetPageState extends State<PetPage> {
           Expanded(child: _follow(x, quiet: true)),
           const SizedBox(width: 10),
         ],
-        Expanded(child: _Wide('Чатлах', icon: 'chat', on: true, onTap: () => openChat(fr.req))),
+        Expanded(child: WideBtn('Чатлах', icon: 'chat', on: true, onTap: () => openChat(fr.req))),
       ]);
 
   void showPhoto(PetCard c) => openViewer(c.ph, c.n);
@@ -187,17 +140,7 @@ class _PetPageState extends State<PetPage> {
           ]),
         ),
       const SizedBox(height: 18),
-      Row(children: [
-        for (final (i, (n, t)) in [(x?.posts ?? 0, 'Пост'), (x?.followers ?? 0, 'Дагагч'), (x?.following ?? 0, 'Дагасан')].indexed) ...[
-          if (i > 0) Container(width: 1, height: 30, color: Z.line),
-          Expanded(
-            child: Column(children: [
-              Text(x == null ? '–' : shortCount(n), style: Z.ui(size: 20, weight: FontWeight.w800, color: Z.pine, height: 1.2)),
-              Text(t, style: Z.ui(size: 12.5, color: Z.muted)),
-            ]),
-          ),
-        ],
-      ]),
+      CountRow([for (final (n, t) in [(x?.posts, 'Пост'), (x?.followers, 'Дагагч'), (x?.following, 'Дагасан')]) (n == null ? '–' : shortCount(n), t)]),
       if (x != null && (x.bio.isNotEmpty || x.mine)) ...[
         const SizedBox(height: 18),
         x.bio.isNotEmpty
@@ -260,53 +203,6 @@ class _Mark extends StatelessWidget {
   final double d;
   @override
   Widget build(BuildContext context) => Container(width: d, height: d, decoration: const BoxDecoration(color: Color(0x8C070F36), shape: BoxShape.circle), alignment: Alignment.center, child: Ico(icon, size: d * .5, color: Colors.white));
-}
-
-class _Round extends StatelessWidget {
-  const _Round({required this.icon, required this.label, required this.onTap});
-  final String icon, label;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        child: Press(
-          scale: .9,
-          onTap: onTap,
-          child: _disc(icon),
-        ),
-      );
-}
-
-Widget _disc(String icon) => Container(width: 46, height: 46, decoration: BoxDecoration(color: Z.card.withValues(alpha: .92), shape: BoxShape.circle, boxShadow: Z.soft(.1)), alignment: Alignment.center, child: Ico(icon, size: 21, color: Z.pine));
-
-/// the wide button at the bottom
-class _Wide extends StatelessWidget {
-  const _Wide(this.text, {required this.on, required this.onTap, this.icon});
-  final String text;
-  final String? icon;
-  final bool on;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final ink = on ? Colors.white : Z.chatInk;
-    return Semantics(
-      button: true,
-      child: Press(
-        scale: .97,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 280),
-          height: 56,
-          decoration: BoxDecoration(color: on ? Z.chatFill : Z.blueSoft, borderRadius: BorderRadius.circular(28)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null) ...[Ico(icon!, size: 19, color: ink), const SizedBox(width: 8)],
-            Text(text, style: Z.ui(size: 16, weight: FontWeight.w800, color: ink)),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 Future<void> _petMenu(BuildContext context, Offset at, FeedPet? x, Friend? fr) async {

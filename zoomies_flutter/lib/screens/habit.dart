@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../habit.dart';
 import '../icons.dart';
+import '../platform/platform.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -379,6 +380,7 @@ class _RemindSheetState extends State<RemindSheet> {
         listenable: st,
         builder: (context, _) {
           final no = switch (st.push) {
+            'denied' when hasPushSettings => 'Утасныхаа тохиргоонд Zoomies-ийн мэдэгдлийг зөвшөөрсний дараа сануулга ирнэ.',
             'denied' => 'Утас, хөтчийнхөө тохиргооноос Zoomies-ийн мэдэгдлийг зөвшөөрсний дараа сануулга ирнэ.',
             'install' => 'iPhone дээр Safari-ийн Share → «Add to Home Screen»-ээр суулгаад, тэндээс нээж сануулгаа асаана.',
             _ => '',
@@ -386,6 +388,7 @@ class _RemindSheetState extends State<RemindSheet> {
           final quiet = no.isEmpty && st.push == 'off' && slots.any(on);
           return SheetBody(title: '${widget.pet.name} · сануулга', children: [
             if (no.isNotEmpty) _note(no),
+            if (st.push == 'denied' && hasPushSettings) ...[const SizedBox(height: 8), ZButton('Тохиргоо нээх', icon: 'bell', onTap: openPushSettings), const SizedBox(height: 6)],
             if (quiet) ...[
               _note('Сануулга тохируулсан ч энэ утсанд мэдэгдэл унтраалттай байна.'),
               const SizedBox(height: 8),

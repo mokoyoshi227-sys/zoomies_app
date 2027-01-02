@@ -5,8 +5,9 @@ import '../store.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'peek_rating.dart';
+import 'photo_page.dart';
 
-/* ---------- the profile of a vet, a clinic or a shelter: a big picture, the name, a few words and the stars ---------- */
+/* ---------- the profile of a vet, a clinic or a shelter: the name, the stars, the numbers and a few words; its photo is on top (photo_page.dart) ---------- */
 
 const starGold = Color(0xFFFFB627);
 Color get _starOff => Z.dark ? const Color(0xFF3A4370) : const Color(0xFFDFE2EC);
@@ -55,21 +56,27 @@ class StarRow extends StatelessWidget {
       ]);
 }
 
-class PlaceCard extends StatefulWidget {
-  const PlaceCard({super.key, required this.kind, required this.row, required this.photo, required this.icon, this.about = '', this.extra});
+class PlaceHead extends StatefulWidget {
+  const PlaceHead({super.key, required this.kind, required this.row, this.facts = '', this.about = '', this.extra, this.status});
 
   /// 'vet', 'clinic' or 'shelter'
   final String kind;
   final Map<String, dynamic> row;
-  final String photo, icon, about;
 
-  /// one more number beside the stars: how many vets or animals (icon, number, what it is)
-  final (String, int, String)? extra;
+  /// one short line under the name; the longer text comes after the numbers
+  final String facts, about;
+
+  /// one more number: how many vets or animals
+  final (int, String)? extra;
+
+  /// open now, or not
+  final Widget? status;
   @override
-  State<PlaceCard> createState() => _PlaceCardState();
+  State<PlaceHead> createState() => _PlaceHeadState();
+
 }
 
-class _PlaceCardState extends State<PlaceCard> {
+class _PlaceHeadState extends State<PlaceHead> {
   bool open = false, busy = false;
   int? tapped; // shown at once, while the server is still saving it
 
@@ -101,84 +108,55 @@ class _PlaceCardState extends State<PlaceCard> {
     final s = st.scoreOf(widget.kind, widget.row['id']);
     final name = (widget.row['name'] ?? '').toString();
     final can = st.hasRatings && !s.own;
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(40), border: Border.all(color: Z.line, width: 1.5), boxShadow: Z.soft()),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(34),
-          child: AspectRatio(
-            aspectRatio: widget.photo.isEmpty ? 1.5 : 1,
-            child: Container(
-              color: Z.blueSoft,
-              alignment: Alignment.center,
-              child: widget.photo.isEmpty ? Ico(widget.icon, size: 72, color: Z.pine) : SizedBox.expand(child: netOrData(widget.photo, fallback: Center(child: Ico(widget.icon, size: 72, color: Z.pine)))),
-            ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (st.featOn(widget.row)) const Align(alignment: Alignment.centerLeft, child: FeatPill()),
+      Text.rich(
+        TextSpan(text: '$name\u00A0', children: const [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(padding: EdgeInsets.only(left: 1), child: Ico('verified', size: 25, color: Z.blue)),
           ),
-        ),
+        ]),
+        style: Z.ui(size: name.length > 16 ? 26 : 30, weight: FontWeight.w800, color: Z.pine, spacing: -1, height: 1.15),
+      ),
+      if (widget.facts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(widget.facts, style: Z.ui(size: 13.5, color: Z.muted, height: 1.4))),
+      if (widget.status != null) Padding(padding: const EdgeInsets.only(top: 9), child: Align(alignment: Alignment.centerLeft, child: widget.status)),
+      if (st.hasRatings)
         Padding(
-          padding: const EdgeInsets.fromLTRB(17, 16, 15, 15),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (st.featOn(widget.row)) const FeatPill(),
-            Text.rich(
-              TextSpan(text: name, children: [
-                const WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(padding: EdgeInsets.only(left: 6), child: Ico('verified', size: 21, color: Z.blue)),
-                ),
-              ]),
-              style: Z.ui(size: 21, weight: FontWeight.w800, color: Z.pine, spacing: -.4, height: 1.2),
-            ),
-            if (widget.about.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(widget.about, style: Z.ui(size: 14.5, color: Z.muted, height: 1.4))),
-            if (st.hasRatings)
+          padding: const EdgeInsets.only(top: 12),
+          // the button goes under the stars where there is no room beside them
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 10, children: [
               Semantics(
                 label: s.votes == 0 ? 'Үнэлгээ хараахан алга' : 'Үнэлгээ ${s.text}',
                 excludeSemantics: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Row(children: [
-                    StarRow(s.score),
-                    const SizedBox(width: 8),
-                    s.votes == 0 ? Text('Үнэлгээгүй', style: Z.ui(size: 13.5, color: Z.muted)) : Text(s.text, style: Z.ui(size: 15, weight: FontWeight.w800, color: Z.pine)),
-                  ]),
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  StarRow(s.score, size: 24),
+                  if (s.votes == 0) ...[const SizedBox(width: 9), Flexible(child: Text('Үнэлгээгүй', maxLines: 1, overflow: TextOverflow.ellipsis, style: Z.ui(size: 13.5, color: Z.muted)))],
+                ]),
               ),
-            if (st.hasRatings || widget.extra != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: SizedBox(
-                  width: double.infinity,
-                  // the button goes under the numbers where there is no room beside them
-                  child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 10, children: [
-                    Wrap(spacing: 14, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      if (st.hasRatings) _stat('users', '${s.votes}', '${s.votes} хүн үнэлсэн'),
-                      if (widget.extra case final e?) _stat(e.$1, '${e.$2}', '${e.$2} ${e.$3}'),
-                    ]),
-                    if (can) _pill(s.mine),
-                  ]),
-                ),
-              ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 320),
-              curve: Z.ease,
-              alignment: Alignment.topCenter,
-              child: can && open ? _stars(s.mine) : const SizedBox(width: double.infinity),
-            ),
-          ]),
+              if (can) _pill(s.mine),
+            ]),
+          ),
         ),
-      ]),
-    );
-  }
-
-  Widget _stat(String icon, String n, String label) => Semantics(
-        label: label,
-        excludeSemantics: true,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Ico(icon, size: 18, color: Z.muted),
-          const SizedBox(width: 5),
-          Text(n, style: Z.ui(size: 14, weight: FontWeight.w800, color: Z.pine)),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 320),
+        curve: Z.ease,
+        alignment: Alignment.topCenter,
+        child: can && open ? _stars(s.mine) : const SizedBox(width: double.infinity),
+      ),
+      if (st.hasRatings || widget.extra != null) ...[
+        const SizedBox(height: 18),
+        CountRow([
+          if (st.hasRatings) ...[(s.votes == 0 ? '–' : s.text, 'Үнэлгээ'), ('${s.votes}', 'Үнэлсэн')],
+          if (widget.extra case final e?) ('${e.$1}', e.$2),
         ]),
-      );
+      ],
+      if (widget.about.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 18), child: Text(widget.about, style: Z.ui(size: 14.5, height: 1.5))),
+      const SizedBox(height: 12),
+    ]);
+  }
 
   Widget _pill(int mine) => Semantics(
         button: true,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which Firebase project sends this app its notifications (from google-services.json). None of this is secret: it is
+     inside every installed app. The key that may send lives only in Supabase (FCM_SERVICE_ACCOUNT). -->
+<resources>
+    <string name="google_app_id" translatable="false">1:1058597898051:android:105efac2a169403ef2d1f6</string>
+    <string name="google_api_key" translatable="false">AIzaSyDVckH9DL9LeVJErI7qX0vOOKTytf2WkN4</string>
+    <string name="gcm_defaultSenderId" translatable="false">1058597898051</string>
+    <string name="project_id" translatable="false">zoomies-a31ed</string>
+</resources>

@@ -10,8 +10,12 @@ import '../util.dart';
 import '../week.dart';
 import '../widgets/common.dart';
 import '../widgets/hold_button.dart';
+import '../widgets/photo_page.dart';
 import '../widgets/place_card.dart';
 import '../widgets/schedule.dart';
+import 'chats.dart' show chatRoute;
+import 'complaints.dart' show complainRow;
+import 'home.dart' show openViewer;
 import 'map.dart';
 import 'places_map.dart';
 import 'shell.dart';
@@ -361,41 +365,94 @@ class _ApptsState extends State<_Appts> {
   }
 }
 
-/* ---------- a vet ---------- */
-void openVet(String id) {
-  final v = st.vetById(id);
-  if (v == null) return toast('Энэ эмчийн мэдээлэл шинэчлэгдсэн байна.');
-  openSheet('vet', (_) => ListenableBuilder(listenable: st, builder: (_, _) => _vetSheet(st.vetById(id) ?? v)));
+/* ---------- a vet: the same page as a pet's in «Сарвуу» (photo_page.dart) ----------
+   [from]: the clinic's page it was opened from, so going back there does not open it once more */
+void openVet(String id, {String? from}) {
+  if (st.vetById(id) == null) return toast('Энэ эмчийн мэдээлэл шинэчлэгдсэн байна.');
+  navKey.currentState?.push(chatRoute(VetPage(id, from: from)));
 }
 
-Widget _vetSheet(Map<String, dynamic> v) {
-  final c = st.clinicById(v['clinic_id']);
-  return SheetBody(title: 'Малын эмч', children: [
-    PlaceCard(kind: 'vet', row: v, photo: _safeImg(v['photo']), icon: 'steth', about: [v['specialty'], v['bio']].map(_s).where((x) => x.isNotEmpty).join('\n')),
-    if (c != null && st.canBook(c)) Padding(padding: const EdgeInsets.only(top: 16), child: ZButton('Цаг захиалах', icon: 'cal', kind: BtnKind.book, onTap: () => openBooking(_s(c['id']), vet: _s(v['id'])))),
-    Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(children: [
-        if (_s(v['phone']).isNotEmpty) Expanded(child: ZButton('Залгах', icon: 'phone', onTap: () => openUrl(telHref(_s(v['phone']))))),
-        if (_s(v['phone']).isNotEmpty && c != null) const SizedBox(width: 10),
-        if (c != null) Expanded(child: ZButton(_s(c['name']), icon: 'clinic', kind: BtnKind.ghost, onTap: () => openClinic(_s(c['id'])))),
-      ]),
-    ),
+/// calls, or opens the map, or nothing when the number is not known
+VoidCallback? callTo(Map c) => _s(c['phone']).isEmpty ? null : () => openUrl(telHref(_s(c['phone'])));
+VoidCallback? mapOf(Map c) => hasPlace(c) ? () => placeMap(c) : null;
+
+/// the buttons of a vet, a clinic or a shelter: to book if that is possible, otherwise to call
+Widget? placeBtns({VoidCallback? book, VoidCallback? call, VoidCallback? map}) {
+  final wide = book ?? call ?? map;
+  if (wide == null) return null;
+  return Row(children: [
+    Expanded(child: WideBtn(book != null ? 'Цаг захиалах' : call != null ? 'Залгах' : 'Газрын зураг', icon: book != null ? 'cal' : call != null ? 'phone' : 'map', on: true, onTap: wide)),
+    if (book != null && call != null) ...[const SizedBox(width: 10), SideBtn('phone', label: 'Залгах', onTap: call)],
+    if (map != null && wide != map) ...[const SizedBox(width: 10), SideBtn('map', label: 'Газрын зураг', onTap: map)],
   ]);
 }
 
+/// the page of a vet, a clinic or a shelter; [row] is asked for again whenever something changes
+class PlacePage extends StatelessWidget {
+  const PlacePage({super.key, required this.row, required this.icon, required this.gone, required this.children, required this.bottom});
+  final Map<String, dynamic>? Function() row;
+  final String icon, gone;
+  final List<Widget> Function(Map<String, dynamic> row) children;
+  final Widget? Function(Map<String, dynamic> row) bottom;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Z.card,
+        body: ListenableBuilder(
+          listenable: st,
+          builder: (context, _) {
+            final r = row(), url = r == null ? '' : _safeImg(r['photo']);
+            return PhotoPage(
+              photo: url,
+              none: (top) => Ico(icon, size: top * .36, color: Z.pine),
+              onPhoto: () => openViewer(url, _s(r?['name'])),
+              bottom: r == null ? null : bottom(r),
+              children: r == null ? [EmptyNote(icon: icon, title: 'Мэдээлэл шинэчлэгдсэн', text: gone)] : children(r),
+            );
+          },
+        ),
+      );
+}
+
+class VetPage extends StatelessWidget {
+  const VetPage(this.id, {super.key, this.from});
+  final String id;
+  final String? from;
+  @override
+  Widget build(BuildContext context) => PlacePage(
+        row: () => st.vetById(id),
+        icon: 'steth',
+        gone: 'Энэ эмчийн мэдээлэл өөрчлөгдсөн байна.',
+        bottom: (v) {
+          final c = st.clinicById(v['clinic_id']);
+          return placeBtns(book: c != null && st.canBook(c) ? () => openBooking(_s(c['id']), vet: id) : null, call: callTo(v));
+        },
+        children: (v) {
+          final c = st.clinicById(v['clinic_id']);
+          return [
+            PlaceHead(kind: 'vet', row: v, facts: _s(v['specialty']).isEmpty ? 'Малын эмч' : _s(v['specialty']), about: _s(v['bio'])),
+            if (_s(v['phone']).isNotEmpty) FactRow('phone', fmtPhone(_s(v['phone'])), onTap: callTo(v)),
+            if (c != null) FactRow('clinic', _s(c['name']), onTap: () => from == _s(c['id']) ? Navigator.of(context).pop() : openClinic(_s(c['id']), from: id)),
+            ...complainRow('vet', id),
+          ];
+        },
+      );
+}
+
 class _VetRow extends StatelessWidget {
-  const _VetRow(this.v);
+  const _VetRow(this.v, {this.onTap, this.back});
   final Map<String, dynamic> v;
+  final VoidCallback? onTap;
+  final Color? back;
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Press(
           scale: .98,
-          onTap: () => openVet(_s(v['id'])),
+          onTap: onTap ?? () => openVet(_s(v['id'])),
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: back ?? Z.card, borderRadius: BorderRadius.circular(18)),
             child: Row(children: [
               _Pic(_safeImg(v['photo']), 'steth', size: 48, round: true),
               const SizedBox(width: 10),
@@ -415,7 +472,7 @@ class _VetRow extends StatelessWidget {
 }
 
 /* ---------- a clinic ---------- */
-void openClinic(String? id) {
+void openClinic(String? id, {String? from}) {
   if (id == null || id.isEmpty) {
     // vets without a clinic
     final loose = st.vets.where((v) => v['clinic_id'] == null || st.clinicById(v['clinic_id']) == null).toList();
@@ -423,59 +480,43 @@ void openClinic(String? id) {
     return;
   }
   if (st.clinicById(id) == null) return toast('Энэ эмнэлгийн мэдээлэл шинэчлэгдсэн байна.');
-  openSheet('clinic', (_) => ListenableBuilder(
-        listenable: st,
-        builder: (_, _) {
-          final c = st.clinicById(id);
-          if (c == null) return const SheetBody(title: 'Эмнэлэг', children: [EmptyNote(icon: 'clinic', title: 'Мэдээлэл шинэчлэгдсэн', text: 'Энэ эмнэлгийн мэдээлэл өөрчлөгдсөн байна.')]);
-          return _clinicSheet(c);
-        },
-      ));
+  navKey.currentState?.push(chatRoute(ClinicPage(id, from: from)));
 }
 
-Widget _clinicSheet(Map<String, dynamic> c) {
-  final vets = st.vets.where((v) => v['clinic_id'] == c['id']).toList();
-  final where = [c['address'], c['district']].map(_s).where((x) => x.isNotEmpty).join(', ');
-  final services = _list(c['services']);
-  Widget info(String icon, String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          IconTile(icon: icon, fg: Z.pine, bg: Z.mint, size: 34, radius: 11),
-          const SizedBox(width: 12),
-          Expanded(child: Padding(padding: const EdgeInsets.only(top: 7), child: Text(text, style: Z.ui(size: 14, height: 1.4)))),
-        ]),
+class ClinicPage extends StatelessWidget {
+  const ClinicPage(this.id, {super.key, this.from});
+  final String id;
+
+  /// the vet's page it was opened from
+  final String? from;
+  @override
+  Widget build(BuildContext context) => PlacePage(
+        row: () => st.clinicById(id),
+        icon: 'clinic',
+        gone: 'Энэ эмнэлгийн мэдээлэл өөрчлөгдсөн байна.',
+        bottom: (c) => placeBtns(book: st.canBook(c) ? () => openBooking(id) : null, call: callTo(c), map: mapOf(c)),
+        children: (c) {
+          final vets = st.vets.where((v) => v['clinic_id'] == c['id']).toList(), services = _list(c['services']);
+          final where = [c['address'], c['district']].map(_s).where((x) => x.isNotEmpty).join(', ');
+          return [
+            PlaceHead(kind: 'clinic', row: c, facts: ['Малын эмнэлэг', _s(c['district'])].where((x) => x.isNotEmpty).join(' · '), about: _s(c['description']), extra: (vets.length, 'Эмч'), status: weekOf(c) == null ? null : openStatus(c)),
+            if (where.isNotEmpty) FactRow('pin', where, onTap: mapOf(c)),
+            if (_s(c['hours']).isNotEmpty) FactRow('clock', _s(c['hours'])),
+            if (_s(c['phone']).isNotEmpty) FactRow('phone', fmtPhone(_s(c['phone'])), onTap: callTo(c)),
+            if (services.isNotEmpty) ...[
+              const Lbl('ҮЙЛЧИЛГЭЭ'),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final s in services) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: Z.mint, borderRadius: BorderRadius.circular(99)), child: Text(s, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.pine))),
+              ]),
+            ],
+            if (vets.isNotEmpty) ...[
+              const Lbl('ЭМЧ НАР'),
+              for (final v in vets) _VetRow(v, back: Z.mint, onTap: () => from == _s(v['id']) ? Navigator.of(context).pop() : openVet(_s(v['id']), from: id)),
+            ],
+            ...complainRow('clinic', id),
+          ];
+        },
       );
-  return SheetBody(title: 'Малын эмнэлэг', children: [
-    PlaceCard(kind: 'clinic', row: c, photo: _safeImg(c['photo']), icon: 'clinic', about: _s(c['description']), extra: ('steth', vets.length, 'эмч')),
-    if (where.isNotEmpty || _s(c['hours']).isNotEmpty || _s(c['phone']).isNotEmpty)
-      Container(
-        margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(24)),
-        child: Column(children: [
-          if (where.isNotEmpty) info('pin', where),
-          if (_s(c['hours']).isNotEmpty) info('clock', _s(c['hours'])),
-          if (_s(c['phone']).isNotEmpty) info('phone', _s(c['phone'])),
-        ]),
-      ),
-    if (st.canBook(c)) Padding(padding: const EdgeInsets.only(top: 14), child: ZButton('Цаг захиалах', icon: 'cal', kind: BtnKind.book, onTap: () => openBooking(_s(c['id'])))),
-    if (_s(c['phone']).isNotEmpty || hasPlace(c))
-      Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Row(children: [
-          if (_s(c['phone']).isNotEmpty) Expanded(child: ZButton('Залгах', icon: 'phone', onTap: () => openUrl(telHref(_s(c['phone']))))),
-          if (_s(c['phone']).isNotEmpty && hasPlace(c)) const SizedBox(width: 10),
-          if (hasPlace(c)) Expanded(child: ZButton('Газрын зураг', icon: 'map', kind: BtnKind.ghost, onTap: () => placeMap(c, back: () => openClinic(_s(c['id']))))),
-        ]),
-      ),
-    if (services.isNotEmpty) ...[
-      const Lbl('ҮЙЛЧИЛГЭЭ'),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final s in services) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(99)), child: Text(s, style: Z.ui(size: 13, weight: FontWeight.w600, color: Z.pine))),
-      ]),
-    ],
-    if (vets.isNotEmpty) ...[const Lbl('ЭМЧ НАР'), for (final v in vets) _VetRow(v)],
-  ]);
 }
 
 /* ---------- booking an appointment ---------- */

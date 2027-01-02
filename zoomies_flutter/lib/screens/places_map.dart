@@ -225,14 +225,18 @@ class _PlacesMapState extends State<PlacesMap> with SingleTickerProviderStateMix
         child: _FadeIn(child: FlutterMap(
           mapController: map,
           options: MapOptions(
-            initialCenter: ub,
-            initialZoom: 12,
+            // near the pins from the start, so that no pictures of the whole city are fetched for nothing
+            initialCenter: pts.firstOrNull ?? ub,
+            initialZoom: pts.isEmpty ? 12 : 15,
             backgroundColor: Z.dark ? const Color(0xFF151A33) : const Color(0xFFEDEEF2),
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-            onMapReady: () {
+            // not before the map has told its own size: that news still carries the old zoom, and coming after the move
+            // it would cancel the pictures of the new one and leave the map blurred
+            onMapReady: () => scheduleMicrotask(() {
+              if (!mounted) return;
               ready = true;
               _fit();
-            },
+            }),
           ),
           children: [
             ColorFiltered(colorFilter: ColorFilter.matrix(Z.dark ? _night : _grey), child: osmTiles()),

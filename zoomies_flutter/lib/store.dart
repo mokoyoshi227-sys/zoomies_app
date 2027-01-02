@@ -17,6 +17,7 @@ import 'status_look.dart';
 import 'util.dart';
 
 part 'store_chat.dart';
+part 'store_complaint.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 
@@ -84,6 +85,13 @@ class Store extends ChangeNotifier {
   Map<String, dynamic>? org, orgPlace;
   List<Map<String, dynamic>> orgVets = [], orgAppts = [], orgPets = [], orgReqs = [];
   List<Map<String, dynamic>>? orgBlocks; // time the clinic took out itself; null = schedule.sql has not been run
+
+  // complaints about vets and clinics (store_complaint.dart): mine, and those about the clinic I run
+  bool hasComplaints = false;
+  List<Map<String, dynamic>> complaints = [], clinicComplaints = [];
+  Set<String>? _cmpSeen; // null until the saved list is read
+  RealtimeChannel? _cmpChan;
+  Timer? _cmpT;
 
   // chats (store_chat.dart), by chat id: a friendship's or a group's; the newest message comes first.
   // [hasChat]: chat.sql is in place (text between friends); [hasPlus]: chat_plus.sql too (files, groups, calls, statuses)
@@ -707,6 +715,7 @@ class Store extends ChangeNotifier {
     appts = [];
     found = [];
     myReqs = [];
+    _clearComplaints();
     scores = {for (final e in scores.entries) e.key: PlaceScore(score: e.value.score, votes: e.value.votes)}; // the averages stay, my own part goes
     _clearOrg();
   }
@@ -740,12 +749,22 @@ class Store extends ChangeNotifier {
 
   /// keep the account on this device so the user can log back in; only end the session
   /* ---------- notifications while the app is closed ---------- */
-  /// 'on', 'off', 'denied', 'install' or '' (see platform_web.dart)
+  /// 'on', 'off', 'denied', 'install' or '' (see platform_web.dart and platform_io.dart)
   String get push => cloudOn ? pushState(user!.id) : '';
-  bool _pushSeen = false;
+  bool _pushSeen = false, _pushBusy = false;
+  static const _pushShut = 'zoomies.pushOff'; // turned off here by hand: it stays off
+
+  /// Android: once the phone allows notifications they are on, without a tap in the app
+  Future<void> autoPush() async {
+    if (_pushBusy || !pushAllowed() || push != 'off' || prefs.getBool(_pushShut) == true) return;
+    _pushBusy = true;
+    await setPush(true);
+    _pushBusy = false;
+  }
 
   /// turns them on or off on this phone; returns what to tell the person
   Future<String> setPush(bool on) async {
+    unawaited(prefs.setBool(_pushShut, !on));
     if (!on) {
       await _dropPush();
       changed();
@@ -783,8 +802,8 @@ class Store extends ChangeNotifier {
   Future<void> _checkPush() async {
     if (_pushSeen || !cloudOn) return;
     _pushSeen = true;
-    if (pushOwner().isNotEmpty && pushOwner() != user!.id) return _dropPush();
-    if (push != 'on') return;
+    if (pushOwner().isNotEmpty && pushOwner() != user!.id) await _dropPush();
+    if (push != 'on') return autoPush();
     try {
       final s = await pushOn(pushKey, ask: false);
       if (s != null) await _savePush(s);
@@ -1417,6 +1436,7 @@ class Store extends ChangeNotifier {
     loadFoodLocal();
     await loadAppts();
     await Future.wait([loadFood(), loadReminders(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {}), loadScores()]);
+    await loadComplaints();
     changed();
     startSvcLive();
   }
@@ -1565,6 +1585,8 @@ class Store extends ChangeNotifier {
         'is-$orgStatus',
         for (final r in isClinicOrg ? orgAppts : orgReqs)
           if (isClinicOrg ? r['status'] == 'requested' && r['day'].toString().compareTo(todayStr()) >= 0 : r['status'] == 'new') r['id'].toString(),
+        for (final c in clinicComplaints)
+          if (complaintWaits(c)) 'c-${c['id']}',
       ];
   int get orgNews => org == null || _orgSeen == null ? 0 : _orgMarks.where((m) => !_orgSeen!.contains(m)).length;
 

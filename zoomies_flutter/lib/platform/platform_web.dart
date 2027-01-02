@@ -62,6 +62,7 @@ Future<bool> saveBytes(Uint8List bytes, String name, String mime) async {
 const isWeb = true;
 
 /// a notification was tapped while the app was already open: sw.js passes its link on
+Future<String> startLink() async => ''; // on the web it is in the address: [initialHash]
 void onNotificationTap(void Function(String url) f) {
   try {
     web.window.navigator.serviceWorker.addEventListener(
@@ -111,6 +112,19 @@ void pushMark(String user) {
     user.isEmpty ? web.window.localStorage.removeItem(_pushItem) : web.window.localStorage.setItem(_pushItem, user);
   } catch (_) {}
 }
+
+/// the browser is asked each time, in [pushState]: nothing to get ready
+Future<bool> pushLoad() async => false;
+void clearNotice(String tag) {} // the browser's go away when they are tapped
+const hasPushSettings = false; // a page cannot open the browser's settings
+void openPushSettings() {}
+
+// only an installed app can do these (platform_io.dart). A browser asks about notifications only after a tap
+Future<void> pushAsk() async {}
+bool pushAllowed() => false;
+List<String> callNeeds() => const [];
+void openCallSettings(String what) {}
+void phoneInCall(bool on) {}
 
 /// 'on' or 'off' for [user]; 'denied' (blocked in the phone's settings); 'install' (an iPhone allows it only from
 /// the Home Screen); '' where it is not possible at all

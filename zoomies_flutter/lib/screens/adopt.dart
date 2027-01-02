@@ -10,10 +10,12 @@ import '../util.dart';
 import '../week.dart';
 import '../widgets/common.dart';
 import '../widgets/hold_button.dart';
+import '../widgets/photo_page.dart';
 import '../widgets/place_card.dart';
 import 'shell.dart';
 import 'places_map.dart';
-import 'vets.dart' show hasPlace, placeMap;
+import 'chats.dart' show chatRoute;
+import 'vets.dart' show PlacePage, callTo, hasPlace, mapOf, placeBtns, placeMap;
 
 /* ---------- the "Үрчлэлт" tab: one search over animals and shelters, and a switch between the two lists ---------- */
 String _s(Object? v) => (v ?? '').toString();
@@ -165,12 +167,13 @@ class _AdoptTabState extends State<AdoptTab> {
 
 /// two animal cards a row (the adoption grid and a shelter's own page use the same one)
 class AdGrid extends StatelessWidget {
-  const AdGrid(this.list, {super.key});
+  const AdGrid(this.list, {super.key, this.back});
   final List<Map<String, dynamic>> list;
+  final Color? back; // on a white page the cards are grey
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
         final w = (c.maxWidth - 12) / 2;
-        return Wrap(spacing: 12, runSpacing: 12, children: [for (final (i, a) in list.indexed) SizedBox(width: w, child: _AdCard(a, i))]);
+        return Wrap(spacing: 12, runSpacing: 12, children: [for (final (i, a) in list.indexed) SizedBox(width: w, child: _AdCard(a, i, back: back))]);
       });
 }
 
@@ -196,7 +199,8 @@ Widget _badge(String t, Color c) => Container(
     );
 
 class _AdCard extends StatelessWidget {
-  const _AdCard(this.a, this.i);
+  const _AdCard(this.a, this.i, {this.back});
+  final Color? back;
   final Map<String, dynamic> a;
   final int i;
   @override
@@ -210,7 +214,7 @@ class _AdCard extends StatelessWidget {
         // white card; the photo sits on a pastel panel, the facts are small pills under the name
         child: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Z.card, borderRadius: BorderRadius.circular(26), border: feat ? Border.all(color: Z.orange.withValues(alpha: .55), width: 2) : null),
+          decoration: BoxDecoration(color: back ?? Z.card, borderRadius: BorderRadius.circular(26), border: feat ? Border.all(color: Z.orange.withValues(alpha: .55), width: 2) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -329,43 +333,33 @@ Widget _actions(Map s, VoidCallback back) => (_s(s['phone']).isEmpty && !hasPlac
         ]),
       );
 
-/* ---------- a shelter's page: picture, where it is, call / map, and its animals ---------- */
+/* ---------- a shelter: the same page as a clinic's, with its animals ---------- */
 void openShelter(String id) {
   if (st.shelters.where((x) => x['id'] == id).isEmpty) return toast('Энэ асрамжийн газрын мэдээлэл шинэчлэгдсэн байна.');
-  openSheet('shelter', (_) => ListenableBuilder(
-        listenable: st,
-        builder: (_, _) {
-          final s = st.shelters.where((x) => x['id'] == id).firstOrNull;
-          if (s == null) return const SheetBody(title: 'Асрамжийн газар', children: [EmptyNote(icon: 'home', title: 'Мэдээлэл шинэчлэгдсэн', text: 'Энэ асрамжийн газрын мэдээлэл өөрчлөгдсөн байна.')]);
-          final list = animalsOf(s), url = _safeImg(s['photo']), where = _where(s);
-          return SheetBody(title: 'Асрамжийн газар', children: [
-            PlaceCard(kind: 'shelter', row: s, photo: url, icon: 'home', about: _s(s['description']), extra: ('pawF', list.length, 'амьтан үрчлүүлнэ')),
-            if (where.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Row(children: [Ico('pin', size: 15, color: Z.muted), const SizedBox(width: 6), Expanded(child: Text(where, style: Z.ui(size: 13.5, color: Z.muted)))]),
-              ),
-            if (weekOf(s) != null)
-              Padding(
-                padding: EdgeInsets.only(top: where.isEmpty ? 14 : 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(padding: const EdgeInsets.only(top: 2), child: Ico('clock', size: 15, color: Z.muted)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_s(s['hours']), style: Z.ui(size: 13.5, color: Z.muted, height: 1.4)),
-                      const SizedBox(height: 6),
-                      ?openStatus(s),
-                    ]),
-                  ),
-                ]),
-              ),
-            _actions(s, () => openShelter(id)),
-            Lbl('ҮРЧЛҮҮЛЭХ АМЬТАД · ${list.length}'),
-            if (list.isEmpty) Text('Одоогоор үрчлүүлэх амьтан алга.', style: Z.ui(size: 13.5, color: Z.muted)) else AdGrid(list),
-          ]);
+  navKey.currentState?.push(chatRoute(ShelterPage(id)));
+}
+
+class ShelterPage extends StatelessWidget {
+  const ShelterPage(this.id, {super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) => PlacePage(
+        row: () => st.shelters.where((x) => x['id'] == id).firstOrNull,
+        icon: 'home',
+        gone: 'Энэ асрамжийн газрын мэдээлэл өөрчлөгдсөн байна.',
+        bottom: (s) => placeBtns(call: callTo(s), map: mapOf(s)),
+        children: (s) {
+          final list = animalsOf(s), where = _where(s);
+          return [
+            PlaceHead(kind: 'shelter', row: s, facts: ['Асрамжийн газар', _s(s['district'])].where((x) => x.isNotEmpty).join(' · '), about: _s(s['description']), extra: (list.length, 'Амьтан'), status: weekOf(s) == null ? null : openStatus(s)),
+            if (where.isNotEmpty) FactRow('pin', where, onTap: mapOf(s)),
+            if (weekOf(s) != null) FactRow('clock', _s(s['hours'])),
+            if (_s(s['phone']).isNotEmpty) FactRow('phone', fmtPhone(_s(s['phone'])), onTap: callTo(s)),
+            const Lbl('ҮРЧЛҮҮЛЭХ АМЬТАД'),
+            if (list.isEmpty) Text('Одоогоор үрчлүүлэх амьтан алга.', style: Z.ui(size: 13.5, color: Z.muted)) else AdGrid(list, back: Z.mint),
+          ];
         },
-      ));
+      );
 }
 
 /* ---------- one animal, and the adoption request ---------- */

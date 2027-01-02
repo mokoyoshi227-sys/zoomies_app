@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +21,11 @@ enum CallPhase { idle, incoming, calling, connecting, live, ended }
 class Calls extends ChangeNotifier {
   CallPhase phase = CallPhase.idle;
   String id = '', thread = '', endText = '';
+  String _pickUp = ''; // a call to answer without asking again
+  bool finding = false; // it is being looked for: [CallCover] hides the app meanwhile
+  bool _silent = false; // it rings on the phone's own screen for calls (CallActivity.kt), not here
+  bool _told = false;
+  Timer? _findT;
   bool caller = false, video = false;
   bool muted = false, camOff = false, front = true, speaker = false, weak = false;
   bool _theirTrack = false, _theirCam = true;
@@ -68,6 +74,7 @@ class Calls extends ChangeNotifier {
     if (busy || !st.cloudOn || !st.hasPlus) return;
     try {
       final rows = await sb.from('chat_calls').select('id, thread, from_pet, video, state, created_at').eq('state', 'ringing').gt('created_at', DateTime.now().toUtc().subtract(const Duration(seconds: 50)).toIso8601String()).order('created_at', ascending: false).limit(1);
+      if (_pickUp.isNotEmpty && !rows.any((r) => r['id'] == _pickUp)) _notFound('Дуудлага дууссан байна.');
       if (rows.isNotEmpty) _rang(rows.first);
     } catch (_) {}
   }
@@ -86,12 +93,76 @@ class Calls extends ChangeNotifier {
     caller = false;
     phase = CallPhase.incoming;
     voices.stop();
-    _ring.playAsset('assets/snd/ring.wav');
-    buzz([600, 400, 600, 400, 600, 1200, 600, 400, 600]);
+    final taken = _pickUp == cid;
+    if (taken) _pickUp = '';
+    final s = WidgetsBinding.instance.lifecycleState;
+    _silent = !isWeb && st.push == 'on' && (s == AppLifecycleState.paused || s == AppLifecycleState.hidden);
+    if (!taken && !_silent) _ringUp();
     _ringEnd = Timer(const Duration(seconds: 50), () => _finish('Аваагүй дуудлага'));
     _startPoll();
     show?.call();
     notifyListeners();
+    if (taken) {
+      _findT?.cancel();
+      unawaited(answer());
+      Timer(const Duration(milliseconds: 450), () { // the call's page has slid in under the cover
+        finding = false;
+        notifyListeners();
+      });
+    }
+  }
+
+  void _ringUp() {
+    _silent = false;
+    _ring.playAsset('assets/snd/ring.wav');
+    buzz([600, 400, 600, 400, 600, 1200, 600, 400, 600]);
+  }
+
+  /// the app is on the screen again. A moment later, because «Авах» may be what brought it there
+  void inFront() {
+    if (phase != CallPhase.incoming || !_silent) return;
+    Timer(const Duration(milliseconds: 400), () {
+      if (phase == CallPhase.incoming && _silent) _ringUp();
+    });
+  }
+
+  /// tells the phone when a call begins and ends ([phoneInCall])
+  @override
+  void notifyListeners() {
+    final on = busy && phase != CallPhase.incoming;
+    if (on != _told) phoneInCall(_told = on);
+    super.notifyListeners();
+  }
+
+  /// «Авах» on a call's notification: it is answered as soon as it is found (the app may still be starting)
+  void take(String cid) {
+    if (phase == CallPhase.incoming && id == cid) {
+      answer();
+      return;
+    }
+    if (busy) return;
+    _pickUp = cid;
+    finding = true;
+    notifyListeners();
+    _findT?.cancel();
+    _findT = Timer.periodic(const Duration(seconds: 2), (t) => t.tick > 12 ? _notFound('Дуудлагад холбогдож чадсангүй.') : look());
+    look();
+  }
+
+  void _notFound(String say) {
+    _findT?.cancel();
+    _pickUp = '';
+    finding = false;
+    phoneInCall(false);
+    notifyListeners();
+    if (say.isNotEmpty) toast(say);
+  }
+
+  /// gave up while it was being looked for
+  void giveUp() {
+    if (_pickUp.isEmpty) return;
+    if (st.cloudOn) unawaited(_tellEnd(_pickUp, ''));
+    _notFound('');
   }
 
   /* ---------- calling, answering, ending ---------- */

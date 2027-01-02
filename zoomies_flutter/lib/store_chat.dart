@@ -272,6 +272,7 @@ extension StoreChat on Store {
     notes.removeWhere((x) => x.id == 'chat-$thread');
     if (n != notes.length) save();
     changed();
+    clearNotice('chat-$thread');
     if (!had) return;
     for (final m in chatMsgs[thread] ?? <ChatMsg>[]) {
       if (!_minePet(m.pet)) m.read = true;

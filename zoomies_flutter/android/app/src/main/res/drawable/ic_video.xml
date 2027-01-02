@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 'video' in lib/icons.dart -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="31dp" android:height="31dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.3,6h5.7a3.5,3.5 0,0 1,3.5 3.5v5a3.5,3.5 0,0 1,-3.5 3.5h-5.7a3.5,3.5 0,0 1,-3.5 -3.5v-5a3.5,3.5 0,0 1,3.5 -3.5zM15.5,11l5.7,-3.3v8.6L15.5,13"/>
+</vector>
