@@ -73,6 +73,10 @@ class Store extends ChangeNotifier {
   // services (supabase/features.sql)
   bool hasSvc = false, hasTags = false;
   Map<String, Map<String, dynamic>> food = {};
+  Map<String, Map<String, String>> reminders = {}; // pet → slot → 08:00
+  bool hasRemind = false; // supabase/remind.sql has been run
+  Future<void> _remindQ = Future.value();
+  String? pendingPet; // a pet opened from a reminder (#pet=)
   List<Map<String, dynamic>> appts = [], found = [], myReqs = [];
 
   // my organisation (supabase/orgs.sql); [orgAccount] = signed up as one, so the app opens on its page
@@ -729,6 +733,8 @@ class Store extends ChangeNotifier {
     coPay = 'cod';
     coLat = coLng = null;
     coStars = 0;
+    reminders = {};
+    hasRemind = false;
     backStack.clear();
   }
 
@@ -1327,6 +1333,46 @@ class Store extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /* ---------- reminders to feed and walk ---------- */
+  /// only where a notification can reach this phone at all
+  bool get canRemind => hasRemind && cloudOn && push.isNotEmpty;
+
+  Future<void> loadReminders() async {
+    if (!cloudOn) return;
+    try {
+      final me = user!.id, out = <String, Map<String, String>>{};
+      for (final r in await sb.from('care_reminders').select('pet_id, slot, at')) {
+        (out[r['pet_id'].toString()] ??= {})[r['slot'].toString()] = hm(r['at']);
+      }
+      if (user?.id != me) return;
+      reminders = out;
+      hasRemind = true;
+    } catch (_) {}
+  }
+
+  /// [at] null = no longer. One after the other, so the last choice is the one that stays
+  Future<bool> setReminder(String pet, String slot, String? at) {
+    final old = reminders[pet]?[slot];
+    at == null ? reminders[pet]?.remove(slot) : (reminders[pet] ??= {})[slot] = at;
+    changed();
+    final done = _remindQ.then((_) async {
+      try {
+        final t = sb.from('care_reminders');
+        await (at == null ? t.delete().eq('pet_id', pet).eq('slot', slot) : t.upsert({'pet_id': pet, 'slot': slot, 'at': at})).timeout(const Duration(seconds: 12));
+        return true;
+      } catch (e) {
+        debugPrint('remind $e');
+        if (reminders[pet]?[slot] == at) {
+          old == null ? reminders[pet]?.remove(slot) : (reminders[pet] ??= {})[slot] = old;
+          changed();
+        }
+        return false;
+      }
+    });
+    _remindQ = done;
+    return done;
+  }
+
   /// once a day a low bag goes in the bell
   void foodReminder(Pet p) {
     final o = foodOutlook(p);
@@ -1370,7 +1416,7 @@ class Store extends ChangeNotifier {
   Future<void> svcAfterLoad() async {
     loadFoodLocal();
     await loadAppts();
-    await Future.wait([loadFood(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {}), loadScores()]);
+    await Future.wait([loadFood(), loadReminders(), loadFound(), loadMyReqs(), loadOrg().catchError((_) {}), loadScores()]);
     changed();
     startSvcLive();
   }

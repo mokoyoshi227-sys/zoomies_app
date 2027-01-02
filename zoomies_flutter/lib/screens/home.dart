@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../care_score.dart';
+import '../habit.dart';
 import '../icons.dart';
 import '../models.dart';
 import '../store.dart';
@@ -20,6 +21,7 @@ import '../widgets/simple_graph.dart';
 import '../widgets/stay.dart';
 import 'care_page.dart';
 import 'chat.dart';
+import 'habit.dart';
 import 'share.dart';
 import 'shell.dart';
 import 'shop.dart';
@@ -627,14 +629,15 @@ String logTitle(HealthLog l) {
 }
 
 class SecHead extends StatelessWidget {
-  const SecHead(this.title, {super.key, this.right});
+  const SecHead(this.title, {super.key, this.right, this.by});
   final String title;
-  final Widget? right;
+  final Widget? right, by; // [by]: right behind the title
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(child: Text(title, style: Z.h())),
+          Expanded(child: by == null ? Text(title, style: Z.h()) : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(children: [Text(title, style: Z.h()), const SizedBox(width: 9), by!]))),
+          if (by != null) const SizedBox(width: 8),
           ?right,
         ]),
       );
@@ -714,6 +717,7 @@ class _HealthSectionState extends State<HealthSection> {
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SecHead('Өнөөдөр',
+            by: StreakPill(p),
             right: Press(
               onTap: () => set(() {
                 hp.open = !hp.open;
@@ -736,6 +740,8 @@ class _HealthSectionState extends State<HealthSection> {
             Expanded(child: _QuickBtn(k: k, value: todayVal[k]!, bg: i.isEven ? Z.limeSoft : Z.blueSoft, order: i)),
           ],
         ]),
+        AgainRow(p),
+        RemindHint(p),
         ?dueNote,
         AnimatedSize(
           duration: const Duration(milliseconds: 460),
@@ -1148,7 +1154,7 @@ class _LogSheetState extends State<_LogSheet> {
       rec.name = name.text.trim();
       rec.due = due;
     }
-    final before = p.logs.toList();
+    final before = p.logs.toList(), was = streakOf(p, todayStr());
     if (old != null) {
       p.logs[p.logs.indexOf(old!)] = rec;
     } else {
@@ -1162,7 +1168,7 @@ class _LogSheetState extends State<_LogSheet> {
     st.pushItems();
     closeSheet();
     st.changed();
-    toast(old != null ? 'Бүртгэл шинэчлэгдлээ.' : '${ht[k]!.n} бүртгэгдлээ.');
+    toast(old != null ? 'Бүртгэл шинэчлэгдлээ.' : loggedText(p, k, was));
   }
 
   String plusYear(String s) {
